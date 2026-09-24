@@ -1,0 +1,216 @@
+\section{Enriched reproducing-kernel formulation}
+\label{sec:formulation}
+
+\subsection{Reproducing-kernel approximation}
+
+Let $\{\mbf x_{I}\}_{I=1}^{N}$ be a set of particles with associated volumes
+$V_{I}$ that cover the domain of interest $\Omega\subset\mathbb{R}^{d}$. The
+reproducing-kernel approximation of a field $u$ is
+\begin{equation}
+u_{h}^{\mathrm{RK}}(\mbf x) \;=\; \sum_{I=1}^{N} \RKal_{I}(\mbf x)\,u_{I},
+\qquad
+\RKal_{I}(\mbf x) \;=\; \varphi_{a}(\mbf x-\mbf x_{I})\,\mc{C}(\mbf x;\mbf x-\mbf x_{I})\,V_{I},
+\label{eq:rkpm-approx}
+\end{equation}
+where $\varphi_{a}$ is a compactly supported window of radius $a$ and the
+correction function is built from a monomial basis
+$\Pvec(\mbf x)=[1,x_{1},x_{2},x_{1}^{2},x_{1}x_{2},x_{2}^{2},\dots]^{\mathsf T}$
+of degree $p$,
+\begin{equation}
+\mc{C}(\mbf x;\mbf x-\mbf x_{I}) \;=\; \Pvec^{\mathsf T}(\mbf x-\mbf x_{I})\,\bvec(\mbf x),
+\qquad
+\bvec(\mbf x) \;=\; \Mmat^{-1}(\mbf x)\,\Pvec(\mbf 0),
+\label{eq:correction}
+\end{equation}
+with moment matrix
+\begin{equation}
+\Mmat(\mbf x) \;=\; \sum_{J=1}^{N}
+\Pvec(\mbf x-\mbf x_{J})\,\Pvec^{\mathsf T}(\mbf x-\mbf x_{J})\,
+\varphi_{a}(\mbf x-\mbf x_{J})\,V_{J}.
+\label{eq:moment}
+\end{equation}
+The construction \eqref{eq:correction}--\eqref{eq:moment} enforces the
+reproducing condition
+\begin{equation}
+\sum_{I}\RKal_{I}(\mbf x)\,\Pvec(\mbf x_{I}-\mbf x) \;=\; \Pvec(\mbf 0),
+\label{eq:reproducing}
+\end{equation}
+so the shape functions reproduce polynomials up to degree $p$ and, in
+particular, form a partition of unity, $\sum_{I}\RKal_{I}\equiv 1$. Only
+$\RKal_{I}$ with $\|\mbf x-\mbf x_{I}\|\le a$ contribute at $\mbf x$, which is
+the nonlocal support sum that motivates the transform representation of
+\cref{sec:fft}.
+
+\subsection{Nodal representative domains and the enriched space}
+
+Let the nodal representative domains form a non-overlapping partition of the
+domain,
+\begin{equation}
+\Tn=\{\OmI\}_{I=1}^{N},
+\qquad
+\OmI\cap\OmJ=\emptyset \;(I\neq J),
+\qquad
+\bigcup_{I}\overline{\OmI}=\overline{\Omega},
+\qquad
+\mbf x_{I}\in\OmI .
+\label{eq:partition}
+\end{equation}
+The domains are the natural dual cells of the particle set; on a structured
+lattice they are the Cartesian dual cells of \cref{sec:results}, and in
+general they may be Voronoi cells, clipped Voronoi cells, or power-diagram
+cells. The same tessellation is used for three purposes: it defines nodal
+integration domains, it defines the support of the discontinuous enrichment,
+and it defines the control volumes whose mass balance we intend to enforce.
+
+Define the enriched trial space
+\begin{equation}
+\Vh \;=\; \Vrk \oplus \Vpz(\Tn),
+\label{eq:space}
+\end{equation}
+where $\Vrk=\operatorname{span}\{\RKal_{I}\}$ is the smooth reproducing-kernel
+space, and
+\begin{equation}
+\Vpz(\Tn)=\operatorname{span}\{\ind{I}\}_{I=1}^{N},
+\qquad
+\ind{I}(\mbf x)=
+\begin{cases}
+1, & \mbf x\in\OmI,\\
+0, & \text{otherwise},
+\end{cases}
+\label{eq:pzero}
+\end{equation}
+is the space of piecewise constants on the nodal domains, each with a jump at
+the interfaces. An element of $\Vh$ is written
+\begin{equation}
+p_{h}(\mbf x) \;=\; \underbrace{\sum_{I}\RKal_{I}(\mbf x)\,p_{I}}_{\displaystyle p_{h}^{\mathrm{RK}}(\mbf x)}
+\;+\;
+\underbrace{\sum_{I}\ind{I}(\mbf x)\,\bar p_{I}}_{\displaystyle p_{h}^{P_0}(\mbf x)}.
+\label{eq:pdecomposition}
+\end{equation}
+Because $\Vrk$ already contains the constants, $\Vpz$ supplies exactly the
+cellwise jump modes that a continuous approximation cannot represent. The
+combined degrees of freedom are the nodal values $p_{I}$ and the cellwise
+constants $\bar p_{I}$; apart from the global constant, which is fixed by a
+Dirichlet condition, the two sets are independent.
+
+We denote by $\GamIJ=\partial\OmI\cap\partial\OmJ$ a shared interface, by
+$\nIJ$ the unit normal on $\GamIJ$ pointing from $\OmI$ into $\OmJ$, and by
+\begin{equation}
+\jump{p_{h}}_{IJ} = p_{h}\big|_{\OmI} - p_{h}\big|_{\OmJ},
+\qquad
+\avg{q}_{IJ} = \tfrac12\big(q\big|_{\OmI} + q\big|_{\OmJ}\big)
+\label{eq:jump-average}
+\end{equation}
+the interface jump and average. Since $p_{h}^{\mathrm{RK}}$ is continuous,
+$\jump{p_{h}}_{IJ}=\bar p_{I}-\bar p_{J}$: the enrichment carries the entire
+interface jump.
+
+\subsection{Mixed weak form and the interface flux}
+
+Consider the Darcy problem for the pressure $p$,
+\begin{equation}
+-\nabla\cdot\big[\Kten\lambda_{t}\big(\nabla p-\rho\gvec\big)\big] = q_{t}
+\quad\text{in }\Omega,
+\qquad
+p = p_{D}\ \text{on }\Gamma_{D},
+\qquad
+\Kten\lambda_{t}(\nabla p-\rho\gvec)\cdot\mbf n = -g_{N}\ \text{on }\Gamma_{N},
+\label{eq:darcy}
+\end{equation}
+with permeability tensor $\Kten$, total mobility $\lambda_{t}$, density
+$\rho$, gravity $\gvec$, source $q_{t}$, and Dirichlet and Neumann data
+$p_{D}$ and $g_{N}$. To keep the presentation transparent we set the gravity
+term aside and write $\mbf a=\Kten\lambda_{t}$; the implementation retains it
+without change. Multiply \eqref{eq:darcy} by a test function
+$v_{h}\in\Vh$, integrate over the tessellation, integrate by parts on each
+nodal domain, and replace the trace of the flux by a single-valued numerical
+flux. The result is
+\begin{equation}
+\sum_{I}\int_{\OmI}\mbf a\,\nabla p_{h}\cdot\nabla v_{h}\,\dd\Omega
+\;-\;\sum_{\GamIJ}\int_{\GamIJ}\avg{\mbf a\nabla p_{h}\cdot\nIJ}\,\jump{v_{h}}_{IJ}\,\dd\Gamma
+\;+\;\sum_{\GamIJ}\int_{\GamIJ}\tau_{IJ}\,\jump{p_{h}}_{IJ}\,\jump{v_{h}}_{IJ}\,\dd\Gamma
+\;=\;\sum_{I}\int_{\OmI}q_{t}v_{h}\,\dd\Omega,
+\label{eq:mixed-weak}
+\end{equation}
+where the double sum runs over interior interfaces and $\tau_{IJ}\ge 0$ is an
+interface penalty. Equation \eqref{eq:mixed-weak} is the standard
+interior-penalty form written on the nodal tessellation.
+
+The two families of test functions in \eqref{eq:space} now play distinct
+roles. For the smooth test $v_{h}=\RKal_{J}$, continuity gives
+$\jump{\RKal_{J}}_{IJ}=0$, so both interface terms vanish and
+\eqref{eq:mixed-weak} reduces to the ordinary Galerkin equation
+\begin{equation}
+\sum_{I}\int_{\OmI}\mbf a\,\nabla p_{h}\cdot\nabla\RKal_{J}\,\dd\Omega
+\;=\;\sum_{I}\int_{\OmI}q_{t}\,\RKal_{J}\,\dd\Omega,
+\label{eq:smooth-eq}
+\end{equation}
+which is the equation that determines accuracy. For the discontinuous test
+$v_{h}=\ind{I}$, the volume term vanishes ($\nabla\ind{I}=\mbf 0$ almost
+everywhere) and $\jump{\ind{I}}_{IJ}=1$ on every interface of $\OmI$, so
+\eqref{eq:mixed-weak} becomes
+\begin{equation}
+\boxed{\;
+\sum_{J\in\mc N(I)}\FIJ \;=\; \QI,
+\qquad
+\FIJ \;=\; -\int_{\GamIJ}\avg{\mbf a\nabla p_{h}\cdot\nIJ}\,\dd\Gamma
+\;+\;\int_{\GamIJ}\tau_{IJ}\,\jump{p_{h}}_{IJ}\,\dd\Gamma,
+\;}
+\label{eq:local-balance}
+\end{equation}
+where $\mc N(I)$ are the nodal domains sharing an interface with $\OmI$ and
+$\QI=\int_{\OmI}q_{t}\,\dd\Omega$ is the source assigned to the control volume.
+Equation \eqref{eq:local-balance} is an exact discrete mass balance on every
+nodal domain. We emphasize that it is not an approximation of the balance; it
+is the discrete balance, because the enrichment equation and the balance
+equation are the same equation.
+
+\subsection{Antisymmetry and conservation}
+
+The conservation properties of \eqref{eq:local-balance} follow from a single
+structural fact. The integrand of \eqref{eq:local-balance} is built from the
+unordered pair $\{I,J\}$: the average $\avg{\mbf a\nabla p_{h}\cdot\nIJ}$
+changes sign when the interface is reoriented, because $\nIJ$ does, and the
+jump $\jump{p_{h}}_{IJ}$ changes sign by construction. Hence
+\begin{equation}
+\FIJ = -\FJI .
+\label{eq:antisymmetry}
+\end{equation}
+Three consequences are immediate.
+
+\emph{Cellwise conservation.} Equation \eqref{eq:local-balance} holds for every
+$I$ with the flux \eqref{eq:antisymmetry}. The residual
+\begin{equation}
+\resI \;=\; \QI \;-\; \sum_{J\in\mc N(I)}\FIJ
+\label{eq:residual}
+\end{equation}
+vanishes to round-off for every nodal domain, for any permeability field,
+anisotropy, particle layout, and quadrature rule, because it is an equation of
+the discrete system rather than an error to be measured.
+
+\emph{Global conservation.} Summing \eqref{eq:local-balance} over all $I$ and
+using \eqref{eq:antisymmetry}, every interior flux appears twice with opposite
+signs and cancels:
+\begin{equation}
+\sum_{I}\QI \;=\; \sum_{I}\sum_{J\in\mc N(I)}\FIJ
+\;=\; \sum_{\text{boundary}}\FIJ .
+\label{eq:global-balance}
+\end{equation}
+The accumulation of the conserved quantity equals the boundary influx, exactly,
+as in a finite-volume method.
+
+\emph{Consistency.} For the exact solution, $\jump{p}_{IJ}=0$ and the average
+of the flux is the flux itself, so $\FIJ$ in \eqref{eq:local-balance} reduces to
+the exact outgoing flux $-\int_{\GamIJ}\mbf a\nabla p\cdot\nIJ\,\dd\Gamma$.
+Thus \eqref{eq:local-balance} is consistent with the continuous local balance
+and, unlike a post-processed flux, it is the equation that the discrete
+solution actually solves.
+
+The essential point is the separation of responsibilities encoded in
+\eqref{eq:smooth-eq} and \eqref{eq:local-balance}. Accuracy is carried by the
+smooth block, whose equations are ordinary Galerkin statements evaluated with
+nodal integration. Conservation is carried by the enrichment block, whose
+equations are exact balances closed by one antisymmetric interface flux. The
+two blocks are coupled through the single flux \eqref{eq:local-balance}, so the
+flux that satisfies the balance is also the flux that transports the phases in
+\cref{sec:transport}.

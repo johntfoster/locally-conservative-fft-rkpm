@@ -1,0 +1,57 @@
+# Paper authority
+
+This independent paper repository owns its scientific authority. It is not a
+monorepo: the manuscript, the implementation, the validation evidence, and the
+provenance records live here and nowhere else.
+
+## Scope
+
+The repository develops a locally conservative, nodally integrated reproducing
+kernel particle method with FFT-accelerated operators for Darcy and two-phase
+flow. `VISION.md` states the scientific claim; `paper/main.tex` is the
+manuscript root; `research-project.yml` is the project manifest.
+
+## Authority
+
+- Scientific and editorial authority: this file, `VISION.md`, and
+  `paper/main.tex`.
+- The pinned shared workflow lives in `.agent/shared`
+  (`research-agent-workflows`). Advance the pin only through an explicit,
+  tested commit in this repository.
+- Routed skills and repository checks: `agent-profile.json`.
+- Manuscript freeze state: `research.manuscriptFreeze` in the project
+  manifest.
+
+## Reproduction contract
+
+- `make reproduce` runs the full chain: numerical checks, figures, manuscript
+  build, provenance, and repository validation.
+- `make validate` runs the numerical validation scripts and emits the
+  machine-readable artifacts under `validation/`.
+- `make paper` builds `paper/build/main.pdf`.
+- Every number in `paper/sections/results.tex` comes from
+  `paper/generated/results_macros.tex`, which is emitted by
+  `validation/scripts/emit_paper_macros.py` from the JSON artifacts in
+  `validation/`. Do not hand-edit generated files; rerun the generator.
+
+## Rules
+
+- Never fabricate, transcribe by hand, or round a reported number away from the
+  recorded artifact.
+- Preserve failed validation results alongside passing ones.
+- Fix demonstrated correctness or reproducibility defects even when a reviewer
+  already accepted.
+- Do not weaken a tolerance or a required test to obtain a pass.
+- Report the verification category of every claim: infrastructure,
+  implementation, analytical, convergence, or physical validation.
+- Manuscript edits are explicit tasks. Preserve the manuscript freeze and
+  unrelated work.
+- Keep paper-specific skills local and distinctly named.
+
+## Environment
+
+- Python 3.10+ with NumPy and SciPy; see `environment.yml`.
+- LaTeX via `latexmk`; see the `Makefile`.
+- No GPU is required or used by this repository. The FFT-RKPM results are
+  CPU-based operator-equivalence results; a device-resident implementation is
+  stated as future work and is not claimed as run.

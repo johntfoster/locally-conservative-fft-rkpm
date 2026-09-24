@@ -1,0 +1,92 @@
+\section{Introduction}
+
+Reproducing kernel particle methods (RKPM) construct approximations from a
+translated and corrected kernel rather than from a mesh. The correction
+function enforces polynomial reproduction of arbitrary order, so an RKPM
+approximation attains the approximation quality of a high-order finite element
+space while retaining the smoothness, partition of unity, and meshfree
+kinematics that make particle methods attractive for large-deformation
+mechanics and for problems with evolving or topologically complex geometry
+\cite{liu1995reproducing,chen1996reproducing}. Those same properties are what
+make RKPM awkward for pressure-driven flow. A standard Galerkin RKPM
+discretization of Darcy's law is globally accurate but not locally
+conservative: the discrete flux between two neighboring nodal domains is not
+single-valued, and the cellwise mass balance that a finite-volume method
+enforces by construction holds only after a global summation. Local mass
+balance, and the existence of a unique intercell flux, are precisely the
+properties that multiphase transport, reactive transport, and coupled
+poromechanics demand.
+
+Enriched Galerkin (EG) methods resolve the same tension on meshes by
+augmenting a conforming continuous space with piecewise constants
+\cite{sun2013enriched,sun2014enriched,lee2018enriched}. The continuous part
+carries accuracy; the discontinuous constants supply independent cellwise modes
+that turn the local test equations into exact balance statements. Because the
+continuous space already contains the constants, the enrichment adds only the
+cellwise jump modes, so the method retains the compact stencil of a conforming
+discretization while delivering the conservation of a discontinuous one. EG has
+been developed for single-phase Darcy flow, two-phase flow with capillary
+pressure, and poromechanics, and it is now a standard tool in subsurface
+simulation.
+
+The contribution of this work is to carry that idea into a meshfree setting and
+to exploit the resulting structure computationally. We take the smooth
+reproducing-kernel space as the continuous component and augment it with one
+discontinuous constant degree of freedom per nodal representative domain, the
+same domains used for nodal integration. Testing the Darcy problem with the
+indicator of a nodal domain yields an exact cellwise balance whose interface
+flux is single-valued and antisymmetric. Exact local conservation then follows
+independently of the quadrature rule, which is the essential structural
+difference from a conventional Galerkin RKPM discretization.
+
+Nodal integration is what makes the meshfree discretization affordable, and it
+is also what makes it delicate. Direct nodal integration of a Galerkin RKPM weak
+form is neither consistent nor stable: the integration constraint that
+guarantees linear exactness is violated, and spurious zero-energy modes appear
+\cite{beissel1996nodal,chen2001stabilized}. Variationally consistent
+integration (VCI) restores consistency by enforcing the integration constraint
+at each quadrature point \cite{chen2013arbitrary}, and stabilized nodal
+integration removes the remaining rank deficiency with a least-squares term
+that vanishes for linear fields \cite{hillman2016accelerated}. A central
+observation of this paper is that these two mechanisms have sharply separated
+roles in the enriched formulation. They act on the smooth reproducing-kernel
+block, where they control accuracy and rank; they never touch the
+discontinuous block, whose equations are exact balance statements closed by the
+interface flux. Because the consistency correction and the stabilization are
+volume terms that vanish identically for the constant enrichment modes, neither
+can contaminate the jump physics or the cellwise conservation law.
+
+Conservation becomes useful when it is inherited. Once the pressure solve has
+produced a single-valued antisymmetric interface flux, the same flux drives an
+implicit-pressure explicit-saturation update. If the interface saturation state
+is single-valued, the phase fluxes are antisymmetric by construction, and both
+phases satisfy exact pairwise conservation. The pressure-to-transport transfer
+is therefore not a post-processing step but part of the discretization
+contract.
+
+Finally, we examine how much of the reproducing-kernel operator can be
+evaluated by fast Fourier transforms. On a structured particle lattice the
+interpolation and derivative operators of RKPM are discrete convolutions,
+because the shape-function values depend only on the difference of particle
+indices. Where that translational structure holds, the nonlocal operator is
+evaluated as a pointwise product in Fourier space, and the meshfree operator
+cost drops from the support-sum count to a transform. This suggests a
+deliberate decomposition of the multiphysics algorithm into nonlocal
+smooth-field operators, evaluated by FFT-RKPM, and local conservative flux
+kernels, evaluated pairwise, a split that maps naturally onto accelerator
+hardware.
+
+The remainder of the paper is organized as follows.
+\Cref{sec:formulation} derives the enriched reproducing-kernel space, the mixed
+weak form, and the antisymmetric interface flux, and proves exact cellwise and
+global conservation. \Cref{sec:nodal} develops nodal integration, the linear
+consistency correction, and the least-squares stabilization, and shows why
+neither acts on the enrichment modes. \Cref{sec:transport} develops the
+conservative pressure-to-transport transfer and the IMPES saturation update.
+\Cref{sec:fft} reformulates the RKPM operators as discrete convolutions and
+identifies the boundary correction. \Cref{sec:results} reports numerical
+verification and validation: linear exactness, manufactured-solution
+convergence, machine-precision cellwise conservation under heterogeneous and
+anisotropic permeability, direct-versus-FFT operator equivalence, and
+Buckley--Leverett transport with exact global phase balance.
+\Cref{sec:conclusions} summarizes the results and the limitations.

@@ -1,0 +1,161 @@
+\section{Nodal integration, consistency, and stabilization}
+\label{sec:nodal}
+
+Nodal integration evaluates the volume integrals of \eqref{eq:smooth-eq} at the
+particles themselves,
+\begin{equation}
+\int_{\OmI} f\,\dd\Omega \;\approx\; f(\mbf x_{I})\,V_{I},
+\qquad
+\sum_{I}V_{I} = |\Omega|,
+\label{eq:nodal-quadrature}
+\end{equation}
+which removes background cells and integration points and leaves the nodal
+domains as the only geometric structure. The approximation is inexpensive but
+naive: the nodal rule is not exact for the derivatives that appear in the
+stiffness integrand, so the discretization loses linear exactness, and the
+resulting stiffness has spurious zero-energy modes
+\cite{beissel1996nodal,chen2001stabilized}. Two remedies are used here, and we
+show that both act only on the smooth reproducing-kernel block.
+
+\subsection{The integration constraint}
+
+A Galerkin method with nodal integration is linearly exact only if the
+quadrature reproduces the divergence theorem for the shape-function gradients
+\cite{chen2001stabilized,chen2013arbitrary}. The required condition, the
+integration constraint, is
+\begin{equation}
+\sum_{K}V_{K}\,\nabla\RKal_{J}(\mbf x_{K})
+\;=\;
+\int_{\Omega}\nabla\RKal_{J}\,\dd\Omega
+\;=\;
+\oint_{\partial\Omega}\RKal_{J}\,\mbf n\,\dd\Gamma
+\qquad \forall J .
+\label{eq:integration-constraint}
+\end{equation}
+Direct nodal integration violates \eqref{eq:integration-constraint} because
+$\sum_{K}V_{K}\nabla\RKal_{J}(\mbf x_{K})$ is not exact for the divergence of a
+smooth partition-of-unity field. The defect is a boundary-term error, so it
+does not vanish under refinement.
+
+\subsection{Variationally consistent differentiation}
+
+We restore \eqref{eq:integration-constraint} by replacing the interior gradient
+of each shape function by a variationally consistent gradient
+\begin{equation}
+\RKalVC_{J}(\mbf x_{K}) \;=\; \nabla\RKal_{J}(\mbf x_{K}) + \mbf c_{J},
+\label{eq:vci-correction}
+\end{equation}
+with a constant vector $\mbf c_{J}$ chosen so that the corrected gradients
+satisfy \eqref{eq:integration-constraint} exactly. Substituting
+\eqref{eq:vci-correction} into \eqref{eq:integration-constraint} and using
+$\sum_{K}V_{K}=|\Omega|$ gives
+\begin{equation}
+\mbf c_{J}
+\;=\;
+\frac{1}{|\Omega|}\left[
+\oint_{\partial\Omega}\RKal_{J}\,\mbf n\,\dd\Gamma
+\;-\;\sum_{K}V_{K}\,\nabla\RKal_{J}(\mbf x_{K})
+\right].
+\label{eq:vci-coefficient}
+\end{equation}
+The correction is the VCI/SCNI idea
+\cite{chen2013arbitrary,hillman2016accelerated} specialized to the linear
+integration constraint; higher-order variants replace the single constant by a
+polynomial-consistent correction over the nodal domains. Two properties matter
+here. First, $\sum_{J}\mbf c_{J}=\mbf 0$, because
+$\sum_{J}\RKal_{J}\equiv 1$ implies $\sum_{J}\nabla\RKal_{J}=\mbf 0$ and the
+boundary integrals sum to $\oint_{\partial\Omega}\mbf n\,\dd\Gamma=\mbf 0$; the
+corrected gradients therefore preserve the partition-of-unity identity
+$\sum_{J}\RKalVC_{J}=\mbf 0$. Second, for a constant $\mbf a$ the corrected
+stiffness is exactly the weak-form stiffness for linear fields, so the patch
+test is passed by construction. Numerically, the difference between using
+$\nabla\RKal_{J}$ and $\RKalVC_{J}$ is the difference between failing and
+passing \cref{sec:results-patch}.
+
+\subsection{Least-squares gradient stabilization}
+
+Consistency is necessary but not sufficient: nodal integration of a Galerkin
+weak form leaves rank deficiency, and the stiffness acquires spurious modes at
+the particle scale \cite{beissel1996nodal,hillman2016accelerated}. We remove
+them with a least-squares penalty on the deviation of the nodal gradient from
+its nodal-domain average,
+\begin{equation}
+\Stab(p_{h},v_{h})
+\;=\;
+\sum_{I}\gamma_{I}V_{I}\,
+\big(\nabla p_{h}(\mbf x_{I})-\bar\nabla p_{h}\big|_{\OmI}\big)\cdot
+\big(\nabla v_{h}(\mbf x_{I})-\bar\nabla v_{h}\big|_{\OmI}\big),
+\label{eq:stabilization}
+\end{equation}
+where
+\begin{equation}
+\bar\nabla p_{h}\big|_{\OmI}
+=\frac{1}{V_{I}}\int_{\OmI}\nabla p_{h}\,\dd\Omega
+=\frac{1}{V_{I}}\oint_{\partial\OmI}p_{h}\,\nIJ\,\dd\Gamma
+\label{eq:smoothed-gradient}
+\end{equation}
+is the nodal-domain average of the gradient, evaluated from the boundary trace
+of $p_{h}$. The penalty \eqref{eq:stabilization} has three properties that make
+it the right companion for the enriched formulation. It vanishes identically
+for any linear field, because the nodal gradient and the domain-average
+gradient coincide; it is positive semidefinite; and, crucially, it is a volume
+term built from gradients of the smooth field. Since
+$\nabla p_{h}=\nabla p_{h}^{\mathrm{RK}}$ inside each nodal domain, the
+stabilization sees only the reproducing-kernel block. The discontinuous modes
+are untouched, so the exact balance \eqref{eq:local-balance} survives
+stabilization unchanged.
+
+\subsection{Why the enrichment is not a quadrature target}
+
+It is tempting to treat the cellwise constants $\ind{I}$ as additional
+reproducing-kernel modes and to fold them into the consistency analysis of
+\cref{sec:nodal}. That would be a mistake, and the reason is structural. The
+VCI correction \eqref{eq:vci-coefficient} and the stabilization
+\eqref{eq:stabilization} are constructed so that they are exact, or vanish, for
+the fields that the enrichment represents. The enrichment modes are constant on
+each nodal domain, so their gradients vanish identically and both mechanisms
+are inactive on them. Conversely, the enrichment equation \eqref{eq:local-balance}
+contains no volume quadrature at all: it consists entirely of interface fluxes.
+The consistency of the enrichment is therefore the consistency of the interface
+flux, established in \cref{sec:formulation}, and it is independent of the
+quadrature used for the smooth block. The two analyses decouple, and the
+separated roles are summarized in \cref{tab:roles}.
+
+\begin{table}[t]
+\centering
+\caption{Separation of numerical responsibilities in the enriched
+reproducing-kernel formulation. Each mechanism acts on exactly one block, so no
+mechanism can degrade the property produced by another.}
+\label{tab:roles}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mechanism & Block & Property produced \\
+\midrule
+Kernel correction, \eqref{eq:correction} & smooth RK & polynomial reproduction \\
+VCI differentiation, \eqref{eq:vci-coefficient} & smooth RK & linear exactness \\
+Gradient stabilization, \eqref{eq:stabilization} & smooth RK & rank / no zero-energy modes \\
+$P_{0}$ enrichment, \eqref{eq:pzero} & enrichment & independent cellwise modes \\
+Interface flux, \eqref{eq:local-balance} & enrichment & exact cellwise conservation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stability of the interface penalty}
+
+The interface penalty $\tau_{IJ}$ in \eqref{eq:mixed-weak} controls the jump
+modes. Too small a penalty leaves the enrichment under-constrained; too large a
+penalty degrades conditioning without improving accuracy. For the
+interior-penalty form on a nodal tessellation the relevant scaling is
+\begin{equation}
+\tau_{IJ} \;\sim\; \kappa_{IJ}\,\frac{\mbf a_{IJ}}{h_{IJ}},
+\qquad
+\mbf a_{IJ}=\avg{\mbf a}_{IJ},
+\qquad
+h_{IJ}=\operatorname{diam}(\GamIJ),
+\label{eq:penalty-scaling}
+\end{equation}
+with $\kappa_{IJ}$ an order-one constant, and with harmonic averaging of a
+discontinuous permeability on the interface. \Cref{sec:results-stability}
+reports the numerically observed stability threshold, and \cref{sec:results-conservation}
+demonstrates that cellwise conservation is insensitive to $\tau_{IJ}$
+altogether, as predicted by \cref{sec:formulation}.

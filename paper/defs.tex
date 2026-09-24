@@ -1,0 +1,57 @@
+% !TeX root = main.tex
+% Shared notation for the locally conservative FFT-RKPM manuscript.
+\newcommand{\mbf}[1]{\mathbf{#1}}
+\newcommand{\bs}[1]{\boldsymbol{#1}}
+\newcommand{\mc}[1]{\mathcal{#1}}
+\newcommand{\pder}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\dd}{\,\mathrm d}
+
+% Approximation spaces and tessellation
+\newcommand{\Tn}{\mathcal{T}_{N}}
+\newcommand{\OmI}{\Omega_{I}}
+\newcommand{\OmJ}{\Omega_{J}}
+\newcommand{\GamIJ}{\Gamma_{IJ}}
+\newcommand{\Vh}{V_{h}}
+\newcommand{\Vrk}{V_{h}^{\mathrm{RK}}}
+\newcommand{\Vpz}{V_{h}^{P_0}}
+\newcommand{\ind}[1]{\chi_{#1}}
+\newcommand{\RKal}{\Psi}
+\newcommand{\RKalVC}{\widetilde{\Psi}}
+
+% Interfaces and fluxes
+\newcommand{\nIJ}{\mathbf{n}_{IJ}}
+\newcommand{\FIJ}{F_{IJ}}
+\newcommand{\Fhat}{\widehat{F}}
+\newcommand{\jump}[1]{\left[\left[#1\right]\right]}
+\newcommand{\avg}[1]{\left\{\!\left\{#1\right\}\!\right\}}
+\newcommand{\resI}{R_{I}}
+\newcommand{\QI}{Q_{I}}
+
+% Material and fields
+\newcommand{\Kten}{\mathbf{K}}
+\newcommand{\Klam}{K\lambda_{t}}
+\newcommand{\gvec}{\mathbf{g}}
+\newcommand{\fw}{f_{w}}
+\newcommand{\Sw}{S_{w}}
+\newcommand{\phipor}{\phi}
+
+% Operators and transforms
+\newcommand{\Fop}{\mathcal{F}}
+\newcommand{\Finv}{\mathcal{F}^{-1}}
+\newcommand{\conv}{\ast}
+\newcommand{\Kh}{K_{h}}
+\newcommand{\support}{\operatorname{supp}}
+
+% Numerical-integration machinery
+\newcommand{\bvec}{\mathbf{b}}
+\newcommand{\Mmat}{\mathbf{M}}
+\newcommand{\Pvec}{\mathbf{P}}
+\newcommand{\Stab}{\Pi_{\mathrm{stab}}}
+\newcommand{\VCI}{\mathrm{VC}}
+
+% Bibliography DOI rendering (hyperref): every DOI is a clickable link to
+% https://dx.doi.org/<doi> so references resolve directly.  plainnat emits
+% \doi{...}; this preamble definition wins because the .bbl uses
+% \providecommand.
+\providecommand{\doi}[1]{\href{https://dx.doi.org/#1}{#1}}

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "manuscript_root": "paper/main.tex",
+  "build_directory": "paper/build",
+  "harnesses": {
+    "claude": {"skills_dir": ".claude/skills"},
+    "codex": {"skills_dir": ".codex/skills"},
+    "copilot": {"skills_dir": ".github/skills"},
+    "opencode": {"skills_dir": ".opencode/skills"}
+  },
+  "routes": [
+    {
+      "any": ["commit", "checkpoint", "record changes in git"],
+      "skills": ["commit"],
+      "profiles": []
+    },
+    {
+      "all": ["equation"],
+      "skills": ["latex-equation-integrity-checker", "latex-equation-resolver"],
+      "profiles": ["manuscript"]
+    },
+    {
+      "any": ["citation", "bibliography", "source paper"],
+      "skills": ["latex-citation-verifier", "canonical-reference-finder"],
+      "profiles": ["research"]
+    },
+    {
+      "any": ["acceptance", "review the paper", "paper review", "take it to acceptance"],
+      "skills": ["manuscript-acceptance-cycle", "verification-matrix-orchestrator", "theory-code-traceability-auditor"],
+      "profiles": ["manuscript"]
+    },
+    {
+      "any": ["validation", "convergence", "conservation check", "patch test"],
+      "skills": ["verification-matrix-orchestrator"],
+      "profiles": ["python"]
+    }
+  ],
+  "profiles": {
+    "manuscript": {
+      "description": "Manuscript interpretation, editing, equation resolution, notation, and narrative review.",
+      "triggers": ["manuscript", "latex", "equation", "notation", "derivation", "writing"],
+      "skills": ["latex-*", "manuscript-*", "foster-*"],
+      "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "manuscript"]}],
+      "provision": [{"argv": ["python3", "tools/provision_latex.py"]}]
+    },
+    "research": {
+      "description": "Research-PDF ingestion and citation verification.",
+      "triggers": ["research pdf", "source paper", "citation", "bibliography"],
+      "skills": ["latex-research-ingest", "latex-citation-verifier", "canonical-reference-finder"],
+      "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "research"]}],
+      "provision": [{"argv": ["python3", "tools/provision_python_profile.py", "research"]}]
+    },
+    "python": {
+      "description": "Numerical implementation, validation scripts, and reproducibility.",
+      "triggers": ["python", "validation", "convergence", "run tests", "reproduce"],
+      "skills": ["verification-matrix-orchestrator", "theory-code-traceability-auditor", "artifact-consistency-coordinator"],
+      "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "python"]}],
+      "provision": [{"argv": ["python3", "tools/provision_python_profile.py", "python"]}]
+    },
+    "publication": {
+      "description": "Public-release preparation for the manuscript and reproducibility package.",
+      "triggers": ["submission", "release", "publish"],
+      "skills": [],
+      "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "publication"]}],
+      "provision": [{"argv": ["python3", "tools/provision_python_profile.py", "publication"]}]
+    }
+  }
+}

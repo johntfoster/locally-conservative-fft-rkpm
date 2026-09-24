@@ -1,0 +1,14 @@
+[
+  {"id":"unrelated","query":"Plan a birthday dinner","expected":[]},
+  {"id":"routing","query":"Evaluate classifier wrapper for improving agent routing","expected":[]},
+  {"id":"install","query":"Install classifier.dev skill","expected":[]},
+  {"id":"commit","query":"Commit the current changes","expected":["commit"]},
+  {"id":"equation","query":"Explain equation 42","expected":["latex-equation-integrity-checker","latex-equation-resolver"]},
+  {"id":"citations","query":"Verify citation metadata and foundational references","expected":["latex-citation-verifier","canonical-reference-finder"]},
+  {"id":"compound","query":"Verify citation metadata and foundational references, then commit","expected":["latex-citation-verifier","canonical-reference-finder","commit"]},
+  {"id":"named","query":"Use foster-technical-prose to revise this paragraph","expected":["foster-technical-prose"]},
+  {"id":"moose","query":"Build MOOSE and check kernel traceability","expected":["setup-moose-conda","moose-residual-traceability-planner"]},
+  {"id":"table","query":"Audit the model summary table against governing laws","expected":["latex-summary-table-auditor"]},
+  {"id":"notation","query":"Plan a consistent symbol rename across constitutive arguments","expected":["latex-notation-propagation-planner"]},
+  {"id":"display","query":"Normalize chained equalities and overlong displayed mathematics","expected":["latex-display-math-normalizer"]}
+]

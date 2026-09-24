@@ -1,0 +1,100 @@
+\section{FFT-accelerated reproducing-kernel operators}
+\label{sec:fft}
+
+The support sum in \eqref{eq:rkpm-approx} is the dominant cost of a meshfree
+evaluation, and it is memory-bound rather than compute-bound. Where the
+particle layout has translational structure, the sum is a discrete convolution
+and can be evaluated in Fourier space. This section identifies exactly when
+that structure holds and how much of the operator it covers.
+
+\subsection{Convolutional structure}
+
+Consider a uniform particle lattice on a periodic domain in one dimension,
+$\mbf x_{I}=I\Delta x$, $I=0,\dots,N-1$, with periodic identification. Because
+the moment matrix \eqref{eq:moment} and the correction
+\eqref{eq:correction} depend only on the difference $\mbf x-\mbf x_{J}$ and on
+the local particle arrangement, which is identical at every particle, the shape
+functions inherit translational invariance,
+\begin{equation}
+\RKal_{J+k}(\mbf x_{I+k}) \;=\; \RKal_{J}(\mbf x_{I}).
+\label{eq:translation}
+\end{equation}
+Write $G_{I-J}=\RKal_{J}(\mbf x_{I})$ for the translation-invariant kernel
+value. Then the interpolation operator is a discrete convolution,
+\begin{equation}
+u_{h}(\mbf x_{I})
+\;=\;\sum_{J}\RKal_{J}(\mbf x_{I})\,u_{J}
+\;=\;\sum_{J}G_{I-J}\,u_{J}
+\;=\;(G\conv u)_{I},
+\label{eq:convolution}
+\end{equation}
+and the same holds for every derivative of the approximation,
+\begin{equation}
+(\mc D u_{h})(\mbf x_{I})
+\;=\;\sum_{J}\mc D\RKal_{J}(\mbf x_{I})\,u_{J}
+\;=\;\sum_{J}D_{I-J}\,u_{J}
+\;=\;(D\conv u)_{I},
+\label{eq:derivative-convolution}
+\end{equation}
+with $D_{I-J}=\mc D\RKal_{J}(\mbf x_{I})$. Both operators are diagonalized by
+the discrete Fourier transform on the lattice. With $\Fop$ the forward
+transform,
+\begin{equation}
+\widehat{u_{h}} \;=\; \widehat{G}\odot\widehat{u},
+\qquad
+\widehat{\mc D u_{h}} \;=\; \widehat{D}\odot\widehat{u},
+\qquad
+u_{h}=\Finv\big[\widehat{G}\odot\widehat{u}\big],
+\label{eq:fft-operators}
+\end{equation}
+where $\odot$ denotes the pointwise product. The kernel transforms
+$\widehat{G}$ and $\widehat{D}$ are computed once for a given lattice and
+window, then reused at every step of a nonlinear solve, so the per-iteration
+cost is two transforms and a pointwise product.
+
+The same construction applies in two and three dimensions by tensor extension
+of the lattice and the window, and to a whole family of operators: the
+interpolation \eqref{eq:convolution}, the gradient and divergence
+\eqref{eq:derivative-convolution}, strain measures, and any stabilization
+operator built from repeated kernel actions. These are exactly the nonlocal
+smooth-field operators of the formulation.
+
+\subsection{Operator decomposition}
+
+The formulation therefore splits cleanly into two computational patterns.
+The nonlocal operators of the smooth reproducing-kernel block---interpolation,
+gradients, divergences, strain measures, smooth reconstruction, and the
+stabilization of \eqref{eq:stabilization}---are convolutional and are evaluated
+by FFT-RKPM. The local operators---the interface fluxes
+\eqref{eq:local-balance}, the upwind fractional-flow fluxes
+\eqref{eq:phase-flux}, capillary fluxes, sources, and the accumulation
+updates---are pairwise and are evaluated by control-volume kernels. The
+pressure solve couples the two: the FFT-RKPM block assembles the smooth
+equations \eqref{eq:smooth-eq}, and the pairwise block evaluates the
+conservative flux \eqref{eq:local-balance} that closes them.
+
+This is the split that \cref{sec:conclusions} identifies as the natural
+target for accelerator hardware, because the two patterns are respectively a
+batched transform with pointwise arithmetic and an embarrassingly parallel
+local kernel with one global reduction.
+
+\subsection{Limits of the transform representation}
+
+Two restrictions bound the applicability of \eqref{eq:fft-operators}, and we
+state them plainly. First, translational invariance \eqref{eq:translation}
+requires a regular particle arrangement. On a perturbed cloud the kernel rows
+differ from particle to particle, and the convolution kernel $G$ must be
+replaced by a correction. Second, the near-boundary rows of a non-periodic
+domain lose translational invariance because the kernel support is truncated,
+so a boundary correction layer is required. Both restrictions are quantified in
+\cref{sec:results-fft} by comparing direct and FFT evaluation of the same
+operators on the same data. The interior-to-boundary split, the correction
+layer width, and the achievable tolerance are reported there rather than
+assumed here. A direct evaluation remains available for the corrected rows, so
+the method does not depend on the transform for correctness, only for speed.
+
+For evolving geometry the same reasoning applies in a reference configuration:
+if the particles move affinely, the reference-lattice kernel transforms
+exactly, and only the boundary layer and the nonlinear update need direct
+evaluation. A full treatment of moving lattices is beyond the scope of this
+paper and is noted as future work.

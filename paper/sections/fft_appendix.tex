@@ -1,0 +1,55 @@
+\section{FFT-RKPM operator details}
+\label{sec:appendix:fft}
+
+\subsection{Kernel assembly and transforms}
+
+On a periodic lattice with $N$ particles per direction the direct kernel
+matrices are
+\begin{equation}
+G_{I-J} = \RKal_{J}(\mbf x_{I}),
+\qquad
+D_{I-J} = \nabla\RKal_{J}(\mbf x_{I}),
+\qquad
+I,J = 0,\dots,N-1 ,
+\label{eq:app-kernels}
+\end{equation}
+assembled once from the reproducing-kernel construction
+\eqref{eq:correction}--\eqref{eq:moment} on a single reference row. The
+Fourier kernels are
+\begin{equation}
+\widehat{G} = \Fop[G],
+\qquad
+\widehat{D} = \Fop[D],
+\label{eq:app-fourier-kernels}
+\end{equation}
+computed once and reused. Applying an operator to a field is then
+\begin{equation}
+u_{h} = \Finv\big[\widehat{G}\odot\Fop[u]\big],
+\qquad
+\mc D u_{h} = \Finv\big[\widehat{D}\odot\Fop[u]\big],
+\label{eq:app-apply}
+\end{equation}
+which replaces $\mathcal O(N)$ support sums per particle with two transforms
+and a pointwise product per field.
+
+\subsection{Boundary correction layer}
+
+On a non-periodic domain the rows of $G$ and $D$ near the boundary are
+assembled from a truncated support, so \eqref{eq:translation} fails there and
+the convolution kernel is no longer exact. Let $\mc B$ be the set of particles
+within distance $a$ of $\partial\Omega$, where $a$ is the window radius; these
+particles form the correction layer. Interior particles use
+\eqref{eq:app-apply}; correction-layer particles use the direct support sum
+\eqref{eq:rkpm-approx}. The fraction $|\mc B|/N$ decays with $N$ like
+$\mathcal O(a/(N\Delta x))$ in one dimension, so the transform covers an
+increasing fraction of the lattice under refinement. \Cref{sec:results-fft}
+reports both the interior agreement and the measured boundary fraction.
+
+\subsection{Extension to multiple dimensions}
+
+In $d$ dimensions the lattice and the window factorize, so the one-dimensional
+kernels extend by outer product and the transform is a $d$-dimensional FFT. The
+derivative kernels are assembled per coordinate direction, giving one Fourier
+kernel per partial derivative. The cost per operator evaluation remains two
+transforms and pointwise products, with the transform cost
+$\mathcal O(N^{d}\log N)$.

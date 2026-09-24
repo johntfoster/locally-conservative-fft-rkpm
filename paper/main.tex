@@ -1,0 +1,88 @@
+\RequirePackage{fix-cm}
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{array}
+\usepackage{authblk}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{pgf}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+% Permit builds from the repository root and from paper/ (LaTeX Workshop).
+\newcommand{\paperinput}[1]{\IfFileExists{paper/#1}{\input{paper/#1}}{\input{#1}}}
+\newcommand{\figureinput}[1]{\IfFileExists{figures/#1}{\input{figures/#1}}{\input{../figures/#1}}}
+\paperinput{defs.tex}
+\graphicspath{{figures/}{../figures/}}
+
+\title{Locally conservative, nodally integrated reproducing kernel particle
+methods with FFT-accelerated operators for Darcy and two-phase flow}
+\author[1,2,3]{John T. Foster\thanks{Electronic address: \href{mailto:john.foster@utexas.edu}{john.foster@utexas.edu}}}
+\affil[1]{The Hildebrand Department of Petroleum \& Geosystems Engineering, The University of Texas at Austin, Austin, TX 78712, USA}
+\affil[2]{Department of Aerospace Engineering \& Engineering Mechanics, The University of Texas at Austin, Austin, TX 78712, USA}
+\affil[3]{The Oden Institute for Computational Engineering \& Science, The University of Texas at Austin, Austin, TX 78712, USA}
+\date{}
+\hypersetup{
+  pdftitle={Locally conservative, nodally integrated reproducing kernel particle methods with FFT-accelerated operators for Darcy and two-phase flow},
+  pdfauthor={John T. Foster}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Reproducing kernel particle methods (RKPM) supply high-order consistency,
+smooth approximations, and partition of unity, but a conventional Galerkin RKPM
+discretization is not locally conservative in the finite-volume sense: no
+unique intercell flux exists, and cellwise mass balance holds only in a global
+average. We construct an enriched RKPM space that augments the smooth
+reproducing-kernel field with one discontinuous constant (P0) degree of freedom
+per nodal representative domain. Testing the Darcy problem with the indicator
+of each nodal domain produces an exact cellwise balance statement whose
+interface flux is single-valued and antisymmetric, so interior fluxes cancel
+exactly and every nodal domain satisfies discrete mass conservation
+independently of the quadrature. Variationally consistent nodal integration and
+a least-squares gradient stabilization act only on the smooth reproducing
+kernel block and preserve linear exactness; the discontinuous block is closed
+by the interface flux, so stabilization never contaminates the jump physics.
+The same antisymmetric interface flux drives an implicit-pressure explicit-
+saturation transport update, so phase fluxes inherit exact pairwise
+conservation. Finally, we show that the RKPM interpolation and derivative
+operators are discrete convolutions on a structured particle lattice and can
+therefore be evaluated with fast Fourier transforms, giving a clean split into
+nonlocal smooth-field operators and local conservative flux kernels. Numerical
+experiments verify linear exactness, second-order convergence of manufactured
+Darcy solutions, machine-precision cellwise conservation under heterogeneous
+and anisotropic permeability, exact agreement between direct and FFT operator
+evaluation, and correct Buckley--Leverett front propagation with exact global
+phase mass balance.
+\end{abstract}
+
+\noindent\textbf{Keywords:} reproducing kernel particle method; local
+conservation; nodal integration; variationally consistent integration;
+enriched Galerkin; fast Fourier transform; two-phase flow
+
+\paperinput{sections/introduction.tex}
+\paperinput{sections/enriched_formulation.tex}
+\paperinput{sections/nodal_integration.tex}
+\paperinput{sections/transport.tex}
+\paperinput{sections/fft_rkpm.tex}
+\paperinput{sections/results.tex}
+\paperinput{sections/conclusions.tex}
+
+\paperinput{sections/acknowledgements.tex}
+\paperinput{sections/declarations.tex}
+\paperinput{../provenance/ai_use_statement.tex}
+
+\appendix
+\paperinput{sections/conservation_appendix.tex}
+\paperinput{sections/fft_appendix.tex}
+
+\bibliographystyle{plainnat}
+\IfFileExists{all.bib}{\bibliography{all}}{\bibliography{../all}}
+\end{document}

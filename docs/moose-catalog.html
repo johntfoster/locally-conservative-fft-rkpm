@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOOSE object catalog — Nonlinear-Biot AD</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html">
+      Nonlinear-Biot AD
+      <span class="tag">Finite-deformation Biot coefficient · spatial mass balances</span>
+    </a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="mandel.html">Mandel benchmark</a>
+      <a href="poroplastic.html">Poroplastic Biot</a>
+      <a href="moose-catalog.html" class="active">MOOSE catalog</a>
+      <a href="reproduction.html">Reproduce</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <div class="breadcrumbs"><a href="index.html">Home</a> / MOOSE catalog</div>
+
+    <section class="section">
+      <h1>MOOSE implementation catalog</h1>
+      <p class="lead">
+        Every object in the minimal MOOSE application (<code>moose_app/</code>), linked to its
+        source file with a short description of what it implements and why it exists. Header
+        (<code>.h</code>) and implementation (<code>.C</code>) links point into the repository.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Materials</h2>
+      <ul class="file-list">
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADSolidReferenceKinematics.C">ADSolidReferenceKinematics</a>
+          <span class="desc">Deformation gradient <code>F</code>, Jacobian <code>J</code>, <code>J̇</code>, <code>F⁻¹</code>, and <code>J F⁻¹</code> from the displacement gradients.</span>
+          <span class="why">Why: the solid-reference kinematics consumed by every pull-back and the effective-stress relations.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADLocalElasticMineralBiotMaterial.C">ADLocalElasticMineralBiotMaterial</a>
+          <span class="desc">Matched logarithmic mineral state, density and volume fraction, material rates, and the production closed-form Biot coefficient.</span>
+          <span class="why">Why: supplies the state-only coefficient and residual derivatives for independent verification.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADConstrainedSkeletonBiotMaterial.C">ADConstrainedSkeletonBiotMaterial</a>
+          <span class="desc">Independently solves the AD-valued local tangent at fixed pressure and referential solid mass.</span>
+          <span class="why">Why: checks the production closed form against general implicit differentiation.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADVolumetricBarotropicSkeletonStressMaterial.C">ADVolumetricBarotropicSkeletonStressMaterial</a>
+          <span class="desc">Pressure-coupled double-prime stress compatible with the matched logarithmic mineral law.</span>
+          <span class="why">Why: supplies the double-prime stress <code>P″</code>.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADReferenceSolidStressMaterial.C">ADReferenceSolidStressMaterial</a>
+          <span class="desc">Combines <code>P″</code> with the pore-pressure contribution to assemble the total first Piola stress.</span>
+          <span class="why">Why: forms the total mixture stress for momentum.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADBinarySolidSpatialMassMaterial.C">ADBinarySolidSpatialMassMaterial</a>
+          <span class="desc">Evaluates solid partial density as its reference value divided by the deformation Jacobian.</span>
+          <span class="why">Why: enforces constant referential solid mass at every integration point.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADBiotPressureStorageMaterial.C">ADBiotPressureStorageMaterial</a>
+          <span class="desc">Exact single-water mass storage <code>J(1−φ<sub>s</sub>)ρ̄<sub>f</sub>(p)</code> and a separate continuous-rate diagnostic.</span>
+          <span class="why">Why: the water accumulation without a prescribed storage modulus.</span>
+        </li>
+        <li>
+          <a href="source.html?f=moose_app/src/materials/ADReferenceBalanceState.C">ADReferenceBalanceState</a>
+          <span class="desc">Supplies total first Piola stress, current and previous reference fluid mass, and Darcy mass flux to the shared balance kernels.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADBiotDarcyReferenceFluxMaterial.C">ADBiotDarcyReferenceFluxMaterial</a>
+          <span class="desc">Pulls the Q1 pressure-gradient Darcy mass flux to the reference configuration.</span>
+          <span class="why">Why: the reference Darcy flux for the water balance.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADImplicitPoroplasticBiotMaterial.C">ADImplicitPoroplasticBiotMaterial</a>
+          <span class="why">Current manuscript model: mass-conserving mineral state, implicit exponential flow and yield solve, and active outer AD.</span>
+        </li>
+
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADPlasticStateBiotMaterial.C">ADPlasticStateBiotMaterial</a>
+          <span class="desc">Mass and matched mineral residual provider for the fixed-history, fixed-pressure plastic tangent with <code>aᵖ</code> frozen.</span>
+          <span class="why">Why: feeds the general AD tangent for the poroplastic oracle checks.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADPoroplasticBiotCoefficientMaterial.C">ADPoroplasticBiotCoefficientMaterial</a>
+          <span class="desc">Closed-form coefficient evaluated at the mineral root with <code>Jᵉ = J/aᵖ</code>.</span>
+          <span class="why">Why: the closed-form reference for the independent two-state tangent.</span>
+        </li>
+
+        <li>
+          <a href="source.html?f=../moose_app/src/materials/ADConstantDeformationGradientMaterial.C">ADConstantDeformationGradientMaterial</a>
+          <span class="desc">Prescribes a homogeneous deformation gradient with optional time ramp, AD axial stretch, and superposed rotation.</span>
+          <span class="why">Why: drives single-element material tests without a displacement solve.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Kernels</h2>
+      <ul class="file-list">
+        <li>
+          <a href="source.html?f=moose_app/src/kernels/ReferenceBalance.C">ReferenceMomentum and ReferenceFluidMass</a>
+          <span class="desc">Integrate total stress and the backward difference of complete fluid mass with reference Darcy transport. The kernel source agrees with the anisotropic companion apart from application registration.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/kernels/ADMaterialPropertyResidual.C">ADMaterialPropertyResidual</a>
+          <span class="desc">Weak algebraic residual using an AD material property.</span>
+          <span class="why">Why: probes returned material quantities in constitutive Jacobian tests. The production mineral and plastic constraints are solved inside materials.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Postprocessors &amp; application</h2>
+      <ul class="file-list">
+        <li>
+          <a href="source.html?f=../moose_app/src/postprocessors/ADMaterialScalarL2Error.C">ADMaterialScalarL2Error</a>
+          <span class="desc">Element-integral L2 error of a material property against an analytical function.</span>
+          <span class="why">Why: reports the Biot-identity, mineral-EOS, and referential-mass diagnostics.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/base/NonlinearBiotADApp.C">NonlinearBiotADApp</a>
+          <span class="desc">Application object registering all materials, kernels, and postprocessors.</span>
+          <span class="why">Why: the minimal MOOSE application entry point.</span>
+        </li>
+        <li>
+          <a href="source.html?f=../moose_app/src/main.C">main.C</a>
+          <span class="desc">Standard MOOSE <code>main</code> entry point.</span>
+          <span class="why">Why: the executable.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Coupled plastic storage and diagnostics</h2>
+      <ul class="file-list">
+        <li><a href="source.html?f=moose_app/src/materials/ADPoroplasticPoreVolumeMaterial.C">ADPoroplasticPoreVolumeMaterial</a> supplies the current solid fraction for conservative water storage and a separate continuous-rate diagnostic.</li>
+        <li><a href="source.html?f=moose_app/src/postprocessors/NodalDofSum.C">NodalDofSum</a> sums assembled nodal quantities for conservation diagnostics.</li>
+      </ul>
+    </section>
+    <!-- GENERATED EXAMPLE CATALOG -->
+    <section class="section">
+      <h2>Traceability</h2>
+      <p class="lead">
+        The mapping from manuscript equations to these MOOSE objects is recorded in
+        <a href="source.html?f=../validation/equation_to_moose_map.yml">equation_to_moose_map.yml</a>, and the
+        theory-to-implementation trace in
+        <a href="source.html?f=../validation/theory_traceability.yml">theory_traceability.yml</a>. The <a href="source.html?f=validation/README.md">verification index</a> links the current evidence and reproduction commands.
+      </p>
+      <p>The map covers every manuscript equation identifier and every local
+      material, kernel, and postprocessor. Supporting entries identify
+      derivations, limiting cases, and analytical Mandel formulas separately
+      from equations assembled by MOOSE. Each entry links the relevant source
+      or verification calculation. <code>make validate</code> rejects missing
+      coverage, deleted equation labels, unknown objects, and missing tests.</p>
+      <p>The shared objects also expose general simulator options, including
+      pressure enrichment, extra stresses, and additional fluxes. Those
+      options are inactive in the paper's input decks. The reported formulation
+      uses continuous Q1 pressure, zero gravity, and the single-water Darcy flux.</p>
+      <p>Numbered equations and unnumbered displays retain stable source identifiers
+      in the traceability map. Only equations referenced in the manuscript prose
+      carry printed numbers.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <a href="index.html">Home</a> · <a href="reproduction.html">Reproduce</a>
+  </div>
+</footer>
+</body>
+</html>

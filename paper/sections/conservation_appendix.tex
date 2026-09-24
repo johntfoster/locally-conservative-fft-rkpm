@@ -1,0 +1,80 @@
+\section{Conservation and consistency details}
+\label{sec:appendix:conservation}
+
+This appendix records the derivation of the cellwise balance
+\eqref{eq:local-balance} from the mixed weak form and verifies the two
+properties of the consistency correction used in \cref{sec:nodal}.
+
+\subsection{Derivation of the cellwise balance}
+
+Starting from \eqref{eq:mixed-weak}, take $v_{h}=\ind{I}$. Since
+$\ind{I}$ is constant on $\OmI$ and zero elsewhere, $\nabla\ind{I}=\mbf 0$
+almost everywhere, so the first sum vanishes. On each interface $\GamIJ$ of
+$\OmI$ the jump of the test function is
+\begin{equation}
+\jump{\ind{I}}_{IJ} = \ind{I}\big|_{\OmI}-\ind{I}\big|_{\OmJ} = 1-0 = 1 .
+\label{eq:app-jump-test}
+\end{equation}
+Substituting into \eqref{eq:mixed-weak} and restricting the interface sum to
+the interfaces of $\OmI$ gives
+\begin{equation}
+-\sum_{J\in\mc N(I)}\int_{\GamIJ}\avg{\mbf a\nabla p_{h}\cdot\nIJ}\,\dd\Gamma
++\sum_{J\in\mc N(I)}\int_{\GamIJ}\tau_{IJ}\,\jump{p_{h}}_{IJ}\,\dd\Gamma
+= \QI ,
+\label{eq:app-balance-derivation}
+\end{equation}
+which is \eqref{eq:local-balance} with the flux defined as in the boxed
+equation. Note that no quadrature approximation enters: the volume term is
+identically zero for the enrichment test function.
+
+\subsection{Antisymmetry under reorientation}
+
+Let $\FIJ$ be the flux leaving $\OmI$ across $\GamIJ$ as defined in
+\eqref{eq:local-balance}. Reorienting the interface exchanges $\nIJ\to-\nIJ$ and
+$\jump{p_{h}}_{IJ}\to-\jump{p_{h}}_{IJ}$ while the interface measure is
+unchanged. Hence every term of $\FIJ$ changes sign and
+\begin{equation}
+\FJI = -\FIJ .
+\label{eq:app-antisymmetry}
+\end{equation}
+Because $\FIJ$ is constructed from the unordered pair $\{I,J\}$ and the
+averaged diffusivity
+$\avg{\mbf a}_{IJ}=\tfrac12(\mbf a_{I}+\mbf a_{J})$, the definition is
+independent of which domain is named first, and \eqref{eq:app-antisymmetry}
+holds exactly in floating point when the flux is evaluated once per interface
+and applied with opposite signs, which is how the implementation evaluates it.
+
+\subsection{Properties of the consistency correction}
+
+The correction \eqref{eq:vci-coefficient} is
+\begin{equation}
+\mbf c_{J}
+= \frac{1}{|\Omega|}\left[
+\oint_{\partial\Omega}\RKal_{J}\,\mbf n\,\dd\Gamma
+-\sum_{K}V_{K}\nabla\RKal_{J}(\mbf x_{K})\right].
+\label{eq:app-correction}
+\end{equation}
+Summing over $J$ and using $\sum_{J}\RKal_{J}\equiv 1$ with
+$\sum_{J}\nabla\RKal_{J}=\mbf 0$,
+\begin{equation}
+\sum_{J}\mbf c_{J}
+= \frac{1}{|\Omega|}\left[
+\oint_{\partial\Omega}\Big(\sum_{J}\RKal_{J}\Big)\mbf n\,\dd\Gamma
+-\sum_{K}V_{K}\sum_{J}\nabla\RKal_{J}(\mbf x_{K})\right]
+= \frac{1}{|\Omega|}\oint_{\partial\Omega}\mbf n\,\dd\Gamma = \mbf 0 .
+\label{eq:app-correction-sum}
+\end{equation}
+Hence $\sum_{J}\RKalVC_{J}=\sum_{J}\nabla\RKal_{J}+\sum_{J}\mbf c_{J}=\mbf 0$,
+so the corrected gradients preserve the partition-of-unity identity. For a
+constant diffusivity $\mbf a$ and a linear field $p=c+\mbf d\cdot\mbf x$ the
+smooth-block residual becomes
+\begin{equation}
+\sum_{K}V_{K}\mbf a\nabla p\cdot\RKalVC_{J}(\mbf x_{K})
+= \mbf a\mbf d\cdot\left[
+\sum_{K}V_{K}\nabla\RKal_{J}(\mbf x_{K}) + |\Omega|\,\mbf c_{J}\right]
+= \mbf a\mbf d\cdot\oint_{\partial\Omega}\RKal_{J}\mbf n\,\dd\Gamma
+= \int_{\Omega}\mbf a\nabla p\cdot\nabla\RKal_{J}\,\dd\Omega ,
+\label{eq:app-linear-exact}
+\end{equation}
+which is the continuous weak-form residual. The patch test therefore passes
+exactly for constant diffusivity, and \cref{tab:patch} confirms it numerically.
