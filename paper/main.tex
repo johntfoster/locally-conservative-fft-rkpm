@@ -6,6 +6,8 @@
 \usepackage{array}
 \usepackage{authblk}
 \usepackage{booktabs}
+\usepackage{siunitx}
+\sisetup{detect-all=true,group-digits=false,round-mode=places,round-precision=3}
 \usepackage{graphicx}
 \usepackage{pgf}
 \usepackage{lmodern}
@@ -17,6 +19,14 @@
 % Permit builds from the repository root and from paper/ (LaTeX Workshop).
 \newcommand{\paperinput}[1]{\IfFileExists{paper/#1}{\input{paper/#1}}{\input{#1}}}
 \newcommand{\figureinput}[1]{\IfFileExists{figures/#1}{\input{figures/#1}}{\input{../figures/#1}}}
+% Generated, machine-written values.  Emitted by
+% validation/scripts/emit_paper_macros.py from the recorded validation
+% artifacts; never hand-edited.  Input is optional so the manuscript still
+% builds (with \\providecommand fallbacks) before the first validation run.
+\newcommand{\generatedmacros}{%
+  \IfFileExists{paper/generated/results_macros.tex}{\input{paper/generated/results_macros.tex}}{%
+  \IfFileExists{generated/results_macros.tex}{\input{generated/results_macros.tex}}{}}%
+}
 \paperinput{defs.tex}
 \graphicspath{{figures/}{../figures/}}
 
@@ -66,6 +76,8 @@ phase mass balance.
 \noindent\textbf{Keywords:} reproducing kernel particle method; local
 conservation; nodal integration; variationally consistent integration;
 enriched Galerkin; fast Fourier transform; two-phase flow
+
+\generatedmacros
 
 \paperinput{sections/introduction.tex}
 \paperinput{sections/enriched_formulation.tex}
