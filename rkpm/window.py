@@ -2,7 +2,7 @@
 
 The cubic spline window of Liu, Jun & Zhang (1995) is used throughout.  It is
 compactly supported on ``|z| <= 1`` with ``z = r / a`` and ``a`` the window
-radius; it is normalised so that ``phi(0) = 1``.
+radius; its value at the origin is ``phi(0) = 2/3``.
 
 The evaluation is total for every ``z``: values outside the support return
 zero without a branch-dependent exception, which keeps the vectorised assembly

@@ -29,6 +29,13 @@ not the stabilization of this Darcy solve. Its smooth body-force vector must be
 ## VC-NSNI ingredients
 
 With local polynomial coordinate `r=x-X_I`, let `M=sum_I w_I P(r)P(r).T`.
+The moment matrix must be invertible at all particles, boundary quadrature
+points and grouped trace points; insufficient-support clouds are outside the
+reported tests. The implementation currently permits a pseudoinverse fallback,
+so a future caller must check support unisolvency rather than infer it from an
+algebraically small balance residual. The reported comparisons use the stated
+square clouds; an exploratory rectangular default-support cloud that lost
+boundary reproduction is not a validated extension of that scope.
 The ordinary selector is `(1,0,...)`; the implicit derivative selector in
 coordinate q is `-e_(q+1)` (2016 Eqs. 27–30). Directly differentiating that
 implicit-derivative shape supplies `H_q`; this is not the ordinary Hessian or

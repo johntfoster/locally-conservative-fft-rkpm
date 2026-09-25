@@ -229,7 +229,9 @@ normalized constrained-equation residual is
 \num{\NamedComparisonProjectedResidual}.
 
 Since the named matrix is nonsymmetric, its constrained-operator rank check
-uses singular values, not a symmetric eigenvalue routine. The tested small
+uses singular values, not a symmetric eigenvalue routine. Singular values below
+\num{\ComparisonSVDThreshold} times the largest singular value are counted
+as null modes. The tested small
 systems have maximum detected nullity \NamedComparisonNullity{} and maximum
 singular-value condition number \num{\NamedComparisonConditionNumber}.
 These checks establish solvability for the recorded constrained systems, not
@@ -265,7 +267,7 @@ where $v_*$ is the shock speed in $x/L$ per unit $t_D$
 \cite{buckley1942mechanism,welge1952simplified}.
 
 The explicit timestep uses CFL factor \num{\BLCFL} and the maximum absolute
-fractional-flow derivative: $\Delta t=\mathrm{CFL}\,\phi L\min_I V_I/
+fractional-flow derivative: $\Delta t=\mathrm{CFL}\,\phi\min_I V_I/
 (|u|\max|f_w'|)$. The maximum is sampled on \BLSlopeSamples{} equally spaced
 saturations; the derivative uses a centered difference with step
 \num{\BLSlopeStep}. Steps are shortened to land on the profile and final times.

@@ -5,9 +5,10 @@ check writes ``validation/<name>.json`` plus a CSV beside it, and every artifact
 records its verification category so the manuscript can state which kind of
 evidence each reported number is (Section 8).
 
-Serialisation is byte-stable.  Keys are sorted, floats are written with their
-round-trip representation, and no timestamp is embedded, so re-running a check
-on the same commit reproduces the artifact exactly.
+Serialisation of an identical payload is byte-stable: keys are sorted, floats
+use their round-trip representation, and no timestamp is embedded. Numerical
+portability is tolerance-based; measured timings are informational and can vary
+even on the same commit and machine.
 """
 
 from __future__ import annotations

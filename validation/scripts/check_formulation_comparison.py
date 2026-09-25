@@ -21,6 +21,7 @@ PATHS = ('scni_nitsche', 'vc_nsni_cwf2')
 SIZES = (8, 16, 32)
 PATCH_TOL, BALANCE_TOL = 1.e-11, 1.e-10
 MIN_RATE = 1.5
+SVD_RELATIVE_THRESHOLD = 1.e-10
 SEED = 7
 
 
@@ -142,14 +143,14 @@ def algebra_and_stability():
         check('nsni_affine_energy',np.max(np.abs(op['K_stabilization']@affine)),1.e-11)
         st=cwf.assemble(X,dom,a,bc=lambda x:1+x[:,0])
         sv=np.linalg.svd(st['augmented'].toarray(),compute_uv=False)
-        nullity=int(np.count_nonzero(sv < 1.e-10*sv[0]))
+        nullity=int(np.count_nonzero(sv < SVD_RELATIVE_THRESHOLD*sv[0]))
         s0=np.linalg.svd(op['K_unstabilized'].toarray(),compute_uv=False)
         s1=np.linalg.svd(op['K'].toarray(),compute_uv=False)
         stability.append(dict(cloud='perturbed' if pert else 'uniform',n=len(X),
                               min_singular_value=float(sv[-1]),max_singular_value=float(sv[0]),
                               condition_number=float(sv[0]/sv[-1]),nullity=nullity,
-                              smooth_nullity_unstabilized=int(np.count_nonzero(s0 < 1.e-10*s0[0])),
-                              smooth_nullity_stabilized=int(np.count_nonzero(s1 < 1.e-10*s1[0])),
+                              smooth_nullity_unstabilized=int(np.count_nonzero(s0 < SVD_RELATIVE_THRESHOLD*s0[0])),
+                              smooth_nullity_stabilized=int(np.count_nonzero(s1 < SVD_RELATIVE_THRESHOLD*s1[0])),
                               relative_asymmetry=float(np.linalg.norm((op['K']-op['K'].T).toarray())/np.linalg.norm(op['K'].toarray())),
                               passes=bool(nullity==0 and np.all(np.isfinite(sv)))))
     return algebra,stability
@@ -162,7 +163,7 @@ def main():
     print('manufactured cases complete',flush=True)
     cases+=conservation_cases()
     algebra,stability=algebra_and_stability()
-    results=dict(setup=darcy_setup(delta=0.3, patch_sizes_1d=[16,32,64], patch_sizes_2d=[8,16], conservation_size=8, algebra_size=6, tensor_angle_radians=0.37, interface_x=0.5, eta_sweep=[0.01,0.1,1.0,10.0], manufactured_exact="1+x+sin(pi*x)*sin(pi*y)", manufactured_source="2*pi**2*sin(pi*x)*sin(pi*y)", conservation_source=1.0, conservation_boundary="1-x on all sides", residual_diagnostic="projected_equation_residual is the normalized full bordered-system residual on the named path, implying the constrained projected equations"),paths=list(PATHS),cases=cases,convergence=conv,algebra=algebra,stability=stability,
+    results=dict(setup=darcy_setup(svd_relative_threshold=SVD_RELATIVE_THRESHOLD, delta=0.3, patch_sizes_1d=[16,32,64], patch_sizes_2d=[8,16], conservation_size=8, algebra_size=6, tensor_angle_radians=0.37, interface_x=0.5, eta_sweep=[0.01,0.1,1.0,10.0], manufactured_exact="1+x+sin(pi*x)*sin(pi*y)", manufactured_source="2*pi**2*sin(pi*x)*sin(pi*y)", conservation_source=1.0, conservation_boundary="1-x on all sides", residual_diagnostic="projected_equation_residual is the normalized full bordered-system residual on the named path, implying the constrained projected equations"),paths=list(PATHS),cases=cases,convergence=conv,algebra=algebra,stability=stability,
                  patch_tolerance=PATCH_TOL,balance_tolerance=BALANCE_TOL,seed=SEED,
                  ratio_metric='abs(cell residual)/(sum abs(interior flux)+sum abs(boundary flux)+abs(cell source))',
                  named_path_anisotropy_supported=True,baseline_anisotropy_supported=False,

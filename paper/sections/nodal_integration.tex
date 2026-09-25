@@ -72,6 +72,9 @@ volume operator and the enriched boundary extension used in the comparison.
 \subsection{VC-NSNI volume operator}
 \label{sec:named-volume}
 
+The construction requires an invertible RK moment matrix at every particle,
+boundary quadrature point and grouped trace point. Clouds whose support fails
+this prerequisite are outside the reported comparison.
 Let $G_{IqJ}=\partial_q\RKal_J(\mbf x_I)$ be the direct trial gradient.
 Following the support-local linear consistency correction of
 \citet{hillman2016accelerated}, the test gradient is
@@ -150,7 +153,8 @@ There is no boundary penalty. For each boundary-cell/physical-side pair, a
 trace point is the length-weighted centroid of that side segment. It is an
 off-node physical-boundary degree of freedom, not an additional RK basis
 particle. The constraint uses $T=[S_{\partial},P_{\partial}]$, where
-$P_{\partial}$ selects the owner enrichment, so $T(c,o)=g_{\partial}$ imposes
+each row of $S_{\partial}$ contains the RK shape values at the corresponding
+grouped trace point and $P_{\partial}$ selects the owner enrichment, so $T(c,o)=g_{\partial}$ imposes
 the \emph{total} trace at those points. Fine facets remain boundary quadrature
 points; strong agreement is not asserted at every point between constraints.
 

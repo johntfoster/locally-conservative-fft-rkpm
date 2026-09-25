@@ -55,6 +55,7 @@ SCALARS = (
     ("formulation_comparison", "results.setup.patch_sizes_2d", "ComparisonPatchSizesTwo"),
     ("formulation_comparison", "results.setup.conservation_size", "ComparisonConservationGrid"),
     ("formulation_comparison", "results.setup.algebra_size", "ComparisonAlgebraGrid"),
+    ("formulation_comparison", "results.setup.svd_relative_threshold", "ComparisonSVDThreshold"),
     ("formulation_comparison", "results.setup.tensor_angle_radians", "TensorAngle"),
     ("fft_equivalence", "results.setup.timing_support_factors", "TimingRadiusFactors"),
     ("fft_equivalence", "results.setup.timing_sizes_2d", "TimingSizes"),

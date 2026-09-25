@@ -105,11 +105,10 @@ def main():
     n = X.shape[0]
     s_in = 1.0 - SOR
 
-    # CFL from the fastest characteristic, not from the unit velocity: the
-    # fractional-flow slope reaches about 2, so a velocity-only CFL of 0.5 would
-    # actually be a Courant number near 1.
+    # CFL uses the fastest fractional-flow characteristic and physical cell
+    # lengths V, not dimensionless cell fractions or the shock speed.
     slope_max = float(np.max(np.abs(fractional_flow_slope(np.linspace(SWR, 1.0 - SOR, 2001)))))
-    dt = CFL * PHI * LENGTH * float(np.min(V)) / (abs(velocity) * slope_max)
+    dt = CFL * PHI * float(np.min(V)) / (abs(velocity) * slope_max)
 
     def crossing(profile):
         """First interior crossing of ``Sw = 0.5``, linearly interpolated."""
