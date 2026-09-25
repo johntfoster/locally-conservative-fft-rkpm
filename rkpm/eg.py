@@ -226,7 +226,16 @@ def assemble_darcy(
             A[n:, :n] -= owner_map.T @ (flux_b * len_b[:, None])
             A[n:, :n] += owner_map.T @ (S_b * gam[:, None])
             A[n:, n:] += (owner_map * gam[:, None]).T @ owner_map
-            b[n:] -= owner_map.T @ (gam * g_f)
+            # The lifting term int (gamma/h) p_D v enters the weak form with a
+            # plus sign for *every* test function, including the constant mode.
+            # Subtracting it here instead left the enrichment rows carrying
+            # -sum_f gam_f g_f while the smooth rows carried +sum_f gam_f g_f.
+            # The gauge direction alpha*(1, -1) is a null vector of A, so the
+            # system had no solution: x0.b = 2 sum_f gam_f g_f != 0, and the
+            # gauge row turned that inconsistency into a constraint force that
+            # corrupted p (the patch test failed with node_err proportional to
+            # |x0.b|).  With the sign corrected the two sums cancel exactly.
+            b[n:] += owner_map.T @ (gam * g_f)
 
     if bc_fun is None:
         bc_idx = np.zeros(0, dtype=int)
