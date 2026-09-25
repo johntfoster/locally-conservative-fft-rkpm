@@ -1,85 +1,48 @@
 {
   "schema_version": 1,
   "project": {
-    "title": "Pressure coupling and the Biot coefficient in finite-strain poroelasticity and poroplasticity",
-    "public_repository_url": "https://github.com/johntfoster/finite-strain-biot-poromechanics",
+    "title": "Locally conservative, nodally integrated reproducing kernel particle methods with FFT-accelerated operators for Darcy and two-phase flow",
+    "public_repository_url": "https://github.com/johntfoster/locally-conservative-fft-rkpm",
     "public_repository_url_status": "assigned",
-    "codespace_url": "https://codespaces.new/johntfoster/finite-strain-biot-poromechanics"
+    "codespace_url": null
   },
-  "manuscript_paths": [
-    "paper/main.tex",
-    "paper/defs.tex",
-    "paper/sections",
-    "all.bib"
-  ],
+  "manuscript_paths": ["paper/main.tex", "paper/defs.tex", "paper/sections", "all.bib"],
   "disclosure": {
     "status": "active",
     "submission_tag": null,
     "authors_retained_responsibility": true,
     "ai_output_treated_as_scholarly_source": false,
     "complete_prompt_history_available": false,
-    "development_record": "The repository commit workflow calls for sanitized summaries of the relevant development conversations, including decisions, alternatives, unsuccessful approaches, open questions, and next steps. The commit-message hook requires this structured narrative, and the pre-commit hook regenerates the AI-use disclosure. These records preserve a summary of the development history; the hooks do not collect or archive verbatim chats, and the public repository does not contain a complete prompt history.",
-    "session_coverage_record": "provenance/session_coverage_2026-09-19.md",
-    "model_record": "Recorded model versions were recovered from request and turn metadata on Euler and Hamilton. Some older sessions lack model metadata, so this list is not exhaustive."
+    "development_record": "Version-controlled sources, structured commit summaries, numerical artifacts, and simulated AI-review reports document development. They are not a complete prompt history. Simulated AI acceptance does not denote journal acceptance or completed human author review.",
+    "session_coverage_record": null,
+    "model_record": "The September 25, 2026 completion workflow records GPT-6 Astra and a GPT-5.6 Terra coding worker through OpenAI Codex, coordinated using OpenClaw. Earlier model history is incomplete; metadata inherited from the template paper is not evidence of use on this project."
   },
   "uses": [
-    "proposing and critiquing prose",
-    "examining notation and equation references",
-    "auditing derivational consistency",
-    "identifying candidate literature and bibliographic issues",
-    "supporting LaTeX quality assurance",
-    "assisting with reproducibility and scientific-software development"
+    "drafting and critiquing manuscript prose",
+    "examining equations, notation, and derivational consistency",
+    "locating and checking primary literature",
+    "implementing research software and numerical verification",
+    "generating figures and reproducibility records",
+    "conducting simulated independent AI peer reviews"
   ],
   "verification": [
-    "The author reviewed every accepted change.",
-    "Equations and citations were checked against manuscript source and primary literature as applicable.",
-    "Computational changes were subjected to the repository's applicable validation procedures."
+    "The author retains responsibility for final scientific and editorial review.",
+    "Numerical results are tied to recorded computational artifacts and source revisions.",
+    "Automated checks and simulated AI peer review do not substitute for human author approval."
   ],
   "tools": [
     {
       "name": "OpenAI Codex",
       "provider": "OpenAI",
-      "model_versions": [
-        "GPT-5.6 Sol",
-        "GPT-5.6 Terra",
-        "GPT-6 Astra"
-      ],
-      "model_versions_status": "recorded_versions_recovered_history_incomplete",
-      "model_identifiers": [
-        "gpt-5.6-sol",
-        "gpt-5.6-terra",
-        "gpt-6-astra"
-      ]
-    },
-    {
-      "name": "GitHub Copilot",
-      "provider": "GitHub",
-      "model_versions": [
-        "DeepSeek V4 Flash",
-        "DeepSeek V4 Pro",
-        "Qwen3-Coder-Next (Q4_K_M)",
-        "Qwen3.6 (27B)"
-      ],
-      "model_versions_status": "recorded_versions_recovered_history_incomplete",
-      "model_identifiers": [
-        "deepseek/deepseek-v4-flash",
-        "deepseek/deepseek-v4-pro",
-        "qwen3-coder-next:q4_K_M",
-        "qwen3.6:27b"
-      ]
+      "model_versions": ["GPT-6 Astra", "GPT-5.6 Terra"],
+      "model_versions_status": "recorded_current_workflow_earlier_history_incomplete",
+      "model_identifiers": ["gpt-6-astra", "gpt-5.6-terra"]
     },
     {
       "name": "OpenClaw",
       "provider": "OpenClaw",
-      "model_versions": [
-        "GPT-5.6 Sol",
-        "DeepSeek V4 Flash"
-      ],
-      "model_versions_status": "recorded_versions_recovered_history_incomplete",
-      "model_identifiers": [
-        "gpt-5.6-sol",
-        "deepseek-v4-flash"
-      ]
+      "model_versions": ["workflow orchestration; model identities recorded above"],
+      "model_versions_status": "orchestrator_not_independent_model"
     }
   ]
 }

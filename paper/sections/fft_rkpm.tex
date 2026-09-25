@@ -1,11 +1,10 @@
 \section{FFT-accelerated reproducing-kernel operators}
 \label{sec:fft}
 
-The support sum in \eqref{eq:rkpm-approx} is the dominant cost of a meshfree
-evaluation, and it is memory-bound rather than compute-bound. Where the
-particle layout has translational structure, the sum is a discrete convolution
-and can be evaluated in Fourier space. This section identifies exactly when
-that structure holds and how much of the operator it covers.
+A periodic uniform lattice gives the RK interpolation matrix a translated-row
+structure. This permits a Fourier representation, regardless of whether a
+transform is faster than summing the compact support directly. We derive that
+representation and distinguish it from the operators exercised by the code.
 
 \subsection{Convolutional structure}
 
@@ -47,54 +46,37 @@ transform,
 u_{h}=\Finv\big[\widehat{G}\odot\widehat{u}\big],
 \label{eq:fft-operators}
 \end{equation}
-where $\odot$ denotes the pointwise product. The kernel transforms
-$\widehat{G}$ and $\widehat{D}$ are computed once for a given lattice and
-window, then reused at every step of a nonlinear solve, so the per-iteration
-cost is two transforms and a pointwise product.
+where $\odot$ denotes a pointwise product. These identities apply to a
+translation-invariant derivative stencil as well as interpolation, and both
+interpolation and first-derivative stencils are implemented in the FFT
+experiment. Derivative construction includes differentiation of the RK
+correction coefficients, not just differentiation of the window. The kernel
+transform is cached for a fixed lattice; each timed application transforms
+the input field and applies the inverse transform.
 
-The same construction applies in two and three dimensions by tensor extension
-of the lattice and the window, and to a whole family of operators: the
-interpolation \eqref{eq:convolution}, the gradient and divergence
-\eqref{eq:derivative-convolution}, strain measures, and any stabilization
-operator built from repeated kernel actions. These are exactly the nonlocal
-smooth-field operators of the formulation.
+\subsection{Scope of the operator experiment}
 
-\subsection{Operator decomposition}
+The pressure solver assembles sparse matrices from the RK gradients and uses
+a sparse direct solve. It does not use FFTs. Likewise, the reported Fourier
+experiment does not implement a coupled transformed divergence, stabilization, or
+boundary-corrected Darcy operator. Such operators are possible extensions of
+\eqref{eq:derivative-convolution}, not consequences numerically established by
+these operator comparisons.
 
-The formulation therefore splits cleanly into two computational patterns.
-The nonlocal operators of the smooth reproducing-kernel block---interpolation,
-gradients, divergences, strain measures, smooth reconstruction, and the
-stabilization of \eqref{eq:stabilization}---are convolutional and are evaluated
-by FFT-RKPM. The local operators---the interface fluxes
-\eqref{eq:local-balance}, the upwind fractional-flow fluxes
-\eqref{eq:phase-flux}, capillary fluxes, sources, and the accumulation
-updates---are pairwise and are evaluated by control-volume kernels. The
-pressure solve couples the two: the FFT-RKPM block assembles the smooth
-equations \eqref{eq:smooth-eq}, and the pairwise block evaluates the
-conservative flux \eqref{eq:local-balance} that closes them.
-
-This is the split that \cref{sec:conclusions} identifies as the natural
-target for accelerator hardware, because the two patterns are respectively a
-batched transform with pointwise arithmetic and an embarrassingly parallel
-local kernel with one global reduction.
+For $M$ particles and $s$ support neighbors, a direct stencil application has
+work $\mathcal O(Ms)$, whereas a multidimensional FFT has work
+$\mathcal O(M\log M)$. At fixed support-radius-to-spacing ratio, $s$ is fixed
+and the direct route is already linear in $M$. Transform use is therefore a
+performance choice depending on support size, reuse, and implementation; the
+round-off equivalence test does not establish a speed advantage.
 
 \subsection{Limits of the transform representation}
 
-Two restrictions bound the applicability of \eqref{eq:fft-operators}, and we
-state them plainly. First, translational invariance \eqref{eq:translation}
-requires a regular particle arrangement. On a perturbed cloud the kernel rows
-differ from particle to particle, and the convolution kernel $G$ must be
-replaced by a correction. Second, the near-boundary rows of a non-periodic
-domain lose translational invariance because the kernel support is truncated,
-so a boundary correction layer is required. Both restrictions are quantified in
-\cref{sec:results-fft} by comparing direct and FFT evaluation of the same
-operators on the same data. The interior-to-boundary split, the correction
-layer width, and the achievable tolerance are reported there rather than
-assumed here. A direct evaluation remains available for the corrected rows, so
-the method does not depend on the transform for correctness, only for speed.
-
-For evolving geometry the same reasoning applies in a reference configuration:
-if the particles move affinely, the reference-lattice kernel transforms
-exactly, and only the boundary layer and the nonlinear update need direct
-evaluation. A full treatment of moving lattices is beyond the scope of this
-paper and is noted as future work.
+On a non-periodic domain, truncated supports change the boundary rows. On a
+perturbed cloud, local particle arrangements change interior rows as well.
+The periodic convolution then ceases to represent the full RK matrix. We
+report the geometric fraction of particles within a window radius of the
+boundary, but do not apply or validate a hybrid boundary-correction operator.
+The FFT comparison is restricted to the periodic uniform lattice. Moving
+lattices, irregular-cloud acceleration, and an FFT-based pressure solve remain
+outside this experiment.

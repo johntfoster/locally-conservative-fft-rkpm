@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: "Please cite the manuscript and identify the release or commit used for reproduction."
 type: software
-title: "Pressure coupling and the Biot coefficient in finite-strain poroelasticity and poroplasticity"
+title: "Locally conservative, nodally integrated reproducing kernel particle methods with FFT-accelerated operators for Darcy and two-phase flow"
 authors:
   - family-names: Foster
     given-names: John T.
-repository-code: "https://github.com/johntfoster/finite-strain-biot-poromechanics"
-url: "https://johntfoster.github.io/finite-strain-biot-poromechanics/"
+repository-code: "https://github.com/johntfoster/locally-conservative-fft-rkpm"
+url: "https://github.com/johntfoster/locally-conservative-fft-rkpm"
 license: Apache-2.0
-abstract: "MOOSE implementation, numerical verification, curated data, and manuscript source for finite-strain Biot poromechanics. Manuscript, documentation, and original data are licensed separately under CC BY 4.0."
+abstract: "Python research implementation, numerical verification artifacts, and manuscript source for locally conservative enriched reproducing-kernel discretizations and periodic FFT operators. Manuscript, documentation, and original data are licensed separately under CC BY 4.0."

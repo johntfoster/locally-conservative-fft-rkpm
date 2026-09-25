@@ -1,0 +1,183 @@
+"""Fail-closed reproduction checks using isolated evidence and Git history."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
+sys.path.insert(0, str(SCRIPTS))
+import update_validation_provenance as provenance
+import validate_repository as audit
+import build_site as site
+
+
+def git(root, *args):
+    return subprocess.check_output(['git', *args], cwd=root, stderr=subprocess.DEVNULL).decode().strip()
+
+
+@pytest.fixture
+def evidence(tmp_path):
+    root = tmp_path
+    git(root, 'init')
+    git(root, 'config', 'user.email', 'test@example.invalid')
+    git(root, 'config', 'user.name', 'Test')
+    for name in provenance.REQUIRED:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('fixture\n')
+    (root / 'rkpm').mkdir()
+    (root / 'rkpm/solver.py').write_text('source = 1\n')
+    git(root, 'add', '.')
+    git(root, 'commit', '-m', 'fixture source')
+    revision = git(root, 'rev-parse', 'HEAD')
+    for name, category in provenance.ARTIFACTS.items():
+        (root / f'validation/{name}.json').write_text(json.dumps({
+            'name': name, 'verification_category': category, 'git_revision': revision,
+            'results': {'passes': True} if name not in ('manufactured_convergence', 'stabilization_spectrum') else {'measured': 1},
+        }))
+        (root / f'validation/{name}.csv').write_text('x,error\n1,0\n')
+    return root
+
+
+def test_measurements_not_promoted_to_passes(evidence):
+    record = provenance.create_record(evidence)
+    assert record['execution_provenance']['manufactured_convergence']['status'] == 'measurement_only'
+    assert record['execution_provenance']['stabilization_spectrum']['status'] == 'measurement_only'
+
+
+def test_changed_numerical_source_rejected(evidence):
+    (evidence / 'rkpm/solver.py').write_text('source = 2\n')
+    with pytest.raises(ValueError, match='stale numerical evidence'):
+        provenance.load_evidence(evidence)
+
+
+def test_mixed_revisions_rejected(evidence):
+    path = evidence / 'validation/patch_test.json'
+    data = json.loads(path.read_text())
+    data['git_revision'] = '0' * 40
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match='mixed artifact'):
+        provenance.load_evidence(evidence)
+
+
+def test_failed_scientific_gate_rejected(evidence):
+    path = evidence / 'validation/patch_test.json'
+    data = json.loads(path.read_text())
+    data['results']['passes'] = False
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match='scientific check failed'):
+        provenance.load_evidence(evidence)
+
+
+def test_missing_required_input_rejected(evidence):
+    (evidence / 'figures/buckley_leverett.png').unlink()
+    with pytest.raises(ValueError, match='missing provenance input'):
+        provenance.create_record(evidence)
+
+
+def test_manifest_cannot_omit_hashed_file(evidence):
+    record = provenance.create_record(evidence)
+    del record['sha256']['paper/main.tex']
+    (evidence / 'validation/provenance.yml').write_text(json.dumps(record))
+    with pytest.raises(ValueError, match='provenance drift'):
+        audit.audit_provenance(evidence)
+
+
+def test_modified_artifact_rejected_by_hash(evidence):
+    record = provenance.create_record(evidence)
+    (evidence / 'validation/provenance.yml').write_text(json.dumps(record))
+    (evidence / 'validation/patch_test.csv').write_text('x,error\n1,999\n')
+    with pytest.raises(ValueError, match='provenance drift'):
+        audit.audit_provenance(evidence)
+
+
+def test_site_rejects_missing_or_escaping_links(tmp_path):
+    (tmp_path / 'index.html').write_text('<a href="missing.pdf">PDF</a>')
+    with pytest.raises(ValueError, match='missing or unsafe link'):
+        site.check_links(tmp_path)
+    (tmp_path / 'index.html').write_text('<a href="../outside">escape</a>')
+    with pytest.raises(ValueError, match='missing or unsafe link'):
+        site.check_links(tmp_path)
+
+
+def test_emitter_refuses_explicit_failure(monkeypatch):
+    path = SCRIPTS.parent / 'validation/scripts/emit_paper_macros.py'
+    spec = importlib.util.spec_from_file_location('contract_test_emitter', path)
+    emitter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(emitter)
+    monkeypatch.setattr(emitter.artifacts, 'load', lambda name: {
+        'results': {'passes': name != 'patch_test'}})
+    with pytest.raises(SystemExit, match='failed validation artifacts: patch_test'):
+        emitter.load_all()
+
+
+def test_emitter_does_not_invent_measurement_thresholds(monkeypatch):
+    path = SCRIPTS.parent / 'validation/scripts/emit_paper_macros.py'
+    spec = importlib.util.spec_from_file_location('contract_test_emitter', path)
+    emitter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(emitter)
+    monkeypatch.setattr(emitter.artifacts, 'load', lambda name: {'results': {'measurement': 1}})
+    assert set(emitter.load_all()) == set(emitter.REQUIRED_ARTIFACTS)
+
+
+def test_deleted_numerical_source_rejected(evidence):
+    (evidence / 'rkpm/solver.py').unlink()
+    with pytest.raises(ValueError, match='source inventory changed'):
+        provenance.load_evidence(evidence)
+
+
+def test_manuscript_audit_requires_current_error_free_build(evidence):
+    import os
+    pdf = evidence / 'paper/build/main.pdf'
+    log = evidence / 'paper/build/main.log'
+    fls = evidence / 'paper/build/main.fls'
+    pdf.write_bytes(b'%PDF-1.5\nfixture')
+    log.write_text('Output written on paper/build/main.pdf (1 page).\n')
+    fls.write_text('INPUT paper/main.tex\n')
+    source = evidence / 'paper/main.tex'
+    figure = evidence / 'figures/buckley_leverett.png'
+    artifact = evidence / 'validation/buckley_leverett.json'
+    os.utime(artifact, ns=(1_000_000_000, 1_000_000_000))
+    os.utime(figure, ns=(2_000_000_000, 2_000_000_000))
+    os.utime(source, ns=(2_000_000_000, 2_000_000_000))
+    os.utime(pdf, ns=(3_000_000_000, 3_000_000_000))
+    audit.audit_manuscript(evidence)
+    log.write_text('Output written on main.pdf\nLaTeX Warning: Reference X undefined\n')
+    with pytest.raises(ValueError, match='unresolved reference'):
+        audit.audit_manuscript(evidence)
+    log.write_text('Output written on main.pdf\n')
+    os.utime(source, ns=(4_000_000_000, 4_000_000_000))
+    with pytest.raises(ValueError, match='PDF is older'):
+        audit.audit_manuscript(evidence)
+
+
+def test_direct_emitters_cannot_bypass_failure_guard(tmp_path):
+    path = SCRIPTS.parent / 'validation/scripts/emit_paper_macros.py'
+    spec = importlib.util.spec_from_file_location('contract_test_emitter', path)
+    emitter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(emitter)
+    payloads = {'patch_test': {'results': {'passes': False}}}
+    for function in (emitter.emit_scalars, emitter.emit_convergence_table, emitter.emit_conservation_table):
+        with pytest.raises(SystemExit, match='failed validation artifacts'):
+            function(payloads, str(tmp_path / 'must-not-exist.tex'))
+    assert not (tmp_path / 'must-not-exist.tex').exists()
+
+
+def test_failed_comparison_blocks_all_manuscript_outputs(monkeypatch, tmp_path):
+    path = SCRIPTS.parent / 'validation/scripts/emit_paper_macros.py'
+    spec = importlib.util.spec_from_file_location('contract_test_emitter', path)
+    emitter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(emitter)
+    payloads = {name: {'results': {'passes': name != 'formulation_comparison'}}
+                for name in emitter.REQUIRED_ARTIFACTS}
+    monkeypatch.setattr(emitter.artifacts, 'load', lambda name: payloads[name])
+    with pytest.raises(SystemExit, match='formulation_comparison'):
+        emitter.load_all()
+    for function in (emitter.emit_scalars, emitter.emit_convergence_table,
+                     emitter.emit_conservation_table, emitter.emit_fft_timing_table,
+                     emitter.emit_formulation_comparison_table):
+        with pytest.raises(SystemExit, match='formulation_comparison'):
+            function(payloads, str(tmp_path / 'forbidden.tex'))
+    assert not (tmp_path / 'forbidden.tex').exists()

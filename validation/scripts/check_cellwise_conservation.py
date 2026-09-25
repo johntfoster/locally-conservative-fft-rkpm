@@ -165,6 +165,9 @@ def main():
               f"bd={c['boundary_cells_max_abs_residual']:.3e} "
               f"int={c['interior_cells_max_abs_residual']:.3e}")
 
+    if not results["passes"]:
+        raise SystemExit(1)
+
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,10 @@
 PYTHON ?= python3
 LATEXMK ?= latexmk
 BUILD_JOBS ?= 1
+# Deterministic, non-oversubscribed defaults; explicit environment/CLI settings win.
+export OPENBLAS_NUM_THREADS ?= 1
+export OMP_NUM_THREADS ?= 1
+export MKL_NUM_THREADS ?= 1
 export TEXMFVAR := $(CURDIR)/.agent-runtime/tex-cache/var
 export TEXMFCACHE := $(CURDIR)/.agent-runtime/tex-cache/cache
 export MPLCONFIGDIR := $(CURDIR)/.agent-runtime/matplotlib
@@ -25,6 +29,7 @@ validate:
 	$(PYTHON) $(VALIDATION)/check_stabilization_spectrum.py
 	$(PYTHON) $(VALIDATION)/check_fft_equivalence.py
 	$(PYTHON) $(VALIDATION)/check_buckley_leverett.py
+	$(PYTHON) $(VALIDATION)/check_formulation_comparison.py
 	$(PYTHON) $(VALIDATION)/emit_paper_macros.py
 
 figures: validate

@@ -1,47 +1,44 @@
 \section{Numerical verification and validation}
 \label{sec:results}
 
-All results in this section are produced by the reproducing Python
-implementation in the companion repository, which is documented in
-\cref{sec:appendix:reproduction}. Every reported quantity is emitted by a
-validation script as machine-readable data and rendered into the manuscript
-without manual transcription, so the reported numbers are the numbers the code
-produced. The scripts are deterministic and are re-run as part of the
-repository's verification target.
+The companion scripts produce the artifacts and generated table entries used
+here; \cref{sec:appendix:reproduction} gives the reproduction commands.
+The following results identify the boundary-smoothed, symmetric
+interior-penalty baseline unless stated otherwise. The spectrum and periodic
+interpolation comparisons are separate operator diagnostics. The
+Buckley--Leverett case is an analytical benchmark rather than experimental
+physical validation.
 
 \subsection{Linear exactness and the integration constraint}
 \label{sec:results-patch}
 
-The first test isolates the effect of the consistency correction
-\eqref{eq:vci-coefficient}. We interpolate a linear field
-$p(\mbf x)=1+2x+3y$ exactly at the particles and assemble the smooth-block
-equations \eqref{eq:smooth-eq} for a Laplace operator on a uniform particle
-lattice. With naive nodal gradients $\nabla\RKal_{J}(\mbf x_{K})$ the discrete
-operator applied to the linear field leaves an $\mathcal O(1)$ nodal residual,
-because the integration constraint \eqref{eq:integration-constraint} fails. With
-the corrected gradients $\RKalVC_{J}(\mbf x_{K})$ of
-\eqref{eq:vci-correction}--\eqref{eq:vci-coefficient} the residual drops to
-round-off. The measured maximum nodal residual of the patch test is
-\num{\PatchTestDirectError} without the correction and
-\num{\PatchTestVCIError} with it; the comparison is reported in
-\cref{tab:patch}. This is the numerical statement of the claim in
-\cref{sec:nodal} that the correction, and not the enrichment, is what restores
-linear exactness of the smooth block.
+A linear field $p=1+2x+3y$, with its one-dimensional analogue, tests both
+reproduction and assembly. We first apply the volume operator and restrict its
+residual to particles whose kernel support does not touch the boundary. The
+maximum direct-gradient residual across the tested clouds is
+\num{\PatchTestDirectError}; the corresponding smoothed-gradient maximum is
+\num{\PatchTestVCIError}. The discrepancy is exposed by perturbed clouds.
+Uniform symmetric lattices can make the direct-gradient interior residual
+vanish as well, so this is not evidence that every uniform stencil fails.
+The boundary volume residual alone is not a patch-test failure because it
+contains the physical boundary trace in \eqref{eq:app-linear-exact}.
 
+The assembled patch test solves with nonhomogeneous Dirichlet data from the
+linear field and compares the total nodal pressure against that field.
+Its worst absolute error is \num{\PatchTestAssembledError}.
 \begin{table}[t]
 \centering
-\caption{Linear patch test on a uniform particle lattice. The maximum nodal
-residual of the discrete Laplace operator applied to an exactly interpolated
-linear field is reported with naive nodal differentiation and with the
-variationally consistent differentiation of
-\eqref{eq:vci-correction}--\eqref{eq:vci-coefficient}.}
+\caption{Distinct linear-exactness checks, with maxima over the recorded
+uniform and perturbed one- and two-dimensional clouds. The interior residual
+and assembled solution error are different quantities.}
 \label{tab:patch}
-\begin{tabular}{@{}llr@{}}
+\begin{tabular}{@{}lr@{}}
 \toprule
-Differentiation & Expected behaviour & Max.\ nodal residual \\
+Quantity & Maximum error \\
 \midrule
-Naive nodal, $\nabla\RKal_{J}$ & fails consistency & \num{\PatchTestDirectError} \\
-Variationally consistent, $\RKalVC_{J}$ & linear exactness & \num{\PatchTestVCIError} \\
+Direct-gradient interior residual & \num{\PatchTestDirectError} \\
+Smoothed-gradient interior residual & \num{\PatchTestVCIError} \\
+Assembled total nodal pressure error & \num{\PatchTestAssembledError} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -49,141 +46,223 @@ Variationally consistent, $\RKalVC_{J}$ & linear exactness & \num{\PatchTestVCIE
 \subsection{Manufactured Darcy convergence}
 \label{sec:results-convergence}
 
-We solve \eqref{eq:darcy} with $\mbf a=\mathbf I$ on the unit square with
-Dirichlet data taken from the manufactured pressure
+We use unit mobility on the unit square, with pressure and source
 \begin{equation}
-p^{\star}(x,y)=\sin(\pi x)\sin(\pi y),
+p^\star(x,y)=\sin(\pi x)\sin(\pi y),\qquad q=2\pi^2p^\star.
 \label{eq:manufactured}
 \end{equation}
-so that the source $q_{t}=-\Delta p^{\star}=2\pi^{2}\sin(\pi x)\sin(\pi y)$
-is known. Recall that the enrichment equation \eqref{eq:local-balance} is
-satisfied exactly by construction, so the convergence measured here is the
-convergence of the smooth block. Two particle clouds are used: a uniform
-lattice, and a perturbed cloud in which each particle is displaced by a
-pseudo-random fraction of the spacing. \Cref{tab:convergence} reports the
-$L^{2}$ error of the enriched solution and the observed rates. The enriched
-scheme attains the rate expected of the underlying reproducing-kernel space on
-both clouds, with the penalty chosen by \eqref{eq:penalty-scaling}.
+Dirichlet data are taken from $p^\star$. The error is computed for the total
+pressure $p_h(\mbf x_I)=\sum_J\RKal_J(\mbf x_I)c_J+o_I$,
+\begin{equation}
+e_{0,h}=\left[\frac{\sum_I V_I|p_h(\mbf x_I)-p^\star(\mbf x_I)|^2}
+{\sum_I V_I|p^\star(\mbf x_I)|^2}\right]^{1/2}.
+\label{eq:nodal-pressure-error}
+\end{equation}
+This volume-weighted nodal norm is the reported discrete $L^2$ measure, not an
+independently integrated continuum norm. The gradient diagnostic in the raw
+artifact is a broken-gradient seminorm; a discontinuous enriched pressure is
+not generally in $H^1(\Omega)$.
 
 \begin{table}[t]
 \centering
-\caption{Manufactured-solution convergence of the enriched, nodally integrated
-RKPM discretization on the unit square. $N$ is the total number of particles,
-$h$ the particle spacing, $e_{L^{2}}$ the relative $L^{2}$ pressure error, and
-$r$ the observed convergence rate between successive refinements.}
+\caption{Total enriched nodal pressure convergence. $N$ is the total particle
+count, $h$ the nominal spacing, and $r$ the adjacent-refinement rate of
+$e_{0,h}$. The first level has no rate.}
 \label{tab:convergence}
-\begin{tabular}{@{}lS[table-format=4.0]S[table-format=1.3]S[table-format=1.3e-1]S[table-format=1.2]@{}}
+\begin{tabular}{@{}lS[table-format=4.0]S[table-format=1.3]S[table-format=1.3e-1]S[table-format=1.3]@{}}
 \toprule
-Cloud & {$N$} & {$h$} & {$e_{L^{2}}$} & {$r$} \\
+Cloud & {$N$} & {$h$} & {$e_{0,h}$} & {$r$} \\
 \midrule
 \ConvergenceTableRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-The reported rates are \ConvRateRegular{} on the uniform lattice and
-\ConvRatePerturbed{} on the perturbed cloud, from a finest-grid relative
-$L^{2}$ error of \ConvErrorFinest. The perturbation does not change the
-observed order, which is consistent with the claim that the correction
-\eqref{eq:vci-coefficient} restores consistency on irregular particle
-arrangements as well as regular ones.
+Least-squares fits over the recorded refinement sequence give
+\num{\ConvRateRegular} for the uniform cloud and \num{\ConvRatePerturbed} for
+the perturbed cloud. The larger of the two finest-level errors is
+\num{\ConvErrorFinest}. These measured rates describe this manufactured
+problem; local conservation alone does not imply them.
 
-\subsection{Exact cellwise conservation}
+\subsection{Boundary-inclusive cellwise conservation}
 \label{sec:results-conservation}
 
-The defining property \eqref{eq:local-balance} is next tested directly. We
-solve a heterogeneous, anisotropic Darcy problem with a piecewise-constant
-permeability of contrast \ConservationContrast{} across an internal interface,
-an anisotropic tensor $\Kten=\operatorname{diag}(k_{1},k_{2})$, and a random
-particle perturbation. After the solve we recompute the residual
-\eqref{eq:residual} on every nodal domain from the assembled fluxes and report
-its maximum absolute value and its maximum value normalized by the local
-through-flow. The results are shown in \cref{tab:conservation}. The residual is
-at round-off, and it is unchanged when the interface penalty is varied over
-several orders of magnitude, when the permeability contrast is increased, and
-when the particle cloud is perturbed. This is the numerical confirmation of the
-structural argument in \cref{sec:formulation}: cellwise conservation is an
-equation of the discrete system, not an accuracy property, and it is therefore
-independent of the quadrature, the consistency correction, and the penalty.
+The heterogeneous test uses a scalar mobility jump across an internal
+interface with contrast \num{\ConservationContrast}, a nonzero source, and
+Dirichlet data producing through-flow. Uniform and perturbed clouds are
+compared over the recorded penalty sweep. This baseline case is isotropic;
+it is not evidence for an anisotropic tensor implementation.
+We recompute \eqref{eq:residual} from flux primitives, including every physical
+boundary facet, and normalize it using
+\begin{equation}
+ d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
+ \epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})}.
+\label{eq:balance-normalization}
+\end{equation}
+Here $\epsilon_{\mathrm{floor}}$ is only a positive numerical floor for a
+zero-flow cell; the through-flow cases do not depend on it.
+The largest absolute residual is \num{\ConservationMaxResidual}, and the
+largest normalized residual is \num{\ConservationMaxRelativeError}.
 
 \begin{table}[t]
 \centering
-\caption{Cellwise conservation residual \eqref{eq:residual} for heterogeneous,
-anisotropic Darcy flow with permeability contrast \ConservationContrast.
-$\eta$ is the interface penalty parameter, $\max_{I}|\resI|$ the maximum
-absolute residual over nodal domains and $\max_{I}|\resI|/\QI$ the maximum
-residual normalized by the local through-flow. The residual is at
-double-precision round-off and is insensitive to the interface penalty and to
-particle perturbation.}
+\caption{Boundary-inclusive conservation for heterogeneous scalar mobility.
+The source and flux magnitudes, not $Q_I$ alone, define the normalization in
+\eqref{eq:balance-normalization}. The penalty sweep checks balance rather
+than a stability threshold.}
 \label{tab:conservation}
-\begin{tabular}{@{}lS[table-format=1.2]S[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
+\begin{tabular}{@{}lS[table-format=2.2]S[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
 \toprule
-Configuration & {$\eta$} & {$\max_{I}|\resI|$} & {$\max_{I}|\resI|/\QI$} \\
+Cloud & {$\eta$} & {$\max_I|R_I|$} & {$\epsilon_{\mathrm{bal}}$} \\
 \midrule
 \ConservationTableRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Stability and spurious modes}
+\subsection{Spectrum and conditioning diagnostic}
 \label{sec:results-stability}
 
-Nodal integration of the smooth block is known to produce zero-energy modes.
-We measure them directly by computing the smallest eigenvalues of the
-nodal-integrated stiffness. With naive nodal integration the stiffness is rank
-deficient, with \NullModeDirect{} eigenvalues at or near zero beyond the
-physical null space. Adding the least-squares stabilization
-\eqref{eq:stabilization} removes the spurious modes, leaving
-\NullModeStabilized{} spurious eigenvalues, while the patch test of
-\cref{tab:patch} continues to pass because the stabilization vanishes for
-linear fields and acts only on the smooth block. The stabilization parameter
-$\gamma_{I}$ is reported in the accompanying data; the qualitative conclusion
-is that it removes rank deficiency without changing the conservation residual
-of \cref{tab:conservation}, as predicted by \cref{sec:nodal}.
+The smoothed smooth-block stiffness and its gradient-difference-regularized
+counterpart have respectively \NullModeDirect{} and \NullModeStabilized{}
+additional near-null modes after the constant mode is excluded. The count
+uses the recorded threshold relative to the largest eigenvalue. No removal
+of spurious modes is demonstrated by these cases. The worst perturbed-cloud
+null-excluded condition numbers are \num{\CondDirect} and
+\num{\CondStabilized}, respectively. The smallest paired conditioning
+improvement over the perturbed cases is \num{\CondImprovement}; it need not
+equal the ratio of separately maximized condition numbers.
+This diagnostic compares operators, not stability of the full enriched
+Dirichlet system.
 
-\subsection{Direct versus FFT operator evaluation}
+\subsection{Periodic interpolation and derivatives: direct versus FFT}
 \label{sec:results-fft}
 
-The convolution representation \eqref{eq:fft-operators} is verified by
-comparing it against direct evaluation of the same operator on the same data.
-On a periodic uniform lattice of \FFTGridN{} particles per direction we
-assemble the direct interpolation and derivative kernels and the corresponding
-Fourier kernels, apply both to a smooth test field and to a pseudo-random test
-field, and measure the maximum relative difference. Interior rows agree to
-\FFTMaxRelError, which is the level expected from the floating-point round-off
-of the two evaluation orders. Rows within the boundary correction layer, a
-fraction \FFTBoundaryFraction{} of the lattice, lose translational invariance
-because the kernel support is truncated, and are evaluated directly. The
-measured interior agreement is the numerical evidence for
-\eqref{eq:convolution}--\eqref{eq:fft-operators}; the boundary fraction
-quantifies the correction layer and is the quantity that governs the achievable
-speed-up on larger lattices.
+On a periodic lattice of \FFTGridN{} particles per direction, interpolation
+and first-derivative stencils are applied by circular support sums and FFTs.
+The maximum relative interpolation difference is \num{\FFTMaxRelError};
+the derivative difference is \num{\FFTDerivativeMaxRelError}.
+Independent nonwrapping rows are compared with analytic RK shape functions
+and gradients, including the derivative of the correction coefficient. The
+maximum derivative-stencil discrepancy in that check is
+\num{\FFTDerivativeStencilError}. Odd derivative orientation and reproduced
+moments are checked explicitly. These are operator tests, not comparisons of
+an FFT-based pressure solution.
 
-\subsection{Buckley--Leverett transport}
+For the corresponding bounded lattice, the geometric boundary-layer fraction
+is \num{\FFTBoundaryFraction}. No hybrid boundary correction is executed.
+\Cref{tab:fft-timing} reports cached-transform timing ratios. A ratio above
+unity favors the FFT implementation for that case; compact direct evaluation
+can remain faster at small support. The comparison is against the recorded
+NumPy circular-shift implementation, not an optimized sparse or compiled
+stencil kernel. It therefore measures this implementation and hardware rather
+than establishing an algorithm-independent crossover.
+
+\begin{table}[t]
+\centering
+\caption{Median warmed application-time ratios $t_{\mathrm{direct}}/t_{\mathrm{FFT}}$.
+$n$ is the lattice size per direction; $a/h$ specifies the support radius.
+Kernel transforms are cached, while field transforms are included.}
+\label{tab:fft-timing}
+\begin{tabular}{@{}S[table-format=1.0]S[table-format=3.0]S[table-format=2.3]S[table-format=2.3]@{}}
+\toprule
+{$a/h$} & {$n$} & {Interpolation ratio} & {$x$-derivative ratio} \\
+\midrule
+\FFTTimingTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Separate VC-NSNI/CWF-II comparison}
+\label{sec:results-comparison}
+
+The named path of \cref{sec:named-volume,sec:named-boundary} is tested beside
+the SCNI-type Nitsche baseline. Both receive nonhomogeneous affine patch tests
+in one and two dimensions, on uniform and perturbed clouds. The common
+manufactured comparison uses
+\begin{equation}
+p^\star=1+x+\sin(\pi x)\sin(\pi y),\qquad
+q=2\pi^2\sin(\pi x)\sin(\pi y).
+\label{eq:comparison-manufactured}
+\end{equation}
+This differs from \eqref{eq:manufactured} by a nonzero affine boundary lift.
+The comparison uses \ComparisonSizes{} particles per direction, with the
+same total nodal pressure error definition. Its fitted rates must not be
+substituted for those of the longer baseline sequence above.
+
+The declared gates require patch and constrained-equation errors below
+\num{\ComparisonPatchTolerance}, flux-relative balance below
+\num{\ComparisonBalanceTolerance}, decreasing manufactured errors, and a
+fitted rate of at least \num{\ComparisonMinRate}. The rate floor detects
+clear loss of convergence in this finite sequence; it is not a theorem or a
+claim of universal asymptotic order. Failed artifacts are retained before a
+new comparison is written.
+
+\begin{table}[t]
+\centering
+\caption{Separately verified formulations. Patch is the maximum affine
+solution error; $r_u,r_p$ are fitted total nodal pressure rates on uniform and
+perturbed clouds. Balance is the largest flux-relative residual across that
+path's cases. Trace is the largest strong-constraint error; the weak Nitsche
+baseline does not impose that constraint. The named balance maximum also
+includes its anisotropic cases.}
+\label{tab:formulation-comparison}
+\begin{tabular}{@{}lS[table-format=1.2e-1]S[table-format=1.3]S[table-format=1.3]S[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
+\toprule
+Path & {Patch} & {$r_u$} & {$r_p$} & {Balance} & {Trace} \\
+\midrule
+\FormulationComparisonTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The named tensor case combines material contrast
+\num{\NamedComparisonContrast} with a rotated positive-definite mobility
+whose eigenvalue ratio is \num{\NamedComparisonAnisotropy}. Its largest
+flux-relative balance error is \num{\NamedComparisonAnisotropicBalanceError}.
+This checks conservation for that tensor case, not anisotropic pressure
+accuracy or a tensor implementation of the baseline. Across all named cases,
+the largest trace error is \num{\NamedComparisonTraceError} and the largest
+normalized constrained-equation residual is
+\num{\NamedComparisonProjectedResidual}.
+
+Since the named matrix is nonsymmetric, its constrained-operator rank check
+uses singular values, not a symmetric eigenvalue routine. The tested small
+systems have maximum detected nullity \NamedComparisonNullity{} and maximum
+singular-value condition number \num{\NamedComparisonConditionNumber}.
+These checks establish solvability for the recorded constrained systems, not
+a coercivity result for every cloud or penalty. In particular, the published
+smooth-space consistency argument is not used as a proof for this enriched
+quotient and reaction-flux construction.
+
+\subsection{Analytical Buckley--Leverett benchmark}
 \label{sec:results-bl}
 
-Finally we exercise the conservative pressure-to-transport transfer on a
-one-dimensional waterflood. The domain is a unit column with an injector at one
-end and a producer at the other, a Corey relative-permeability model, and
-$\phipor=0.2$. The pressure problem is solved with the enriched formulation,
-the total flux is transferred to the saturation update
-\eqref{eq:saturation-balance}--\eqref{eq:phase-flux}, and the timestep respects
-\eqref{eq:cfl}. \Cref{fig:bl} shows the computed saturation profile against the
-Welge tangent construction for the Buckley--Leverett front. The discrete front
-speed agrees with the analytic tangent speed to \BLErrorFrontSpeed, and the
-global water inventory \eqref{eq:phase-global} is conserved to
-\BLMassBalanceError{} over the run, which used \BLGridN{} control volumes and
-reached dimensionless time \BLFinalTime. The mass-balance error is independent
-of the timestep, which is the expected signature of a conservative transfer
-rather than a small explicit-saturation truncation error.
+A one-dimensional open column uses Corey relative permeabilities and a
+constant flux from a unit-mobility enriched pressure solve. The fractional-flow
+update is compared with the Buckley--Leverett entropy solution and the Welge
+shock construction \cite{buckley1942mechanism,welge1952simplified}.
+Time is measured in pore volumes injected, $t_D=ut/(\phi L)$.
+The shock-speed estimate is fitted to the trajectory of an interior saturation
+crossing before breakthrough, rather than divided by a final time after the
+front has left the column.
+
+The analytic and measured dimensionless speeds are \num{\BLWelgeSpeed} and
+\num{\BLDiscreteFrontSpeed}; their relative difference is
+\num{\BLErrorFrontSpeed}. The maximum water-inventory discrepancy relative
+to the recorded inventory scale is \num{\BLMassBalanceError}. The calculation
+uses \BLGridN{} cells and continues to $t_D=\BLFinalTime$.
+The profile in \cref{fig:bl} is recorded earlier, at
+$t_D=\BLProfileTime$, while the front remains inside the column. A single
+recorded CFL choice is tested; no empirical timestep-independence study is
+claimed.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.7\textwidth]{buckley_leverett.png}
-\caption{Saturation profile for the one-dimensional Buckley--Leverett
-waterflood at the final time, computed with the enriched, nodally integrated
-formulation and the conservative pressure-to-transport transfer
-\eqref{eq:phase-flux}. The dashed line is the Welge tangent construction for the
-analytic front.}
+\caption{Upwind saturation at $t_D=\BLProfileTime$ for the constant-velocity
+Buckley--Leverett benchmark. The dashed curve is the analytical rarefaction
+and shock profile obtained from the Welge construction. The pressure solve
+supplies the constant total velocity; saturation is advanced separately.}
 \label{fig:bl}
 \end{figure}

@@ -1,161 +1,231 @@
 \section{Nodal integration, consistency, and stabilization}
 \label{sec:nodal}
 
-Nodal integration evaluates the volume integrals of \eqref{eq:smooth-eq} at the
-particles themselves,
+Replacing domain quadrature by one value per nodal domain reduces the number
+of integration points, but an accurately reproduced field need not satisfy
+the resulting weak equations. We distinguish the approximation property from
+the integration condition. The nodal rule is
 \begin{equation}
-\int_{\OmI} f\,\dd\Omega \;\approx\; f(\mbf x_{I})\,V_{I},
-\qquad
-\sum_{I}V_{I} = |\Omega|,
+\int_\Omega f\,\dd\Omega\approx\sum_I V_If(\mbf x_I).
 \label{eq:nodal-quadrature}
 \end{equation}
-which removes background cells and integration points and leaves the nodal
-domains as the only geometric structure. The approximation is inexpensive but
-naive: the nodal rule is not exact for the derivatives that appear in the
-stiffness integrand, so the discretization loses linear exactness, and the
-resulting stiffness has spurious zero-energy modes
-\cite{beissel1996nodal,chen2001stabilized}. Two remedies are used here, and we
-show that both act only on the smooth reproducing-kernel block.
-
-\subsection{The integration constraint}
-
-A Galerkin method with nodal integration is linearly exact only if the
-quadrature reproduces the divergence theorem for the shape-function gradients
-\cite{chen2001stabilized,chen2013arbitrary}. The required condition, the
-integration constraint, is
+For linear exactness with constant mobility, the test gradients must satisfy
+the discrete divergence identity
 \begin{equation}
-\sum_{K}V_{K}\,\nabla\RKal_{J}(\mbf x_{K})
-\;=\;
-\int_{\Omega}\nabla\RKal_{J}\,\dd\Omega
-\;=\;
-\oint_{\partial\Omega}\RKal_{J}\,\mbf n\,\dd\Gamma
-\qquad \forall J .
+\sum_I V_I D_I\RKal_J=\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_f.
 \label{eq:integration-constraint}
 \end{equation}
-Direct nodal integration violates \eqref{eq:integration-constraint} because
-$\sum_{K}V_{K}\nabla\RKal_{J}(\mbf x_{K})$ is not exact for the divergence of a
-smooth partition-of-unity field. The defect is a boundary-term error, so it
-does not vanish under refinement.
+The same boundary quadrature must enter the weak boundary terms. Direct
+shape-function differentiation followed by nodal quadrature need not satisfy
+this identity on irregular clouds \cite{chen2001stabilized,chen2013arbitrary}.
 
-\subsection{Variationally consistent differentiation}
+\subsection{Cellwise boundary-smoothed baseline}
 
-We restore \eqref{eq:integration-constraint} by replacing the interior gradient
-of each shape function by a variationally consistent gradient
+The baseline uses a cellwise boundary-smoothed gradient of SCNI type
+\cite{chen2001stabilized}. For each cell and shape function,
 \begin{equation}
-\RKalVC_{J}(\mbf x_{K}) \;=\; \nabla\RKal_{J}(\mbf x_{K}) + \mbf c_{J},
+D_I\RKal_J\equiv\RKalVC_J(\mbf x_I)
+=\frac1{V_I}\sum_{f\subset\partial\OmI}|f|\RKal_J(\mbf x_f)n_{If}.
 \label{eq:vci-correction}
 \end{equation}
-with a constant vector $\mbf c_{J}$ chosen so that the corrected gradients
-satisfy \eqref{eq:integration-constraint} exactly. Substituting
-\eqref{eq:vci-correction} into \eqref{eq:integration-constraint} and using
-$\sum_{K}V_{K}=|\Omega|$ gives
+Each facet uses its center and outward normal. Shared internal contributions
+cancel on summing over cells, giving
 \begin{equation}
-\mbf c_{J}
-\;=\;
-\frac{1}{|\Omega|}\left[
-\oint_{\partial\Omega}\RKal_{J}\,\mbf n\,\dd\Gamma
-\;-\;\sum_{K}V_{K}\,\nabla\RKal_{J}(\mbf x_{K})
-\right].
+\sum_I V_ID_I\RKal_J
+=\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_f.
 \label{eq:vci-coefficient}
 \end{equation}
-The correction is the VCI/SCNI idea
-\cite{chen2013arbitrary,hillman2016accelerated} specialized to the linear
-integration constraint; higher-order variants replace the single constant by a
-polynomial-consistent correction over the nodal domains. Two properties matter
-here. First, $\sum_{J}\mbf c_{J}=\mbf 0$, because
-$\sum_{J}\RKal_{J}\equiv 1$ implies $\sum_{J}\nabla\RKal_{J}=\mbf 0$ and the
-boundary integrals sum to $\oint_{\partial\Omega}\mbf n\,\dd\Gamma=\mbf 0$; the
-corrected gradients therefore preserve the partition-of-unity identity
-$\sum_{J}\RKalVC_{J}=\mbf 0$. Second, for a constant $\mbf a$ the corrected
-stiffness is exactly the weak-form stiffness for linear fields, so the patch
-test is passed by construction. Numerically, the difference between using
-$\nabla\RKal_{J}$ and $\RKalVC_{J}$ is the difference between failing and
-passing \cref{sec:results-patch}.
+This is not a spatially constant additive correction to the direct gradient.
+Partition of unity and linear reproduction at the facet quadrature points
+imply $\sum_JD_I\RKal_J=0$ and
+$\sum_J\mbf x_J\otimes D_I\RKal_J=\mbf I$, provided the cell geometry and
+facet quadrature integrate affine traces consistently.
 
-\subsection{Least-squares gradient stabilization}
+\subsection{Gradient-difference diagnostic}
 
-Consistency is necessary but not sufficient: nodal integration of a Galerkin
-weak form leaves rank deficiency, and the stiffness acquires spurious modes at
-the particle scale \cite{beissel1996nodal,hillman2016accelerated}. We remove
-them with a least-squares penalty on the deviation of the nodal gradient from
-its nodal-domain average,
+A separate spectrum experiment compares the smoothed stiffness with a
+positive-semidefinite gradient-difference regularizer,
 \begin{equation}
-\Stab(p_{h},v_{h})
-\;=\;
-\sum_{I}\gamma_{I}V_{I}\,
-\big(\nabla p_{h}(\mbf x_{I})-\bar\nabla p_{h}\big|_{\OmI}\big)\cdot
-\big(\nabla v_{h}(\mbf x_{I})-\bar\nabla v_{h}\big|_{\OmI}\big),
+\Stab(p_h,v_h)=\alpha\sum_I V_Ik_I
+\left(\nabla p_h^{\mathrm{RK}}(\mbf x_I)-D_Ip_h\right)\cdot
+\left(\nabla v_h^{\mathrm{RK}}(\mbf x_I)-D_Iv_h\right).
 \label{eq:stabilization}
 \end{equation}
-where
+The gradient entering the smoothed term is
 \begin{equation}
-\bar\nabla p_{h}\big|_{\OmI}
-=\frac{1}{V_{I}}\int_{\OmI}\nabla p_{h}\,\dd\Omega
-=\frac{1}{V_{I}}\oint_{\partial\OmI}p_{h}\,\nIJ\,\dd\Gamma
+D_Ip_h=\sum_Jc_JD_I\RKal_J
+\approx\frac1{V_I}\oint_{\partial\OmI}p_h^{\mathrm{RK}}n\,\dd\Gamma.
 \label{eq:smoothed-gradient}
 \end{equation}
-is the nodal-domain average of the gradient, evaluated from the boundary trace
-of $p_{h}$. The penalty \eqref{eq:stabilization} has three properties that make
-it the right companion for the enriched formulation. It vanishes identically
-for any linear field, because the nodal gradient and the domain-average
-gradient coincide; it is positive semidefinite; and, crucially, it is a volume
-term built from gradients of the smooth field. Since
-$\nabla p_{h}=\nabla p_{h}^{\mathrm{RK}}$ inside each nodal domain, the
-stabilization sees only the reproducing-kernel block. The discontinuous modes
-are untouched, so the exact balance \eqref{eq:local-balance} survives
-stabilization unchanged.
+Both gradients reproduce linear fields, so their difference vanishes for
+those fields. The regularizer acts only on the smooth coefficients and leaves
+the enrichment-row balance identity unchanged if added to the coupled system.
+The baseline Darcy solves reported here do not add this term; its spectrum
+study is an independent diagnostic. No extra near-null modes were observed
+in the tested smoothed operators. The measured change concerns conditioning,
+not the removal of a demonstrated rank deficiency.
 
-\subsection{Why the enrichment is not a quadrature target}
+The gradient-difference diagnostic is not the VC-NSNI method of
+Hillman and Chen \cite{hillman2016accelerated}. We next define that separate
+volume operator and the enriched boundary extension used in the comparison.
 
-It is tempting to treat the cellwise constants $\ind{I}$ as additional
-reproducing-kernel modes and to fold them into the consistency analysis of
-\cref{sec:nodal}. That would be a mistake, and the reason is structural. The
-VCI correction \eqref{eq:vci-coefficient} and the stabilization
-\eqref{eq:stabilization} are constructed so that they are exact, or vanish, for
-the fields that the enrichment represents. The enrichment modes are constant on
-each nodal domain, so their gradients vanish identically and both mechanisms
-are inactive on them. Conversely, the enrichment equation \eqref{eq:local-balance}
-contains no volume quadrature at all: it consists entirely of interface fluxes.
-The consistency of the enrichment is therefore the consistency of the interface
-flux, established in \cref{sec:formulation}, and it is independent of the
-quadrature used for the smooth block. The two analyses decouple, and the
-separated roles are summarized in \cref{tab:roles}.
+\subsection{VC-NSNI volume operator}
+\label{sec:named-volume}
 
+Let $G_{IqJ}=\partial_q\RKal_J(\mbf x_I)$ be the direct trial gradient.
+Following the support-local linear consistency correction of
+\citet{hillman2016accelerated}, the test gradient is
+\begin{equation}
+\widetilde G_{IqJ}=G_{IqJ}+R_{IJ}\delta_{Jq},\qquad
+\delta_{Jq}=\frac{b_{Jq}-\sum_I V_IG_{IqJ}}{\sum_I V_IR_{IJ}},\qquad
+b_{Jq}=\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_{fq}.
+\label{eq:nsni-test-correction}
+\end{equation}
+Here $R_{IJ}$ is the indicator that particle $I$ lies in the support of shape
+function $J$. The correction modifies tests, not trial gradients; in general
+$\widetilde G$ is not the gradient of the original RK shape functions.
+
+The stabilization uses an implicit derivative, not the ordinary RK Hessian.
+With $e_{t+1}$ selecting the linear monomial in coordinate $t$, define
+\begin{equation}
+U_{tJ}(\mbf x)=-\varphi_a(\mbf x-\mbf x_J)V_J
+\Pvec(\mbf x-\mbf x_J)^{\mathsf T}\Mmat(\mbf x)^{-1}e_{t+1},
+\qquad H_{ItqJ}=\partial_q U_{tJ}(\mbf x_I).
+\label{eq:nsni-implicit}
+\end{equation}
+The minus sign follows from the local coordinate $\mbf x-\mbf x_J$.
+The spatial derivative in $H$ differentiates the window, polynomial and moment
+inverse. The diagonal cell moments are
+\begin{equation}
+M_{It}=\int_{\OmI}(x_t-x_{It})^2\,\dd\Omega.
+\label{eq:nsni-moments}
+\end{equation}
+For the represented axis-aligned fine facets these moments are evaluated by
+the divergence theorem. If $\mbf A_I$ is the symmetric positive-definite
+mobility tensor, the smooth volume matrix is
+\begin{equation}
+(K_{\mathrm{NSNI}})_{JL}
+=\sum_{I,q,r}V_I\widetilde G_{IqJ}A_{Iqr}G_{IrL}
++\sum_{I,t,q,r}M_{It}H_{ItqJ}A_{Iqr}H_{ItrL}.
+\label{eq:nsni-volume}
+\end{equation}
+The moment index $t$ selects the implicit-gradient component: its term is
+$M_{It}\nabla U_{tJ}\cdot\mbf A_I\nabla U_{tL}$. It is not a moment
+weight on the derivative in direction $t$ of the entire implicit-gradient
+vector. For scalar mobility $\mbf A_I=k_I\mbf I$, this is the scalar
+specialization of the published NSNI construction. The tensor contraction is the extension
+used here. The diagonal-moment approximation omits first and mixed moments
+on irregular cells whose particles need not be their centroids; it is not an
+exact expanded-cell quadrature. There is no fitted stabilization coefficient
+multiplying the second term. The test correction makes the resulting volume
+matrix generally nonsymmetric.
+
+\subsection{Conservative enriched CWF-II extension}
+\label{sec:named-boundary}
+
+The consistent weak form CWF-II of \citet{hillman2021consistent} retains both
+negative boundary consistency terms while enforcing essential data through
+physical-boundary degrees of freedom. Removing a Nitsche penalty without
+those constraints would not implement CWF-II. We combine its smooth boundary
+terms with the volume matrix above, direct-gradient interior jump couplings,
+and a total-trace constraint for the enriched field. This combination, its
+smooth quotient, and its reaction-flux transfer are the present enriched
+extension; the original smooth-space analysis does not prove them.
+
+For the interior flux replace $k_ID_Ip_h$ in \eqref{eq:local-balance} by
+$\mbf A_I\nabla p_h^{\mathrm{RK}}(\mbf x_I)$. Both interior consistency
+couplings use these direct gradients. The interior penalty is
+$\eta\,n_e^{\mathsf T}\avg{\mbf A}_e n_e/h_e$. At boundary quadrature points
+we use direct analytic gradients and the total trace. The boundary bilinear
+and lifting terms are
+\begin{equation}
+\begin{aligned}
+a_{\partial}(p,v)&=-\sum_f\langle n\cdot\mbf A\nabla p^{\mathrm{RK}},v\rangle_f
+-\sum_f\langle n\cdot\mbf A\nabla v^{\mathrm{RK}},p\rangle_f,\\
+\ell_{\partial}(v)&=-\sum_f\langle n\cdot\mbf A\nabla v^{\mathrm{RK}},g\rangle_f.
+\end{aligned}
+\label{eq:cwf-boundary}
+\end{equation}
+There is no boundary penalty. For each boundary-cell/physical-side pair, a
+trace point is the length-weighted centroid of that side segment. It is an
+off-node physical-boundary degree of freedom, not an additional RK basis
+particle. The constraint uses $T=[S_{\partial},P_{\partial}]$, where
+$P_{\partial}$ selects the owner enrichment, so $T(c,o)=g_{\partial}$ imposes
+the \emph{total} trace at those points. Fine facets remain boundary quadrature
+points; strong agreement is not asserted at every point between constraints.
+
+Let $z=(c,o)$, let $A_*$ and $b_*$ contain the volume, interior and boundary
+terms just specified, and let $a=(V,0)$. A mean-zero smooth trial and test
+quotient retains every independent cellwise-constant test. Its bordered
+realization is
+\begin{equation}
+\begin{bmatrix}A_*&T^{\mathsf T}&a\\T&0&0\\a^{\mathsf T}&0&0\end{bmatrix}
+\begin{bmatrix}z\\\lambda\\\mu\end{bmatrix}
+=\begin{bmatrix}b_*\\g_{\partial}\\0\end{bmatrix}.
+\label{eq:cwf-quotient}
+\end{equation}
+The matrix is generally nonsymmetric. Because the corrected smooth tests
+need not annihilate constants individually, $\mu$ need not vanish. We check
+the bordered equation residual, projected smooth equations, trace constraints,
+and each unprojected $P_0$ balance rather than assuming a symmetric gauge mode.
+
+For a boundary group $\ell$ with length $L_\ell$, distribute its reaction over
+its fine facets. The outgoing flux is
+\begin{equation}
+F_f^{D,*}=-|f|n_f\cdot\mbf A_I\nabla p_h^{\mathrm{RK}}(\mbf x_f)
++\frac{|f|}{L_\ell}\lambda_\ell,\qquad f\in\ell.
+\label{eq:cwf-reaction-flux}
+\end{equation}
+The reaction contributions sum to $\lambda_\ell$, exactly the corresponding
+entry in $P_{\partial}^{\mathsf T}\lambda$. Thus the $P_0$ rows retain the
+boundary-inclusive balance with $F_f^{D,*}$ replacing the Nitsche flux.
+The reaction is part of the constrained solve, not a flux reconstruction
+performed to force a previously unbalanced solution to conserve.
+
+The high-contrast solves use two-sided sparse equilibration and iterative
+refinement. Factorization is in double precision, while solution accumulation
+and residual/flux evaluation use extended precision. We therefore report the
+recorded residuals rather than describe this path as an entirely
+double-precision calculation. The linear-algebra treatment does not change
+the physical parameters or acceptance tolerances.
+
+\subsection{Roles of the two approximation components}
+
+The enrichment has zero gradient inside each cell, so a volume term formed
+only from broken gradients vanishes when tested by a cell indicator. This
+explains why smoothing and a smooth-block regularizer can preserve the
+cellwise balance. It does not decouple the solution: the interior adjoint
+lifting and boundary terms couple the smooth and discontinuous coefficients.
 \begin{table}[t]
 \centering
-\caption{Separation of numerical responsibilities in the enriched
-reproducing-kernel formulation. Each mechanism acts on exactly one block, so no
-mechanism can degrade the property produced by another.}
+\caption{Numerical roles in the baseline and the separate spectrum diagnostic.}
 \label{tab:roles}
 \begin{tabular}{@{}lll@{}}
 \toprule
-Mechanism & Block & Property produced \\
+Mechanism & Acts on & Purpose \\
 \midrule
-Kernel correction, \eqref{eq:correction} & smooth RK & polynomial reproduction \\
-VCI differentiation, \eqref{eq:vci-coefficient} & smooth RK & linear exactness \\
-Gradient stabilization, \eqref{eq:stabilization} & smooth RK & rank / no zero-energy modes \\
-$P_{0}$ enrichment, \eqref{eq:pzero} & enrichment & independent cellwise modes \\
-Interface flux, \eqref{eq:local-balance} & enrichment & exact cellwise conservation \\
+RK correction & smooth reconstruction & polynomial reproduction \\
+Cellwise gradient smoothing & smooth gradients & integration identity \\
+Gradient-difference diagnostic & smooth stiffness & conditioning comparison \\
+$P_0$ test modes & balance rows & cellwise conservation \\
+Interior and boundary fluxes & coupled system & pressure/flux coupling \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Stability of the interface penalty}
+\subsection{Baseline penalty convention}
 
-The interface penalty $\tau_{IJ}$ in \eqref{eq:mixed-weak} controls the jump
-modes. Too small a penalty leaves the enrichment under-constrained; too large a
-penalty degrades conditioning without improving accuracy. For the
-interior-penalty form on a nodal tessellation the relevant scaling is
+The numerical baseline uses
 \begin{equation}
-\tau_{IJ} \;\sim\; \kappa_{IJ}\,\frac{\mbf a_{IJ}}{h_{IJ}},
-\qquad
-\mbf a_{IJ}=\avg{\mbf a}_{IJ},
-\qquad
-h_{IJ}=\operatorname{diam}(\GamIJ),
+\tau_e=\frac{\eta}{h_e},\qquad
+h_e=\frac{V_I+V_J}{2|e|},\qquad
+\beta_f=\frac{\gamma}{h_f},\qquad h_f=\frac{V_I}{|f|}.
 \label{eq:penalty-scaling}
 \end{equation}
-with $\kappa_{IJ}$ an order-one constant, and with harmonic averaging of a
-discontinuous permeability on the interface. \Cref{sec:results-stability}
-reports the numerically observed stability threshold, and \cref{sec:results-conservation}
-demonstrates that cellwise conservation is insensitive to $\tau_{IJ}$
-altogether, as predicted by \cref{sec:formulation}.
+Here $\eta$ and $\gamma$ are penalty coefficients in the nondimensional
+problems. Neither penalty includes an implicit harmonic permeability average.
+The consistency flux averages the two cell flux vectors arithmetically.
+In one dimension an interface has unit counting measure, so these length
+scales remain defined. The penalty sweep in \cref{sec:results-conservation}
+tests algebraic balance; it does not identify a coercivity threshold or prove
+pressure accuracy for all tested penalties.

@@ -49,6 +49,7 @@ from rkpm.eg import assemble_darcy, interface_fluxes, solve_darcy  # noqa: E402
 
 GRID_N = 200
 FINAL_TIME = 1.0
+PROFILE_TIME = 0.4
 LENGTH = 1.0
 PHI = 0.2
 SWR = 0.2
@@ -125,6 +126,7 @@ def main():
     front_t, front_x = [], []
     breakthrough = None
     was_inside = False
+    profile = None
 
     # Time is accumulated in the dimensionless unit the specification uses --
     # pore volumes injected, ``t_D = u t / (phi L)``.  The front speed is only
@@ -132,7 +134,12 @@ def main():
     # moves at ``u fw' / phi``, a factor ``1 / phi`` faster.
     t_d = 0.0
     while t_d < FINAL_TIME - 1.0e-12:
-        step = min(dt, (FINAL_TIME - t_d) * PHI * LENGTH / abs(velocity))
+        step_limits = [dt, (FINAL_TIME - t_d) * PHI * LENGTH / abs(velocity)]
+        if profile is None:
+            # Land exactly at the pre-breakthrough profile time rather than
+            # sampling the nearest CFL step.
+            step_limits.append((PROFILE_TIME - t_d) * PHI * LENGTH / abs(velocity))
+        step = min(step_limits)
         flux_w = np.empty(n + 1)
         flux_w[0] = velocity * fractional_flow(s_in)
         flux_w[1:n] = velocity * fractional_flow(saturation[:-1])
@@ -140,6 +147,9 @@ def main():
 
         saturation = saturation - step / (PHI * V) * (flux_w[1:] - flux_w[:-1])
         t_d += abs(velocity) * step / (PHI * LENGTH)
+
+        if profile is None and t_d >= PROFILE_TIME - 1.0e-12:
+            profile = saturation.copy()
 
         inventory.append(float(np.sum(PHI * V * saturation)))
         cumulative.append(cumulative[-1] + step * (flux_w[0] - flux_w[n]))
@@ -173,6 +183,9 @@ def main():
     scale = max(float(np.max(np.abs(inventory))), 1.0e-30)
     mass_error = float(np.max(np.abs(drift)) / scale)
 
+    if profile is None:
+        raise RuntimeError("failed to record the requested saturation profile")
+
     results = {
         "grid_n": GRID_N,
         "final_time": FINAL_TIME,
@@ -193,6 +206,9 @@ def main():
         "front_inside_at_final_time": x_final is not None,
         "front_position_final_time": x_final,
         "breakthrough_time": breakthrough,
+        "profile_dimensionless_time": PROFILE_TIME,
+        "profile_x": X[:, 0],
+        "profile_sw": profile,
         "bl_error_front_speed": float(front_error),
         "bl_mass_balance_error": mass_error,
         "bl_grid_n": GRID_N,
@@ -224,6 +240,9 @@ def main():
     print(f"  front inside at t=1        = {x_final is not None}")
     print(f"  breakthrough time          = {breakthrough}")
     print(f"  mass balance error         = {mass_error:.6e}")
+
+    if not results["passes"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

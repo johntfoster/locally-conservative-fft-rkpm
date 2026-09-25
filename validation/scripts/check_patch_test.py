@@ -161,6 +161,9 @@ def main():
               f"vc={c['vci_interior_error']:.3e} "
               f"dir={c['direct_interior_error']:.3e}")
 
+    if not results["passes"]:
+        raise SystemExit(1)
+
 
 if __name__ == "__main__":
     main()

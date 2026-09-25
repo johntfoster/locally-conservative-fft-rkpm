@@ -17,7 +17,9 @@ applied with one forward and one inverse FFT instead of a support sum per point.
 The module deliberately exposes both routes.  :func:`apply_direct` performs the
 explicit circular stencil sum and :func:`apply_fft` performs the same convolution
 through the FFT; they agree to round-off, which is the equivalence that
-substantiates the ``O(n log n)`` claim rather than assuming it.  A third check,
+verifies equivalence. FFT work is ``O(n log n)`` whereas a compact direct
+support sum is ``O(n s)`` with ``s`` active offsets; equivalence alone is
+not evidence of a speedup.  A third check,
 :func:`stencil_matches_rkpm`, compares the stencil against the nodal shape
 functions of :mod:`rkpm.kernel` for interior particles, which is what ties the
 convolution back to the actual reproducing-kernel operator.
@@ -30,7 +32,7 @@ import time
 
 import numpy as np
 
-from .kernel import basis, shape_function_matrix
+from .kernel import basis, shape_functions
 from .window import cubic_spline
 
 
@@ -39,7 +41,7 @@ def _offset_tuples(max_offset, dim):
     return np.array(list(itertools.product(range(-max_offset, max_offset + 1), repeat=dim)))
 
 
-def periodic_operator(n, a, degree=1, dim=1):
+def periodic_operator(n, a, degree=1, dim=1, derivative=None):
     """Stencil of the periodic uniform-lattice RKPM operator.
 
     Parameters
@@ -52,6 +54,8 @@ def periodic_operator(n, a, degree=1, dim=1):
         Polynomial degree of the reproducing basis.
     dim : int
         Spatial dimension, 1 or 2.
+    derivative : int or None
+        Analytic RKPM gradient axis; None selects interpolation.
 
     Returns
     -------
@@ -63,6 +67,10 @@ def periodic_operator(n, a, degree=1, dim=1):
         ``b``       constant correction vector;
         ``V``       particle volume.
     """
+    if dim not in (1, 2) or n < 3 or not 0 < a < 0.5:
+        raise ValueError("require dim 1/2, n >= 3 and 0 < support radius < half the period")
+    if derivative is not None and derivative not in range(dim):
+        raise ValueError("derivative must identify a spatial axis")
     h = 1.0 / n
     V = h**dim
     nb = 1 + dim if degree == 1 else 1
@@ -85,13 +93,23 @@ def periodic_operator(n, a, degree=1, dim=1):
     b = np.linalg.solve(M, P0)
 
     values = phi * (P @ b) * V
+    if derivative is not None:
+        # Source particles are at +k*h relative to the evaluation point, hence
+        # r = x - x_I = -k*h. Analytic kernel differentiation includes grad b;
+        # b is equal at lattice nodes, but NOT constant between lattice nodes.
+        sf = shape_functions(np.zeros((1, dim)), r, V, a, degree)
+        values = np.zeros(len(offs))
+        count = sf["count"][0]
+        values[sf["idx"][0, :count]] = sf["grad"][0, :count, derivative]
 
     stencil = np.zeros((n,) * dim)
-    index = tuple(np.moveaxis(offs % n, 1, 0))
+    index = tuple(np.moveaxis((-offs) % n, 1, 0))
     stencil[index] = values
 
     return {
         "stencil": stencil,
+        "symbol": np.fft.fftn(stencil),
+        "derivative": derivative,
         "values": values,
         "offsets": offs,
         "h": h,
@@ -112,14 +130,20 @@ def apply_direct(op, u):
     values = op["values"]
     n = op["n"]
     for k, w in zip(offs, values):
+        if w == 0.0:
+            continue
         out += w * np.roll(u, shift=tuple(-k), axis=tuple(range(u.ndim)))
     return out
 
 
 def apply_fft(op, u):
-    """Same convolution applied through the FFT."""
+    """Circular support sum through FFT with cached kernel transform.
+
+    The input is transformed each call; operator setup is not part of the apply.
+    The negative-offset stencil convention is essential for odd derivatives.
+    """
     u = np.asarray(u, dtype=float)
-    return np.real(np.fft.ifftn(np.fft.fftn(u) * np.fft.fftn(op["stencil"])))
+    return np.real(np.fft.ifftn(np.fft.fftn(u) * op["symbol"]))
 
 
 def fft_direct_error(op, u):
@@ -127,13 +151,13 @@ def fft_direct_error(op, u):
     return float(np.max(np.abs(apply_fft(op, u) - apply_direct(op, u))))
 
 
-def stencil_matches_rkpm(n, a, degree=1, dim=1, interior=None):
+def stencil_matches_rkpm(n, a, degree=1, dim=1, interior=None, derivative=None):
     """Compare the convolution stencil with the nodal RKPM shape functions.
 
     Uses a non-periodic lattice and an interior particle, where wrapping is
     irrelevant, so the comparison isolates the convolution reformulation.
     """
-    op = periodic_operator(n, a, degree=degree, dim=dim)
+    op = periodic_operator(n, a, degree=degree, dim=dim, derivative=derivative)
     h = op["h"]
     V = op["V"]
 
@@ -147,7 +171,11 @@ def stencil_matches_rkpm(n, a, degree=1, dim=1, interior=None):
         interior = np.array([n // 2] * dim)
     J = int(np.ravel_multi_index(tuple(interior), (n,) * dim))
 
-    S = shape_function_matrix(Xall[J : J + 1], Xall, V, a, degree)[0]
+    sf = shape_functions(Xall[J : J + 1], Xall, V, a, degree)
+    S = np.zeros(len(Xall))
+    count = sf["count"][0]
+    local = sf["psi"][0] if derivative is None else sf["grad"][0, :, derivative]
+    S[sf["idx"][0, :count]] = local[:count]
 
     err = 0.0
     for k, w in zip(op["offsets"], op["values"]):
@@ -158,7 +186,7 @@ def stencil_matches_rkpm(n, a, degree=1, dim=1, interior=None):
     return float(err)
 
 
-def timing(dim=2, n=1024, a=None, repeats=5):
+def timing(dim=2, n=1024, a=None, repeats=5, derivative=None):
     """Wall-clock comparison of the direct and FFT routes.
 
     Parameters
@@ -170,7 +198,7 @@ def timing(dim=2, n=1024, a=None, repeats=5):
     a : float, optional
         Window radius; defaults to two lattice spacings.
     repeats : int
-        Number of timed repetitions, best of.
+        Number of timed repetitions; median after one warm-up per route.
 
     Returns
     -------
@@ -178,23 +206,34 @@ def timing(dim=2, n=1024, a=None, repeats=5):
         ``n``, ``m``, ``t_direct``, ``t_fft``, ``speedup``, ``error``.
     """
     m = int(round(n ** (1.0 / dim)))
-    op = periodic_operator(m, a if a is not None else 2.0 / m, dim=dim)
+    op = periodic_operator(m, a if a is not None else 2.0 / m, dim=dim, derivative=derivative)
     rng = np.random.default_rng(20260924)
     u = rng.random((m,) * dim)
 
-    t0 = time.perf_counter()
+    if repeats < 1:
+        raise ValueError("repeats must be positive")
+    # Warm both routes. The cached symbol is created during operator setup;
+    # changing u still requires a forward FFT on every timed call.
+    apply_direct(op, u)
+    apply_fft(op, u)
+    samples = {"direct": [], "fft": []}
     for _ in range(repeats):
+        t0 = time.perf_counter()
         yd = apply_direct(op, u)
-    t_direct = (time.perf_counter() - t0) / repeats
-
-    t0 = time.perf_counter()
-    for _ in range(repeats):
+        samples["direct"].append(time.perf_counter() - t0)
+        t0 = time.perf_counter()
         yf = apply_fft(op, u)
-    t_fft = (time.perf_counter() - t0) / repeats
+        samples["fft"].append(time.perf_counter() - t0)
+    t_direct = float(np.median(samples["direct"]))
+    t_fft = float(np.median(samples["fft"]))
 
     err = float(np.max(np.abs(yf - yd)))
     return {
         "n": m**dim,
+        "derivative": derivative,
+        "active_offsets": int(np.count_nonzero(op["values"])),
+        "samples": samples,
+        "kernel_transform_cached": True,
         "m": m,
         "t_direct": t_direct,
         "t_fft": t_fft,

@@ -1,92 +1,64 @@
 \section{Introduction}
 
-Reproducing kernel particle methods (RKPM) construct approximations from a
-translated and corrected kernel rather than from a mesh. The correction
-function enforces polynomial reproduction of arbitrary order, so an RKPM
-approximation attains the approximation quality of a high-order finite element
-space while retaining the smoothness, partition of unity, and meshfree
-kinematics that make particle methods attractive for large-deformation
-mechanics and for problems with evolving or topologically complex geometry
-\cite{liu1995reproducing,chen1996reproducing}. Those same properties are what
-make RKPM awkward for pressure-driven flow. A standard Galerkin RKPM
-discretization of Darcy's law is globally accurate but not locally
-conservative: the discrete flux between two neighboring nodal domains is not
-single-valued, and the cellwise mass balance that a finite-volume method
-enforces by construction holds only after a global summation. Local mass
-balance, and the existence of a unique intercell flux, are precisely the
-properties that multiphase transport, reactive transport, and coupled
-poromechanics demand.
+A pressure approximation can be accurate while its flux fails to balance the
+source in an individual control volume. This distinction matters when the
+pressure flux transports another phase or a dissolved species: an imbalance
+in the pressure calculation becomes a spurious transport source. Reproducing
+kernel particle methods (RKPM) construct smooth fields with polynomial
+reproduction without finite-element connectivity
+\cite{liu1995reproducing,chen1996reproducing}. A conventional continuous
+Galerkin approximation, however, does not contain independent cell-indicator
+test functions. Its weak equations alone therefore do not enforce the
+control-volume balances needed by a conservative transport update.
 
-Enriched Galerkin (EG) methods resolve the same tension on meshes by
-augmenting a conforming continuous space with piecewise constants
-\cite{sun2013enriched,lee2018enriched}. The continuous part
-carries accuracy; the discontinuous constants supply independent cellwise modes
-that turn the local test equations into exact balance statements. Because the
-continuous space already contains the constants, the enrichment adds only the
-cellwise jump modes, so the method retains the compact stencil of a conforming
-discretization while delivering the conservation of a discontinuous one. EG has
-been developed for single-phase Darcy flow, two-phase flow with capillary
-pressure, and poromechanics, and it is now a standard tool in subsurface
-simulation.
+Enriched Galerkin methods address this issue by adding piecewise constants to
+a continuous approximation \cite{sun2009locally,lee2018enriched}. The extra
+tests produce local balance equations while the continuous component provides
+a smooth reconstruction. We apply this construction to RKPM on the nodal
+domains used for integration. The enrichment introduces a redundant global
+constant representation, which must be removed independently of physical
+pressure boundary conditions. With that gauge accounted for, the coupled
+pressure equations contain a single-valued interior flux and an explicit
+physical-boundary flux.
 
-The contribution of this work is to carry that idea into a meshfree setting and
-to exploit the resulting structure computationally. We take the smooth
-reproducing-kernel space as the continuous component and augment it with one
-discontinuous constant degree of freedom per nodal representative domain, the
-same domains used for nodal integration. Testing the Darcy problem with the
-indicator of a nodal domain yields an exact cellwise balance whose interface
-flux is single-valued and antisymmetric. Exact local conservation then follows
-independently of the quadrature rule, which is the essential structural
-difference from a conventional Galerkin RKPM discretization.
+Nodal integration introduces a second issue. Polynomial reproduction by the
+shape functions does not make a nodal quadrature rule exact for their weak
+form. Direct integration can violate consistency and can produce unstable
+modes \cite{beissel1996nodal,chen2001stabilized}. Variational consistency
+requires the integration rule and test gradients to satisfy the relevant
+integration identities \cite{chen2013arbitrary}. The baseline studied here
+uses cellwise boundary smoothing of the gradients. A separate
+positive-semidefinite gradient-difference term is examined through its
+spectrum. The distinction matters: our measured baseline has no additional
+near-null modes, and the diagnostic improves conditioning rather than
+repairing an observed rank deficiency. This diagnostic is not the implicit-
+higher-gradient VC-NSNI formulation of \citet{hillman2016accelerated}.
 
-Nodal integration is what makes the meshfree discretization affordable, and it
-is also what makes it delicate. Direct nodal integration of a Galerkin RKPM weak
-form is neither consistent nor stable: the integration constraint that
-guarantees linear exactness is violated, and spurious zero-energy modes appear
-\cite{beissel1996nodal,chen2001stabilized}. Variationally consistent
-integration (VCI) restores consistency by enforcing the integration constraint
-at each quadrature point \cite{chen2013arbitrary}, and stabilized nodal
-integration removes the remaining rank deficiency with a least-squares term
-that vanishes for linear fields \cite{hillman2016accelerated}. A central
-observation of this paper is that these two mechanisms have sharply separated
-roles in the enriched formulation. They act on the smooth reproducing-kernel
-block, where they control accuracy and rank; they never touch the
-discontinuous block, whose equations are exact balance statements closed by the
-interface flux. Because the consistency correction and the stabilization are
-volume terms that vanish identically for the constant enrichment modes, neither
-can contaminate the jump physics or the cellwise conservation law.
+The conservation argument is simple but limited. Cellwise-constant tests
+annihilate the broken-gradient volume terms. The remaining interior and
+boundary terms are exactly the fluxes used to recompute the balance. This
+identity survives changes to a smooth-block volume operator, provided the
+same conservative rows and boundary accounting are retained. It does not
+establish pressure convergence or stability of the modified coupled system.
+Those properties require separate tests for each formulation. We therefore
+implement VC-NSNI with the CWF-II boundary terms of
+\citet{hillman2021consistent} as a distinct path. Its total-trace constraints,
+smooth quotient, and conservative reaction transfer are an enriched extension
+whose evidence is reported separately from the baseline.
 
-Conservation becomes useful when it is inherited. Once the pressure solve has
-produced a single-valued antisymmetric interface flux, the same flux drives an
-implicit-pressure explicit-saturation update. If the interface saturation state
-is single-valued, the phase fluxes are antisymmetric by construction, and both
-phases satisfy exact pairwise conservation. The pressure-to-transport transfer
-is therefore not a post-processing step but part of the discretization
-contract.
+We also examine two uses of the computed structure. First, a constant-velocity
+Buckley--Leverett problem tests an upwind saturation update using an enriched
+pressure solve. This is an analytical transport benchmark, not a validation of
+a general evolving-mobility two-phase simulator. Second, translationally
+invariant RK interpolation and derivatives on a periodic lattice are convolutions and can be
+applied by FFT. Compact direct stencils already have linear work at fixed
+support size, so transform equivalence alone does not imply acceleration.
+The numerical comparison isolates operator equality from performance claims.
 
-Finally, we examine how much of the reproducing-kernel operator can be
-evaluated by fast Fourier transforms. On a structured particle lattice the
-interpolation and derivative operators of RKPM are discrete convolutions,
-because the shape-function values depend only on the difference of particle
-indices. Where that translational structure holds, the nonlocal operator is
-evaluated as a pointwise product in Fourier space, and the meshfree operator
-cost drops from the support-sum count to a transform. This suggests a
-deliberate decomposition of the multiphysics algorithm into nonlocal
-smooth-field operators, evaluated by FFT-RKPM, and local conservative flux
-kernels, evaluated pairwise, a split that maps naturally onto accelerator
-hardware.
-
-The remainder of the paper is organized as follows.
-\Cref{sec:formulation} derives the enriched reproducing-kernel space, the mixed
-weak form, and the antisymmetric interface flux, and proves exact cellwise and
-global conservation. \Cref{sec:nodal} develops nodal integration, the linear
-consistency correction, and the least-squares stabilization, and shows why
-neither acts on the enrichment modes. \Cref{sec:transport} develops the
-conservative pressure-to-transport transfer and the IMPES saturation update.
-\Cref{sec:fft} reformulates the RKPM operators as discrete convolutions and
-identifies the boundary correction. \Cref{sec:results} reports numerical
-verification and validation: linear exactness, manufactured-solution
-convergence, machine-precision cellwise conservation under heterogeneous and
-anisotropic permeability, direct-versus-FFT operator equivalence, and
-Buckley--Leverett transport with exact global phase balance.
-\Cref{sec:conclusions} summarizes the results and the limitations.
+\Cref{sec:formulation} defines the enriched space, gauge, coupled baseline
+weak form, and boundary-inclusive conservation identity.
+\Cref{sec:nodal} specifies the integration rule and spectrum diagnostic.
+\Cref{sec:transport} explains conservative phase-flux transfer and the scope
+of the benchmark. \Cref{sec:fft} separates the transform representation from
+its implemented operator tests. \Cref{sec:results} reports the measured
+checks, and \cref{sec:conclusions} states the remaining limits.

@@ -31,6 +31,10 @@
   \IfFileExists{paper/generated/conservation_table.tex}{\input{paper/generated/conservation_table.tex}}{%
   \IfFileExists{generated/conservation_table.tex}{\input{generated/conservation_table.tex}}{}}%
 }
+\IfFileExists{paper/generated/fft_timing_table.tex}{\input{paper/generated/fft_timing_table.tex}}{%
+  \IfFileExists{generated/fft_timing_table.tex}{\input{generated/fft_timing_table.tex}}{}}
+\IfFileExists{paper/generated/formulation_comparison_table.tex}{\input{paper/generated/formulation_comparison_table.tex}}{%
+  \IfFileExists{generated/formulation_comparison_table.tex}{\input{generated/formulation_comparison_table.tex}}{}}
 \paperinput{defs.tex}
 \graphicspath{{figures/}{../figures/}}
 
@@ -50,31 +54,25 @@ methods with FFT-accelerated operators for Darcy and two-phase flow}
 \maketitle
 
 \begin{abstract}
-Reproducing kernel particle methods (RKPM) supply high-order consistency,
-smooth approximations, and partition of unity, but a conventional Galerkin RKPM
-discretization is not locally conservative in the finite-volume sense: no
-unique intercell flux exists, and cellwise mass balance holds only in a global
-average. We construct an enriched RKPM space that augments the smooth
-reproducing-kernel field with one discontinuous constant (P0) degree of freedom
-per nodal representative domain. Testing the Darcy problem with the indicator
-of each nodal domain produces an exact cellwise balance statement whose
-interface flux is single-valued and antisymmetric, so interior fluxes cancel
-exactly and every nodal domain satisfies discrete mass conservation
-independently of the quadrature. Variationally consistent nodal integration and
-a least-squares gradient stabilization act only on the smooth reproducing
-kernel block and preserve linear exactness; the discontinuous block is closed
-by the interface flux, so stabilization never contaminates the jump physics.
-The same antisymmetric interface flux drives an implicit-pressure explicit-
-saturation transport update, so phase fluxes inherit exact pairwise
-conservation. Finally, we show that the RKPM interpolation and derivative
-operators are discrete convolutions on a structured particle lattice and can
-therefore be evaluated with fast Fourier transforms, giving a clean split into
-nonlocal smooth-field operators and local conservative flux kernels. Numerical
-experiments verify linear exactness, second-order convergence of manufactured
-Darcy solutions, machine-precision cellwise conservation under heterogeneous
-and anisotropic permeability, exact agreement between direct and FFT operator
-evaluation, and correct Buckley--Leverett front propagation with exact global
-phase mass balance.
+A smooth reproducing-kernel pressure approximation does not supply an
+independent mass-balance equation for each control volume. We add one
+piecewise-constant component per nodal domain and use a single-valued
+interior-penalty flux to obtain those equations. The resulting enriched
+formulation conserves the discrete source cell by cell, including the
+Nitsche boundary flux, up to the algebraic solve residual. We distinguish this
+balance identity from approximation accuracy and numerical stability. A
+cellwise boundary-smoothed baseline is verified by nonhomogeneous linear
+patch tests, manufactured Darcy convergence on uniform and perturbed clouds,
+and boundary-inclusive balance tests with heterogeneous scalar mobility.
+A separate gradient-difference spectrum study measures conditioning rather
+than removal of spurious modes. An analytical Buckley--Leverett benchmark
+checks upwind transport driven by the constant flux from an enriched pressure
+solve. Finally, periodic RK interpolation and first derivatives are evaluated by both compact
+stencil sums and Fourier transforms, with round-off agreement. The transform
+experiment establishes operator equivalence, not an FFT-accelerated Darcy
+solver or a support-independent speed advantage. These tests provide a reproducible basis
+for separating local conservation, nodal integration, and transform-based
+operator evaluation.
 \end{abstract}
 
 \noindent\textbf{Keywords:} reproducing kernel particle method; local

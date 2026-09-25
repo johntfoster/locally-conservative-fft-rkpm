@@ -107,10 +107,10 @@ def nodal_reproduction_error(X, D):
 def volume_stiffness(X, domains, radius, kappa=None, degree=1, alpha=1.0):
     """Stabilised variationally consistent nodal stiffness.
 
-    The VC nodal stiffness alone is consistent but numerically rank deficient:
-    nodal integration of the gradient leaves spurious near-null modes, and the
-    condition number grows like the square of the conditioning of the averaged
-    gradient operator.  The remedy is the Hillman/Chen stabilisation
+    This standalone spectrum comparator adds a gradient-difference penalty
+    to the cell-smoothed stiffness. It is not Hillman--Chen NSNI, and it is
+    not called by the baseline Darcy assembler. Whether it changes rank or
+    conditioning is measured, not assumed. The comparison operator is
 
     .. math::
 
@@ -122,8 +122,8 @@ def volume_stiffness(X, domains, radius, kappa=None, degree=1, alpha=1.0):
 
     Because the direct and VC gradients are both exact for fields in the
     reproduced basis, their difference annihilates those fields.  The added
-    term therefore restores rank without perturbing consistency, which is
-    verified by the patch test rather than assumed.
+    term therefore preserves polynomial consistency. Rank and conditioning
+    are assessed by the spectrum experiment; rank restoration is not promised.
 
     Returns
     -------

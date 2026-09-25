@@ -1,83 +1,55 @@
 \section{Conservative pressure-to-transport transfer}
 \label{sec:transport}
 
-The value of an antisymmetric interface flux is that it can be reused. Once
-\eqref{eq:local-balance} has produced the total volumetric flux
-$\FIJ^{t}$ for every interface, the saturation update inherits conservation
-without a second discretization.
-
-\subsection{Two-phase system}
-
-Let $\Sw$ denote water saturation, $\fw(\Sw)$ the fractional flow of water,
-$\phipor$ the porosity, and $V_{I}$ the control volume of nodal domain $\OmI$.
-The saturation equation in conservative form is
+A single-valued total flux can be reused without assigning two different
+transport velocities to the same face. Let $S_I$ be the cell water saturation,
+$\phi_I$ its porosity, and $F^w_f$ an outward water flux on a physical boundary.
+The control-volume update is
 \begin{equation}
-V_{I}\phipor_{I}\frac{\dd \Sw_{I}}{\dd t}
-\;+\;\sum_{J\in\mc N(I)}F^{w}_{IJ}
-\;=\;Q^{w}_{I},
+V_I\phi_I\frac{\dd S_I}{\dd t}
++\sum_{J\in\mc N(I)}F^w_{IJ}
++\sum_{f\subset\partial\OmI\cap\partial\Omega}F^w_f=Q_I^w.
 \label{eq:saturation-balance}
 \end{equation}
-with the phase flux taken upwind from the direction of the total flux,
+For the gravity-free, zero-capillarity model considered in the benchmark,
 \begin{equation}
-F^{w}_{IJ}
-\;=\;
-\fw\big(\Sw^{\mathrm{up}}_{IJ}\big)\,\FIJ^{t}
-\;+\;F^{\mathrm{cap}}_{IJ},
-\qquad
-\Sw^{\mathrm{up}}_{IJ}=
-\begin{cases}
-\Sw_{I}, & \FIJ^{t} \ge 0,\\[2pt]
-\Sw_{J}, & \FIJ^{t} < 0 .
-\end{cases}
+F^w_{IJ}=\fw(S^{\mathrm{up}}_{IJ})F^t_{IJ},\qquad
+S^{\mathrm{up}}_{IJ}=\begin{cases}S_I,&F^t_{IJ}\ge0,\\S_J,&F^t_{IJ}<0.\end{cases}
 \label{eq:phase-flux}
 \end{equation}
-Here $F^{\mathrm{cap}}_{IJ}$ is a capillary flux, also defined from the
-unordered interface pair. The upwind state is a function of the interface, not
-of the cell from which the flux is viewed, so both neighboring control volumes
-see the same saturation and the same fractional flow.
-
-\subsection{Inherited conservation}
-
-Because the upwind state is single-valued per interface and
-$\FIJ^{t}=-\FJI^{t}$, the phase flux is exactly antisymmetric,
+Both cells use the same upstream saturation. Reversing the orientation changes
+only the total-flux sign, so
 \begin{equation}
-F^{w}_{IJ} = -F^{w}_{JI},
+F^w_{IJ}=-F^w_{JI}.
 \label{eq:phase-antisymmetry}
 \end{equation}
-provided the capillary contribution is defined symmetrically. Summing
-\eqref{eq:saturation-balance} over all control volumes therefore cancels every
-interior phase flux, leaving
+Summing the updates gives the inventory balance
 \begin{equation}
-\frac{\dd}{\dd t}\sum_{I}V_{I}\phipor_{I}\Sw_{I}
-\;=\;\sum_{I}Q^{w}_{I}
-\;+\;\sum_{\text{boundary}}F^{w}_{IJ},
+\frac{\dd}{\dd t}\sum_I V_I\phi_I S_I
+=\sum_IQ_I^w-\sum_{f\subset\partial\Omega}F_f^w.
 \label{eq:phase-global}
 \end{equation}
-an exact statement of global water conservation. The accumulation term is the
-discrete integral of the water volume, so the discrete water inventory changes
-only through boundary flux and wells. The same argument applies verbatim to any
-transported species whose flux is built from the same total flux, which is what
-makes the pressure-to-transport transfer a contract rather than a convenience.
+In an open column, water inventory is not constant: its change equals the
+integrated inlet supply minus outlet discharge. Pairwise cancellation is an
+algebraic property of the update, separate from its accuracy and stability.
 
-\subsection{Implicit pressure, explicit saturation}
+A general implicit-pressure, explicit-saturation algorithm would update the
+mobilities, solve pressure, and transfer each face flux at every step. The
+present Buckley--Leverett experiment instead solves the constant-mobility
+pressure problem once. Its uniform one-dimensional flux is represented by the
+mean of the computed interface fluxes and used in an upwind transport update.
+This tests the constant-velocity specialization; it does not establish the
+behavior of a coupled evolving-mobility or capillary-flow solver.
 
-We advance the coupled system with the implicit-pressure, explicit-saturation
-(IMPES) strategy. At each step the pressure problem \eqref{eq:mixed-weak} is
-solved for $p_{h}$ with saturations frozen; the interface fluxes
-$\FIJ^{t}$ are computed once from that pressure; the saturations are updated
-with \eqref{eq:saturation-balance} using those fluxes; and the saturations are
-used to update the mobilities for the next pressure solve. Because the fluxes
-used in the transport step are the same ones that satisfied
-\eqref{eq:local-balance}, the discrete water balance
-\eqref{eq:saturation-balance} is satisfied by construction at every step, and
-the global water inventory \eqref{eq:phase-global} is conserved to round-off
-regardless of timestep size. The explicit saturation update is limited by a
-Courant condition on the interface fluxes,
+For monotone fractional flow, a sufficient explicit transport restriction in
+this setting includes the fastest characteristic speed,
 \begin{equation}
-\Delta t \;\le\; \min_{I}\;
-\frac{V_{I}\phipor_{I}}
-{\sum_{J\in\mc N(I)}\max(\FIJ^{t},0)\,\max_{\Sw}\big|\fw'(\Sw)\big|},
+\Delta t\le\min_I\frac{V_I\phi_I}
+{\left(\sum_J\max(F^t_{IJ},0)+\sum_f\max(F_f^t,0)\right)
+\max_S|\fw'(S)|}.
 \label{eq:cfl}
 \end{equation}
-which we respect in the Buckley--Leverett experiments of
-\cref{sec:results-bl}.
+The one-dimensional experiment uses its recorded CFL factor with this
+characteristic-speed scale. Conservation follows from the flux update for any
+step, but an excessively large step can still produce an inaccurate or
+nonphysical saturation.

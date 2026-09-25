@@ -1,328 +1,184 @@
 # Formulation and implementation specification
 
-This document is the authority for the numerical implementation. It is the
-theory-to-code traceability anchor: every equation here maps to a named
-function, and every reported number in the manuscript comes from the validation
-scripts that exercise those functions. Where the manuscript and this document
-disagree, the manuscript is the scientific authority and this document is
-corrected.
+This document maps the boundary-smoothed baseline to the manuscript and code.
+The separately named VC-NSNI/CWF-II extension is specified in
+`docs/FORMULATION_COMPARISON.md`; neither path may silently replace the other.
+Equations, code and measured evidence must agree before acceptance review.
 
-Notation follows `paper/defs.tex` and the manuscript sections.
+## 1. Package and evidence
 
-## 1. Package layout
+- `kernel.py`, `window.py`: RK shape functions and direct gradients.
+- `cloud.py`, `domains.py`: particles and conservative integration geometry.
+- `vci.py`: cellwise boundary-smoothed gradients and separate spectrum diagnostic.
+- `eg.py`: symmetric enriched baseline, Nitsche data, gauge, fluxes and balance.
+- `fft.py`: periodic interpolation/derivative stencils and direct/FFT actions.
+- `transfer.py`: conservative flux-transfer helpers.
+- `artifacts.py`: source-stamped JSON/CSV; `validation/scripts` supplies checks.
+- `scripts/plot_validation.py`: recorded-artifact plotting, not a second solve.
 
-```
-rkpm/
-  __init__.py
-  window.py       window functions and support
-  kernel.py       correction function, moment matrix, RK shape functions and gradients
-  cloud.py        particle clouds: uniform lattice and perturbed clouds (1D, 2D)
-  domains.py      nodal representative domains and interface connectivity
-  vci.py          variational-consistency correction and stabilising stiffness
-  eg.py           enriched Galerkin assembly: smooth block, enrichment block,
-                  interface and boundary fluxes, cellwise balance residuals
-  fft.py          convolution kernels, FFT operator application, timing
-  transfer.py     conservative pressure-to-transport flux transfer, saturation update
-  artifacts.py    deterministic artifact writing (JSON/CSV)
-tests/            unit tests for the above
-validation/scripts/  the six checks plus the macro emitter
-paper/generated/  emitted macros and table rows (generated, never hand-edited)
-```
+NumPy and SciPy provide numerical computation; Matplotlib generates figures,
+pytest runs unit tests, and LaTeX tools build the paper. The requirements state
+version ranges, not an exact environment lock. Seeds and source/environment
+metadata must be recorded. Timings are machine-dependent and not bitwise
+reproducible.
 
-The layout above is the layout as implemented.  An earlier revision of this
-document listed `enriched.py`, `darcy.py`, `manufactured.py`, `metrics.py`,
-`fftops.py`, `transport.py` and `io.py` as separate modules; the implementation
-consolidates those into `eg.py`, `fft.py`, `transfer.py` and `artifacts.py`, and
-this document is corrected to match the code.  Figures under `scripts/` are not
-implemented.
+## 2. RK approximation
 
-Dependencies: NumPy, SciPy only (SciPy sparse solvers). No GPU, no external
-solvers. Determinism: no ambient RNG; any pseudo-random perturbation uses a
-fixed seed recorded in the artifact.
+With volume V_J, radius a and monomial vector P,
 
-## 2. Reproducing-kernel approximation
+    M(x) = sum_J phi(||x-x_J||/a) V_J P(x-x_J) P(x-x_J)^T
+    b(x) = solve(M(x), P(0))
+    Psi_J(x) = phi(||x-x_J||/a) V_J P(x-x_J)^T b(x)
 
-Let `x_J` be particles with volumes `V_J`, window radius `a`, and monomial
-basis `P(x)` of degree `p` (`p = 1` unless stated).
+The cubic spline is radial (not tensor-product) and phi(0)=2/3. Constant
+window normalization cancels in the corrected shape function. Implemented
+basis degrees are zero and one; the reported baseline uses linear reproduction.
+Analytic direct gradients include differentiation of the window, polynomial,
+and correction coefficient, with db = -M^{-1}(dM)b. A pseudoinverse fallback
+exists for poorly conditioned local moment matrices; do not claim every
+artifact records its usage unless the artifact actually does.
 
-- Window: cubic spline `phi_a(r)` with support `r <= a`, normalised so
-  `phi_a(0) = 1`. Include the 1D and 2D tensor-product forms.
-- Moment matrix `M(x) = sum_J P(x - x_J) P(x - x_J)^T phi_a(x - x_J) V_J`.
-- Correction vector `b(x) = M(x)^{-1} P(0)`; invert with a fallback to
-  pseudo-inverse and record any fallback in the artifact.
-- Shape function `Psi_I(x) = phi_a(x - x_I) P(x - x_I)^T b(x) V_I`.
-- Shape function gradient:
-  `grad Psi_I(x) = grad[phi_a(x-x_I)] P(x-x_I)^T b(x) V_I
-                + phi_a(x-x_I) grad[P(x-x_I)]^T b(x) V_I
-                + phi_a(x-x_I) P(x-x_I)^T grad[b](x) V_I`
-  with `grad[b]` obtained by differentiating
-  `M b = P(0)`: `grad b = -M^{-1} (grad M) b`.
+Required checks are partition of unity, linear reproduction, and corresponding
+gradient moments. RK coefficients c_J are not nodal pressure values.
 
-Requirements: `sum_I Psi_I(x) = 1` and `sum_I Psi_I(x) P(x_I - x) = P(0)`
-to machine precision on the interior of any cloud; a unit test asserts both.
+## 3. Clouds
 
-## 3. Particle clouds
+Uniform particles lie at Cartesian cell centers. Perturbed clouds displace
+particles using a seeded random perturbation scaled by nominal spacing.
+Integration volumes are recomputed from the domains rather than silently
+retaining uniform weights. The artifact specifies size, perturbation and seed.
 
-- `uniform_1d(n, a)`: `x_I = (I + 0.5)/n` on `[0,1]`, `V_I = 1/n`.
-- `uniform_2d(nx, ny, a)`: Cartesian lattice, `V_I = 1/(nx*ny)`.
-- `perturbed_1d(n, a, delta, seed)`, `perturbed_2d(nx, ny, a, delta, seed)`:
-  every particle displaced by a uniform random vector of maximum magnitude
-  `delta * h`, `h` the lattice spacing. Volumes recomputed as the areas of the
-  nodal domains of Section 4. `delta = 0.3` unless stated.
+## 4. Geometry
 
-## 4. Nodal representative domains and interfaces
+In 1D, midpoint faces define exact disjoint intervals with unit face counting
+measure. In 2D, a fine Cartesian lattice is assigned to nearest particles by
+cKDTree. Each nodal domain is a union of those fine cells; it is a raster
+approximation to a Voronoi cell, not a scipy.spatial.Voronoi polygon.
+`domains.DEFAULT_REFINE` defines the fine-cell resolution. Facet centers,
+lengths and owning outward normals are retained for smoothing and boundaries.
 
-- 1D: node `I` owns the segment `[ (x_{I-1}+x_I)/2 , (x_I+x_{I+1})/2 ]`
-  clipped to the boundary; `V_I` is its length. Interfaces are the shared
-  points, one per neighbouring pair.
-- 2D uniform: Cartesian dual cells (bounding boxes of the Voronoi cell), which
-  coincide with the Voronoi cell on a uniform lattice. Interfaces are the
-  shared vertical and horizontal edges.
-- 2D perturbed: Voronoi cells via `scipy.spatial.Voronoi`, with the
-  shared-edge list built from Voronoi ridge pairs. Domain volumes are the
-  Voronoi cell areas. Interface measure `|Gamma_IJ|` is the ridge length.
-- Each interface stores: the ordered pair (I,J), the outward normal `n_IJ`,
-  the measure, and one or more quadrature points on the interface (use the
-  ridge midpoint for simplicity, documented as such).
+For an internal owner pair, collapse fine edges via their oriented vector
 
-## 5. Enriched space and assembly
+    m_IJ = sum_f |f| n_If
+    measure = ||m_IJ||, normal = m_IJ / measure.
 
-Degrees of freedom: nodal values `p_I` (smooth) and cell constants `pbar_I`
-(enrichment), stacked as `[p ; pbar]`.
+The measure is not staircase arclength. Keeping measure*normal equal to the
+oriented vector is essential to the discrete divergence identity. The baseline
+penalty uses this same effective measure. Geometry error remains part of the
+reported pressure refinement experiment.
 
-**Smooth block** (`v = Psi_J`), evaluated by nodal integration with the
-variationally consistent gradients of Section 6:
+## 5. Enriched baseline assembly
 
-```
-A_JJ' = sum_K V_K a(x_K) gradVC Psi_J(x_K) . gradVC Psi_J'(x_K)  + stab_J
-```
+    p_h(x in I) = sum_J Psi_J(x)c_J + o_I
 
-where `a(x)` is the diffusivity (scalar or tensor).
+Both component spaces contain constants. Work with their sum/quotient, not an
+ungauged direct sum. The gauge (c,o)->(c+alpha,o-alpha) leaves p unchanged;
+Dirichlet conditions alone do not remove it. The baseline imposes V^T c=0.
 
-**Enrichment block** (`v = chi_I`):
+Let D be the cellwise smoothed gradient, S the nodal shape matrix, J the oriented
+P0 jump matrix and B the averaged normal-flux matrix. The interior blocks are
 
-```
-F_IJ = - |Gamma_IJ| * avg(a)_{IJ} * ( grad p_h^RK(x_IJ) . n_IJ )
-       + tau_IJ * |Gamma_IJ| * ( pbar_I - pbar_J )
-```
+    A_cc = sum_q D_q^T diag(V*k) D_q
+    A_co = -B^T diag(measure) J
+    A_oc = A_co^T
+    A_oo = J^T diag(measure*eta/h_e) J
+    b_c = S^T (V*q), b_o = V*q.
 
-`avg(a)_{IJ}` is the arithmetic average, `0.5 (a_I + a_J)`; a harmonic average
-for discontinuous permeability is *not* implemented, and the arithmetic average
-is recorded as the average in use.  The equation assembled in row `(N + I)` is
+The smooth source must include the shape functions; V*q is not the correct RK
+load merely because quadrature points coincide with particles. The smooth
+rows retain the adjoint lifting A_co; they do not decouple from enrichment.
+The tested baseline uses scalar k and zero gravity.
 
-```
-sum_J F_IJ = Q_I,     Q_I = q(x_I) V_I
-```
+    h_e = (V_I+V_J)/(2*measure)
+    F_IJ = -measure * 0.5*(k_I D_Ip + k_J D_Jp).n_IJ
+           + measure*(eta/h_e)*(o_I-o_J).
 
-with `F_IJ` computed **once per interface** and inserted as `+F_IJ` in row `I`
-and `-F_IJ` in row `J`. Antisymmetry must be exact in floating point; this is a
-hard requirement and is unit-tested.
+There is no harmonic average or permeability factor in this baseline penalty.
+For a boundary facet owned by I, trace p_f=S_f c+o_I, h_f=V_I/|f| and
+beta_f=gamma/h_f. Full Nitsche terms are
 
-Note that the smooth block couples only smooth DOFs, and the enrichment block
-couples only enrichment DOFs, with the two blocks coupled through the RK
-gradient in `F_IJ` and through the source. Assemble a single square system of
-size `N + N`.
+    -<k Dp.n,v> - <k Dv.n,p> + <beta p,v>
 
-**Boundary conditions.** Particles sit at nodal-domain centroids, so in general
-no particle lies on the boundary and a strong nodal Dirichlet condition cannot
-be stated at all. Dirichlet data are imposed **weakly at the boundary facet
-centres** by a Nitsche formulation,
+with load -<k Dv.n,g>+<beta g,v>. In particular the P0 source lifting has the
+same positive penalty sign as the smooth lifting. The outgoing boundary flux is
 
-```
-N1 = -int kappa (grad p . n) q,    N2 = -int kappa (grad q . n) p,
-N3 = +int (gamma / h) p q,
-```
+    F_D = |f|[-k D_Ip.n + beta_f*(p_f-g_f)].
 
-using the same facet quadrature as the VC gradient, so the cancellation against
-the volume term is exact to round-off rather than approximate. The boundary
-control volumes carry the corresponding outward flux
-`Phi_f = |f| (kappa grad p . n)_I - (gamma / h_f) |f| (p_f - p_D)`, which the
-cellwise balance must include; omitting it leaves boundary cells unbalanced at
-O(contrast). A pure Neumann problem carries no boundary facet data. The
-enrichment has a one-parameter gauge freedom `(c, o) -> (c + alpha, o - alpha)`
-that leaves the pressure unchanged; it is removed by `sum_I V_I c_I = 0`
-imposed with a Lagrange multiplier.
+The current helper stores Phi=-F_D. The cell balance subtracts Phi:
 
-**Solver.** `scipy.sparse.linalg.spsolve` on the sparse CSR matrix. Record
-matrix size, nnz, and residual of the linear solve.
+    R_I = sum_J F_IJ + sum_f F_D - V_I*q_I.
 
-## 6. Consistency correction and stabilization
+Physical Neumann data and mixed conditions are not established by merely
+passing bc=None. The pure-Neumann fallback must be assessed separately.
+Dirichlet assembly is CSR with a gauge-constrained sparse direct solve;
+shape/gradient arrays and the legacy pure-Neumann fallback may remain dense.
 
-**VCI correction** (per shape function `J`, constant vector):
+## 6. Integration and independent stabilization diagnostic
 
-```
-c_J = ( bnd_J - sum_K V_K grad Psi_J(x_K) ) / |Omega|
-bnd_J = closed-integral over the domain boundary of Psi_J n
-```
+The baseline uses cellwise boundary smoothing:
 
-In 1D `bnd_J = Psi_J(1) - Psi_J(0)`; in 2D integrate `Psi_J n` over the four
-domain edges with a Gauss rule, and document the rule. Then
-`gradVC Psi_J(x_K) = grad Psi_J(x_K) + c_J`.
+    D_I Psi_J = (1/V_I) sum_{f in boundary(I)} |f| Psi_J(x_f)n_If.
 
-Required properties, each unit-tested:
-1. `sum_K V_K gradVC Psi_J(x_K) = bnd_J` to machine precision.
-2. `sum_J c_J = 0`, hence `sum_J gradVC Psi_J = 0`.
+Interior facets telescope globally; partition of unity and affine facet
+quadrature give constant annihilation and linear reproduction. This is not the
+global constant-additive VCI correction formerly written in this document.
 
-**Stabilization** (smooth block only), as implemented:
+The diagnostic `volume_stiffness` may additionally form
 
-```
-K = K_vc + alpha * K_stab
-K_stab[I,J] = sum_K V_K kappa_K
-    ( grad Psi_I - gradVC Psi_I )(x_K) . ( grad Psi_J - gradVC Psi_J )(x_K)
-```
+    K_stab = alpha sum_I V_I k_I (G_I-D_I)^T (G_I-D_I)
 
-Both gradients are exact for fields in the reproduced basis, so their difference
-annihilates those fields and the added term does not perturb consistency; that is
-verified by the patch test rather than assumed. `alpha` defaults to `1`.
+where G is the analytic direct gradient. This is PSD and annihilates reproduced
+linear fields. The baseline Darcy assembler does not include it. The measured
+spectrum has no extra null modes beyond the constant on the tested clouds;
+its observed effect is conditioning. Labels such as direct in legacy artifacts
+refer to alpha=0 smoothed stiffness, not the raw direct-gradient stiffness.
+No coercivity threshold is inferred from the conservation penalty sweep.
 
-**Measured behaviour, which differs from the usual rationale.** The anticipated
-justification for this term is that nodal integration leaves spurious near-null
-modes. On the clouds tested (perturbed 2D, `n` up to 32, `delta` up to 0.45)
-that is **not** observed: the smooth-block stiffness has exactly one null
-eigenvalue, the constant mode, with and without stabilization, and no eigenvalue
-falls below `1e-10 * lambda_max`. The measured effect of `K_stab` is a reduction
-of the null-excluded condition number by a factor of roughly three to four (for
-example `3.9e3 -> 9.2e2` at `n = 32`), because the VC correction replaces the
-pointwise gradient with a domain-averaged one and so acts as a smoother. See
-`validation/stabilization_spectrum.json`.
+Genuine VC-NSNI uses implicit higher gradients, cell moments, and test-side
+consistency corrections. It is distinct from this diagnostic; its generally
+nonsymmetric operator and CWF-II enriched boundary extension require the
+separate comparison specification and gates.
 
-## 7. Validation cases
+## 7. Evidence contract
 
-Each check writes a JSON artifact to `validation/<name>.json` and a CSV beside
-it. All checks are deterministic and must run in well under a minute each
-except the convergence study.
+- Patch: distinguish interior integration residual from total assembled nodal
+  pressure error with nonhomogeneous Dirichlet data. Symmetric uniform direct
+  stencils can pass; perturbed clouds expose the integration defect.
+- Manufactured: p*=sin(pi x)sin(pi y), source 2*pi^2*p*, both cloud types.
+  Compare total nodal pressure S*c+o, not smooth pressure alone. Volume-weighted
+  discrete L2 and broken-gradient seminorm are not continuum integrated norms.
+  Fit rates from the complete recorded sequence; preserve each adjacent rate.
+- Conservation: heterogeneous scalar mobility contrast and penalty sweep,
+  with all boundary cells included. Relative denominator is sum abs interior
+  flux + sum abs boundary flux + abs source, not source alone. Any anisotropic
+  extension must have its own named tensor evidence.
+- Spectrum: count near-null eigenvalues at a recorded relative threshold and
+  report null-excluded conditioning. Distinguish a diagnostic smooth operator
+  from the full coupled solve.
+- FFT: periodic interpolation and derivative stencils compared with circular
+  direct sums and independent analytic RK rows/moments. Odd derivative signs
+  require explicit orientation checks. Boundary-layer fraction is geometry,
+  not evidence that a hybrid correction or FFT Darcy solver was exercised.
+  Cached median timings compare stated support-radius-to-spacing ratios;
+  compact direct work is O(N*s), FFT work O(N log N). No universal speedup.
+- Buckley–Leverett: solve unit-mobility pressure once; its mean interface flux
+  defines constant transport velocity. Use recorded Corey parameters and
+  characteristic CFL. Time is t_D=u*t/(phi*L). Fit the interior crossing speed
+  before breakthrough. Record an earlier profile for the analytical shock and
+  rarefaction comparison. Water inventory changes by integrated boundary flow.
 
-### `check_patch_test.py` → `validation/patch_test.json`
-Interpolate `p(x,y) = 1 + 2x + 3y` (and the 1D analogue) exactly. Two distinct
-measurements are reported, because one number cannot separate the two effects at
-work.
+Each artifact identifies source revision, formulation and inputs sufficient
+for regeneration. Failed numerical criteria must preserve their artifacts and
+cause a nonzero validation gate; successful execution alone is not acceptance.
+Convergence/spectrum criteria must be declared before testing, not adjusted to
+fit results. Every results macro/table is generated by the emitter; never
+hand-edit generated outputs. Missing fields/artifacts must fail, not default.
 
-*Interior residual.* Applied to a linear field the bare smooth-block volume
-stiffness leaves `r_I = c . int_{dOmega} Psi_I n dA`, the boundary trace of the
-shape function. RKPM shape functions do not vanish on `dOmega`, so this is
-non-zero and is a property of the unassembled operator, not a patch-test
-failure; it must not be reported as one. It is informative only at particles
-whose window does not touch `dOmega`, where the trace vanishes identically and
-the residual tests directly whether the gradient is linearly exact. Measured:
-with `gradVC` it is at round-off, and with naive gradients it is also at
-round-off on a *uniform* lattice (whose symmetric stencil makes nodal
-integration accidentally exact) but `O(1e-1)` on perturbed clouds. That
-contrast is the point of the correction, and it only appears on irregular
-clouds.
+## 8. Publication gates
 
-*Assembled node error.* The actual patch test: solve the assembled enriched
-system with Dirichlet data taken from the exact field and compare node values.
-This must be at round-off.
-
-Macros: `\PatchTestDirectError` (naive-gradient interior residual),
-`\PatchTestVCIError` (VC interior residual), `\PatchTestAssembledError`.
-
-### `check_manufactured_convergence.py` → `validation/manufactured_convergence.json`
-`p*(x,y) = sin(pi x) sin(pi y)`, `q = 2 pi^2 sin(pi x) sin(pi y)`, unit square,
-Dirichlet data from `p*`. Uniform and perturbed clouds, `N = 8, 16, 32, 64`.
-Report relative `L2` error of the smooth part at the particles against
-`p*(x_I)` weighted by `V_I`, and the observed rates by least-squares fit of
-`log e` against `log h`.
-Macros: `\ConvergenceTableRows`, `\ConvRateRegular`, `\ConvRatePerturbed`,
-`\ConvErrorFinest`.
-
-### `check_cellwise_conservation.py` → `validation/cellwise_conservation.json`
-Solve the enriched Darcy problem with a piecewise-constant permeability of
-contrast `1e3` across `x = 0.5`, a random perturbation `delta = 0.3`, and a
-source that is nonzero so the through-flow is nonzero. Recompute
-`R_I = sum_e F_Ie - sum_f Phi_f - V_I f(x_I)` from the fluxes, boundary flux
-included, and report `max_I |R_I|` together with its relative size for a sweep
-of the penalty over at least three decades and for the unperturbed and perturbed
-clouds.
-
-The relative size is `|R_I|` normalised by the flux crossing cell `I`,
-`|R_I| / (sum_e |F_Ie| + sum_f |Phi_f| + |V_I f|)`, not by `Q_I`. `R_I` is a
-difference of fluxes, so the flux is its natural scale; dividing a round-off
-residual by `V_I f`, which can be as small as `1/64`, reports `~1e-10` with no
-physical content.
-
-The boundary term is not optional. Boundary control volumes carry the outward
-Nitsche flux `Phi_f`; omitting it leaves them unbalanced at `O(contrast)`
-(measured `8.5e1` and `3.2e2` for uniform and perturbed clouds) while interior
-cells stay at round-off, which is exactly the failure mode that looks like a
-passing check if only interior cells are inspected.
-
-Specification deviation: the anisotropic tensor `diag(k1, k2)` with
-`k1/k2 = 100` requested above is **not** exercised, because `rkpm.eg` supports
-scalar mobility only. The artifact records `anisotropy_supported: false`.
-Macros: `\ConservationContrast`, `\ConservationTableRows`,
-`\ConservationMaxResidual`, `\ConservationMaxRelativeError`.
-
-### `check_stabilization_spectrum.py` → `validation/stabilization_spectrum.json`
-Assemble the nodal-integrated smooth-block stiffness with and without
-stabilization on perturbed and uniform 2D clouds; report the count of
-eigenvalues below `1e-10 * lambda_max` excluding the physical null space.
-
-Measured: that count is `0` in every case, with and without stabilization. No
-spurious near-null modes were found, so the operator is not rank deficient on
-the tested clouds and stabilization is not needed for solvability. The macro
-names are kept for the manuscript contract and their measured values are `0`
-and `0`; the genuine measured effect of the stabilization is the reduction of
-the null-excluded condition number, reported by `\CondDirect`,
-`\CondStabilized` and `\CondImprovement`. Conditioning is reported with the null
-mode excluded, since including a null eigenvalue makes `cond` a ratio against
-its own round-off.
-Macros: `\NullModeDirect`, `\NullModeStabilized`, `\CondDirect`,
-`\CondStabilized`, `\CondImprovement`.
-
-### `check_fft_equivalence.py` → `validation/fft_equivalence.json`
-Periodic uniform lattice, `N = 64` per direction (report `N`). Build the
-translation-invariant interpolation and derivative kernels from one reference
-row; apply both the direct support sum and the FFT representation to a smooth
-field and to a pseudo-random field. Report the maximum relative difference over
-interior rows. For a non-periodic lattice, report the fraction of particles
-lying within the window radius of the boundary.
-Macros: `\FFTGridN`, `\FFTMaxRelError`, `\FFTBoundaryFraction`.
-
-### `check_buckley_leverett.py` → `validation/buckley_leverett.json`
-1D column `[0,1]`, `phi = 0.2`, Corey relative permeabilities with
-`Swr = 0.2`, `Sor = 0.2`, `nw = 2`, `no = 2`, unit total velocity imposed by
-the boundary flux. Solve the enriched pressure once, transfer the interface
-flux, and advance the saturation with the upwind scheme of the manuscript,
-timestep from the CFL condition with `CFL = 0.5`, taken from the fastest
-characteristic rather than from the unit velocity. Grid `n = 200` control
-volumes, final dimensionless time `1.0`.
-
-Time is measured in pore volumes injected, `t_D = u t / (phi L)`. The front
-speed is only comparable with the Welge tangent in that unit; in physical time
-the front moves at `u fw' / phi`, a factor `1 / phi` faster, which is a
-normalisation error rather than a discretisation error.
-
-Final-time quotient: with the Corey parameters fixed above, the Welge tangent
-speed is about `2.0` per unit dimensionless time, so the shock breaks through at
-`t_D ~ 0.49` and no `Sw = 0.5` crossing exists inside the column at `t_D = 1`.
-The final-time quotient requested above is therefore **undefined** for these
-parameters, and the check reports instead the shock speed from the least-squares
-slope of the crossing trajectory over the interval where the crossing is inside
-the column, together with the breakthrough time and an explicit flag. Mass
-balance is tracked as inventory against the cumulative boundary flux, not as
-conservation of inventory, because the column is open at the inlet.
-Macros: `\BLErrorFrontSpeed`, `\BLMassBalanceError`, `\BLGridN`,
-`\BLFinalTime`, `\BLWelgeSpeed`, `\BLDiscreteFrontSpeed`.
-
-### `emit_paper_macros.py` → `paper/generated/results_macros.tex`
-Reads every JSON artifact above and writes the macro file, plus
-`paper/generated/convergence_table.tex` and
-`paper/generated/conservation_table.tex` containing the tabular rows. Every
-macro is wrapped in `\providecommand` so the manuscript builds before the first
-run. The emitter **must** fail loudly if an artifact is missing or a required
-field is absent; it must never invent or round a value.
-
-## 8. Hard requirements
-
-- Antisymmetry of `F_IJ` exact to machine precision, unit-tested.
-- Cellwise residual `R_I` at round-off in every configuration tested,
-  independent of `tau`, contrast, and perturbation. This includes **boundary
-  control volumes**: the outward Nitsche flux `Phi_f` must appear in the balance
-  of every cell touching `dOmega`, not only in the interior rows. A check that
-  inspects interior cells alone passes while boundary cells are wrong by
-  O(contrast), so the boundary term is part of the requirement, not an extra.
-- No tolerance, grid, or parameter may be tuned to make a check pass. Report
-  what is measured, including failures.
-- Report the verification category of every artifact: implementation,
-  analytical, convergence, or physical validation.
+The two named formulations require their own nonhomogeneous patch,
+manufactured convergence, boundary-inclusive conservation and applicable
+spectrum checks. Do not omit failures or transfer baseline acceptance to the
+new method. After sources and evidence agree, run the reproducibility chain,
+freeze an immutable snapshot, and use the independent manuscript acceptance
+workflow. The PDF delivered must match the accepted snapshot.

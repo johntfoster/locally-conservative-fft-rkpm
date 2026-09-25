@@ -19,12 +19,14 @@ Weak form, with ``kappa`` the mobility tensor (scalar here), ``f`` the source an
     a(p, q) = \\sum_J V_J \\kappa_J \\nabla^{VC} p(\\mathbf{x}_J)
               \\cdot \\nabla^{VC} q(\\mathbf{x}_J)
               - \\sum_e |e| \\{\\!\\{\\kappa \\nabla^{VC} p \\cdot \\mathbf{n}\\}\\!\\} [q]
+              - \\sum_e |e| \\{\\!\\{\\kappa \\nabla^{VC} q \\cdot \\mathbf{n}\\}\\!\\} [p]
               + \\sum_e \\frac{\\eta}{h_e} |e|\\, [p]\\,[q] ,
 
 with ``h_e = (V_i + V_j) / (2 |e|)`` the interface length scale.  Volume
 integrals use nodal integration with the VC gradient of :mod:`rkpm.vci`; traces
-of the smooth component at an interface are evaluated at the adjacent domain
-centroids, consistent with the nodal integration rule.
+of the smooth component are single valued (only P0 coefficients jump).
+Smooth forcing uses the quadrature functional ``S.T @ (V*f)`` rather than
+collocation. The baseline uses weak Nitsche Dirichlet data, not CWF-II.
 
 Consequences used as validation checks, not assumed:
 
@@ -161,7 +163,7 @@ def assemble_darcy(
     A_oc = A_co.T
     A_oo = jump.T @ diags(eta / h_e * meas) @ jump
 
-    b = np.concatenate([V * fval, V * fval])
+    b = np.concatenate([S.T @ (V * fval), V * fval])
 
     # Boundary treatment.  Summing the VC gradient over all nodal domains
     # telescopes to a boundary integral of the shape function,

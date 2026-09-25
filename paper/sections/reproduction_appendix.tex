@@ -11,9 +11,10 @@ The formulation is implemented in the companion Python package
 \begin{center}
 \texttt{https://github.com/johntfoster/locally-conservative-fft-rkpm}
 \end{center}
-The package depends only on \texttt{numpy} and \texttt{scipy}; the exact
-versions used to produce the results in this paper are recorded in the
-repository's environment requirements. Every validation artifact additionally
+The numerical package uses \texttt{numpy} and \texttt{scipy}; plotting uses
+\texttt{matplotlib}, tests use \texttt{pytest}, and PDF construction requires
+a LaTeX toolchain. The requirements specify compatible version ranges rather
+than an exact environment lock. Every validation artifact additionally
 stores the \texttt{numpy} version and the Git revision of the source tree that
 generated it, so an artifact can be traced to the code that produced it.
 
@@ -47,6 +48,9 @@ from an artifact instead of emitting a partial or default value, so a
 discrepancy between the code and the manuscript surfaces as a build failure
 rather than as a silently stale number.
 
-Because the validation scripts are seeded and deterministic, re-running
-\texttt{make~reproduce} on the recorded environment reproduces the artifacts
-bitwise up to floating-point evaluation order.
+The particle perturbations are seeded. Numerical results are compared with
+stated tolerances because library implementations and floating-point evaluation
+order may differ across environments. Wall-clock timings are informational and
+are not expected to reproduce bitwise. A source revision identifies committed
+code only; source digests or a clean-tree record are also needed when validating
+a working tree.

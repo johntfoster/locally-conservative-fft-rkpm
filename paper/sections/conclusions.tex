@@ -1,65 +1,36 @@
 \section{Conclusions}
 \label{sec:conclusions}
 
-We have developed an enriched reproducing-kernel formulation that is locally
-conservative by construction. The smooth reproducing-kernel space supplies
-accuracy; one discontinuous constant degree of freedom per nodal representative
-domain supplies the independent cellwise modes that a continuous approximation
-lacks; and a single single-valued, antisymmetric interface flux closes the
-cellwise balance exactly. The result is a meshfree discretization with the
-local mass balance of a finite-volume method and the approximation quality of a
-high-order kernel method.
+Adding cellwise-constant tests to a smooth RK approximation supplies the
+control-volume equations absent from the continuous test space. In the
+boundary-smoothed interior-penalty baseline, those equations contain the same
+single-valued interior flux and Nitsche boundary flux used to recompute local
+balance. Interior cancellation gives global balance, while the representation
+gauge removes the redundant constant shared by the two component spaces.
+The adjoint lifting and boundary trace couple the components, so conservation
+must not be interpreted as a decoupling of their pressure accuracy.
 
-Three structural results support the construction. First, testing the Darcy
-problem with the nodal-domain indicator produces an exact balance statement,
-not an approximate one, so the cellwise residual vanishes to round-off for any
-permeability field, anisotropy, particle layout, or quadrature rule. Second,
-the numerical mechanisms that nodal integration requires---variationally
-consistent differentiation and least-squares gradient stabilization---act only
-on the smooth block, because the enrichment modes are constant on each nodal
-domain and their gradients vanish identically. The consistency and stability
-machinery therefore cannot contaminate the jump physics or the conservation
-law, and the consistency analysis decouples into an interface-flux statement
-and a volume-quadrature statement. Third, the same antisymmetric flux drives
-the saturation update, so phase transport inherits exact pairwise conservation
-without a second discretization; the pressure-to-transport transfer is part of
-the discretization contract.
+The baseline checks exercise nonhomogeneous linear exactness, manufactured
+pressure convergence on uniform and perturbed clouds, and local balance
+including the boundary cells for heterogeneous scalar mobility. A separate
+spectrum experiment finds no additional near-null modes in the tested
+smoothed operators; its gradient-difference regularizer changes conditioning.
+The analytical transport benchmark tests a constant-velocity Buckley--Leverett
+specialization and its open-system water balance. Periodic interpolation and first derivatives
+agree between direct and FFT application. Cached timings show the dependence
+on support size, but no FFT pressure solve or universal speedup is demonstrated.
 
-The numerical results confirm each claim. The consistency correction restores
-the linear patch test that naive nodal differentiation fails. Manufactured
-Darcy solutions converge at the rate of the underlying kernel space on both
-uniform and perturbed particle clouds. Cellwise conservation residuals are at
-double-precision round-off and are insensitive to the interface penalty, the
-permeability contrast, and particle perturbation. The least-squares
-stabilization removes nodal-integration zero-energy modes while preserving
-linear exactness. Direct and FFT evaluation of the reproducing-kernel operators
-agree to round-off in the interior of a periodic lattice, with the boundary
-correction layer quantified. The Buckley--Leverett front propagates at the
-analytic tangent speed with global water inventory conserved to round-off.
-
-The formulation admits a clean computational decomposition into nonlocal
-smooth-field operators evaluated by FFT and local conservative flux kernels
-evaluated pairwise. That decomposition is what makes the method attractive for
-accelerator hardware, and developing a device-resident implementation of the
-two patterns---FFT-RKPM operators and local flux kernels, with the state
-remaining on the device across a timestep---is the natural next step.
-
-Several limitations bound the present results. The reproducibility package
-implements the formulation in two and one dimensions on structured and
-perturbed particle clouds; a three-dimensional implementation, and an
-industrial-scale unstructured particle set, are not exercised here. The FFT
-representation is established for a uniform periodic lattice, with the boundary
-correction layer measured rather than eliminated; a complete treatment of
-irregular clouds and immersed boundaries remains open. Evolving geometry under
-finite deformation is discussed but not implemented; whether the transform
-structure can be retained in a reference configuration for moving lattices is
-future work. The coupled poromechanics and reactive-transport extensions that
-motivate the method are not exercised numerically here, although the
-conservation argument extends to them without change. Finally, the interface
-penalty requires a stability threshold; we report the numerically observed
-threshold and the scaling \eqref{eq:penalty-scaling} but do not prove a sharp
-condition.
-
-The method's promise is that local conservation and high-order meshfree
-accuracy need not be traded against each other, and that the resulting operator
-split is well matched to the structure of modern accelerators.
+These results separate four questions that need different evidence: whether
+the approximation reproduces linear fields, whether the weak integration is
+consistent, whether the coupled system is stable and accurate, and whether
+the computed flux satisfies each discrete balance. The separate VC-NSNI/CWF-II extension uses a support-local test correction,
+implicit higher gradients, and strong total-trace constraints. Its retained
+reaction flux closes the boundary-cell balances, and its own tests include
+nonhomogeneous convergence and a rotated anisotropic conservation case.
+These are finite numerical checks, not a transfer of the published
+smooth-space theorem to the enriched space. General anisotropic pressure
+accuracy and gravity-driven flow, evolving-mobility two-phase coupling,
+three-dimensional clouds, and accelerated non-periodic pressure solves require
+further verification. The reproducible baseline provides a
+reference against which those extensions can be evaluated without confusing
+conservation with accuracy or transform equivalence with acceleration.

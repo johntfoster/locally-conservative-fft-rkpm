@@ -29,6 +29,8 @@ with moment matrix
 \varphi_{a}(\mbf x-\mbf x_{J})\,V_{J}.
 \label{eq:moment}
 \end{equation}
+The implementation uses a radial cubic-spline window and a linear basis;
+higher polynomial degrees in the notation are not tested here.
 The construction \eqref{eq:correction}--\eqref{eq:moment} enforces the
 reproducing condition
 \begin{equation}
@@ -55,162 +57,148 @@ domain,
 \mbf x_{I}\in\OmI .
 \label{eq:partition}
 \end{equation}
-The domains are the natural dual cells of the particle set; on a structured
-lattice they are the Cartesian dual cells of \cref{sec:results}, and in
-general they may be Voronoi cells, clipped Voronoi cells, or power-diagram
-cells. The same tessellation is used for three purposes: it defines nodal
-integration domains, it defines the support of the discontinuous enrichment,
-and it defines the control volumes whose mass balance we intend to enforce.
+In one dimension, adjacent particles define midpoint control-volume faces.
+In two dimensions, the implementation assigns cells of a fine Cartesian
+lattice to their nearest particle. The resulting disjoint unions approximate
+Voronoi domains but are not exact clipped Voronoi polygons. Each fine boundary
+edge is retained for gradient smoothing and physical-boundary quadrature.
+For the coupled intercell flux, an owner pair is represented by the vector
+$\mbf m_{IJ}=\sum_{f\in(I,J)}|f|n_{If}$, with effective measure
+$|e|=\|\mbf m_{IJ}\|$ and normal $n_{IJ}=\mbf m_{IJ}/|e|$.
+This preserves the oriented area vector rather than the staircase arclength.
+The same effective measure is used in the baseline interior penalty.
+The geometry refinement is fixed in the recorded tests, so their convergence
+includes this geometry construction as well as the pressure discretization.
 
-Define the enriched trial space
+Define the enriched space as a sum, not a direct sum,
 \begin{equation}
-\Vh \;=\; \Vrk \oplus \Vpz(\Tn),
+\Vh=\Vrk+\Vpz(\Tn),\qquad \Vrk=\operatorname{span}\{\RKal_I\}.
 \label{eq:space}
 \end{equation}
-where $\Vrk=\operatorname{span}\{\RKal_{I}\}$ is the smooth reproducing-kernel
-space, and
+Here the enrichment is constant within each control volume,
 \begin{equation}
-\Vpz(\Tn)=\operatorname{span}\{\ind{I}\}_{I=1}^{N},
-\qquad
-\ind{I}(\mbf x)=
-\begin{cases}
-1, & \mbf x\in\OmI,\\
-0, & \text{otherwise},
-\end{cases}
+\Vpz(\Tn)=\operatorname{span}\{\ind{I}\}_{I=1}^{N},\qquad
+\ind{I}(\mbf x)=\begin{cases}1,&\mbf x\in\OmI,\\0,&\text{otherwise}.\end{cases}
 \label{eq:pzero}
 \end{equation}
-is the space of piecewise constants on the nodal domains, each with a jump at
-the interfaces. An element of $\Vh$ is written
+The pressure has a continuous reconstruction and a cellwise correction,
 \begin{equation}
-p_{h}(\mbf x) \;=\; \underbrace{\sum_{I}\RKal_{I}(\mbf x)\,p_{I}}_{\displaystyle p_{h}^{\mathrm{RK}}(\mbf x)}
-\;+\;
-\underbrace{\sum_{I}\ind{I}(\mbf x)\,\bar p_{I}}_{\displaystyle p_{h}^{P_0}(\mbf x)}.
+p_h=\sum_I\RKal_I c_I+\sum_I\ind{I}o_I
+=p_h^{\mathrm{RK}}+p_h^{P_0}.
 \label{eq:pdecomposition}
 \end{equation}
-Because $\Vrk$ already contains the constants, $\Vpz$ supplies exactly the
-cellwise jump modes that a continuous approximation cannot represent. The
-combined degrees of freedom are the nodal values $p_{I}$ and the cellwise
-constants $\bar p_{I}$; apart from the global constant, which is fixed by a
-Dirichlet condition, the two sets are independent.
+The coefficients $c_I$ are not nodal pressures: at particle $J$ the pressure is
+$\sum_I\RKal_I(\mbf x_J)c_I+o_J$. Both component spaces contain constants.
+Consequently $(c,o)$ and $(c+\alpha\mbf1,o-\alpha\mbf1)$ represent the same
+field. Dirichlet data fix the physical pressure level but do not remove this
+representation freedom. The baseline solve imposes the gauge
+$\sum_I V_I c_I=0$ with a Lagrange multiplier.
 
-We denote by $\GamIJ=\partial\OmI\cap\partial\OmJ$ a shared interface, by
-$\nIJ$ the unit normal on $\GamIJ$ pointing from $\OmI$ into $\OmJ$, and by
+For an interior interface $e=\GamIJ$, choose the normal $\nIJ$ from $I$ to $J$.
+We use
 \begin{equation}
-\jump{p_{h}}_{IJ} = p_{h}\big|_{\OmI} - p_{h}\big|_{\OmJ},
-\qquad
-\avg{q}_{IJ} = \tfrac12\big(q\big|_{\OmI} + q\big|_{\OmJ}\big)
+\jump{p}_{IJ}=p|_{\OmI}-p|_{\OmJ},\qquad
+\avg{q}_{IJ}=\tfrac12(q|_{\OmI}+q|_{\OmJ}).
 \label{eq:jump-average}
 \end{equation}
-the interface jump and average. Since $p_{h}^{\mathrm{RK}}$ is continuous,
-$\jump{p_{h}}_{IJ}=\bar p_{I}-\bar p_{J}$: the enrichment carries the entire
-interface jump.
+The smooth trace is continuous, so $\jump{p_h}_{IJ}=o_I-o_J$.
+A shared face is evaluated once and its flux is applied with opposite signs
+in the two neighboring balances.
 
-\subsection{Mixed weak form and the interface flux}
+\subsection{Baseline weak form and boundary treatment}
 
-Consider the Darcy problem for the pressure $p$,
+We consider the gravity-free scalar-mobility Darcy problem
 \begin{equation}
--\nabla\cdot\big[\Kten\lambda_{t}\big(\nabla p-\rho\gvec\big)\big] = q_{t}
-\quad\text{in }\Omega,
-\qquad
-p = p_{D}\ \text{on }\Gamma_{D},
-\qquad
-\Kten\lambda_{t}(\nabla p-\rho\gvec)\cdot\mbf n = -g_{N}\ \text{on }\Gamma_{N},
+-\nabla\cdot(k\nabla p)=q\quad\text{in }\Omega,\qquad
+p=g\quad\text{on }\partial\Omega,\qquad k>0.
 \label{eq:darcy}
 \end{equation}
-with permeability tensor $\Kten$, total mobility $\lambda_{t}$, density
-$\rho$, gravity $\gvec$, source $q_{t}$, and Dirichlet and Neumann data
-$p_{D}$ and $g_{N}$. To keep the presentation transparent we set the gravity
-term aside and write $\mbf a=\Kten\lambda_{t}$; the implementation retains it
-without change. Multiply \eqref{eq:darcy} by a test function
-$v_{h}\in\Vh$, integrate over the tessellation, integrate by parts on each
-nodal domain, and replace the trace of the flux by a single-valued numerical
-flux. The result is
+The reported baseline uses Dirichlet data on the full physical boundary.
+Tensor mobility, gravity, and general mixed boundary data require separate
+implementation and validation. Let $D_I p$ denote the cellwise smoothed
+gradient defined in \cref{sec:nodal}; it acts only on the smooth component.
+Let $\langle\cdot,\cdot\rangle_e$ denote the chosen face quadrature, and let
+$p_f$ be the total pressure trace at a boundary quadrature point.
+The symmetric interior-penalty baseline seeks $p_h$ such that
 \begin{equation}
-\sum_{I}\int_{\OmI}\mbf a\,\nabla p_{h}\cdot\nabla v_{h}\,\dd\Omega
-\;-\;\sum_{\GamIJ}\int_{\GamIJ}\avg{\mbf a\nabla p_{h}\cdot\nIJ}\,\jump{v_{h}}_{IJ}\,\dd\Gamma
-\;+\;\sum_{\GamIJ}\int_{\GamIJ}\tau_{IJ}\,\jump{p_{h}}_{IJ}\,\jump{v_{h}}_{IJ}\,\dd\Gamma
-\;=\;\sum_{I}\int_{\OmI}q_{t}v_{h}\,\dd\Omega,
+\begin{aligned}
+ a_h(p_h,v_h)={}&\sum_I V_I k_I D_Ip_h\cdot D_Iv_h\\
+ &-\sum_e\langle\avg{kDp_h\cdot n},\jump{v_h}\rangle_e
+  -\sum_e\langle\avg{kDv_h\cdot n},\jump{p_h}\rangle_e\\
+ &+\sum_e\langle\tau_e\jump{p_h},\jump{v_h}\rangle_e\\
+ &-\sum_{f\subset\partial\Omega}\langle kD p_h\cdot n,v_h\rangle_f
+  -\sum_{f\subset\partial\Omega}\langle kD v_h\cdot n,p_h\rangle_f
+  +\sum_{f\subset\partial\Omega}\langle\beta_f p_h,v_h\rangle_f\\
+ =\ell_h(v_h)={}&\sum_I V_I q_I v_h(\mbf x_I)
+ -\sum_{f\subset\partial\Omega}\langle kD v_h\cdot n,g\rangle_f
+ +\sum_{f\subset\partial\Omega}\langle\beta_f g,v_h\rangle_f .
+\end{aligned}
 \label{eq:mixed-weak}
 \end{equation}
-where the double sum runs over interior interfaces and $\tau_{IJ}\ge 0$ is an
-interface penalty. Equation \eqref{eq:mixed-weak} is the standard
-interior-penalty form written on the nodal tessellation.
+Interior sums run over unordered interfaces once; the normal in each average
+is fixed by its orientation. Boundary gradients use the owning cell, and
+boundary traces use the RK shape functions at the facet center plus its
+owner's enrichment. The baseline penalties are specified in
+\cref{sec:nodal}. The second interior term is the adjoint lifting: it couples
+the enrichment jump to the smooth test gradient and must not be omitted.
 
-The two families of test functions in \eqref{eq:space} now play distinct
-roles. For the smooth test $v_{h}=\RKal_{J}$, continuity gives
-$\jump{\RKal_{J}}_{IJ}=0$, so both interface terms vanish and
-\eqref{eq:mixed-weak} reduces to the ordinary Galerkin equation
+For a smooth test $\RKal_J$, the jump of the test vanishes, but the adjoint
+lifting remains. Writing $a_D$ and $\ell_D$ for the boundary terms above gives
 \begin{equation}
-\sum_{I}\int_{\OmI}\mbf a\,\nabla p_{h}\cdot\nabla\RKal_{J}\,\dd\Omega
-\;=\;\sum_{I}\int_{\OmI}q_{t}\,\RKal_{J}\,\dd\Omega,
+\sum_I V_Ik_I D_Ip_h\cdot D_I\RKal_J
+-\sum_e\langle\avg{kD\RKal_J\cdot n},\jump{p_h}\rangle_e
++a_D(p_h,\RKal_J)
+=\sum_I V_Iq_I\RKal_J(\mbf x_I)+\ell_D(\RKal_J).
 \label{eq:smooth-eq}
 \end{equation}
-which is the equation that determines accuracy. For the discontinuous test
-$v_{h}=\ind{I}$, the volume term vanishes ($\nabla\ind{I}=\mbf 0$ almost
-everywhere) and $\jump{\ind{I}}_{IJ}=1$ on every interface of $\OmI$, so
-\eqref{eq:mixed-weak} becomes
+In matrix notation the smooth source vector is $S^{\mathsf T}(Vq)$, with
+$S_{IJ}=\RKal_J(\mbf x_I)$, whereas the enrichment source vector is $Vq$.
+The smooth and enrichment equations are coupled; conservation does not imply
+that the smooth solution is unaffected by enrichment.
+
+\subsection{Boundary-inclusive cellwise conservation}
+
+Testing with $\ind{I}$ removes all terms containing its cellwise gradient.
+The remaining equation is
 \begin{equation}
-\boxed{\;
-\sum_{J\in\mc N(I)}\FIJ \;=\; \QI,
-\qquad
-\FIJ \;=\; -\int_{\GamIJ}\avg{\mbf a\nabla p_{h}\cdot\nIJ}\,\dd\Gamma
-\;+\;\int_{\GamIJ}\tau_{IJ}\,\jump{p_{h}}_{IJ}\,\dd\Gamma,
-\;}
+\begin{aligned}
+\sum_{J\in\mc N(I)}\FIJ+\sum_{f\subset\partial\OmI\cap\partial\Omega}F^D_f
+&=\QI,\qquad \QI=V_Iq_I,\\
+\FIJ&=|e|\left[-\tfrac12(k_ID_Ip_h+k_JD_Jp_h)\cdot\nIJ
++\tau_e(o_I-o_J)\right],\\
+F^D_f&=|f|\left[-k_ID_Ip_h\cdot n_f+\beta_f(p_f-g_f)\right].
+\end{aligned}
 \label{eq:local-balance}
 \end{equation}
-where $\mc N(I)$ are the nodal domains sharing an interface with $\OmI$ and
-$\QI=\int_{\OmI}q_{t}\,\dd\Omega$ is the source assigned to the control volume.
-Equation \eqref{eq:local-balance} is an exact discrete mass balance on every
-nodal domain. We emphasize that it is not an approximation of the balance; it
-is the discrete balance, because the enrichment equation and the balance
-equation are the same equation.
+Both $F_{IJ}$ and $F_f^D$ are positive out of the cell. The code's baseline
+boundary helper stores $\Phi_f=-F_f^D$ and subtracts it in the residual; that
+storage convention gives the same equation. The Nitsche lifting of nonzero
+Dirichlet data is part of this flux, not an optional boundary correction.
+The source $Q_I$ is the chosen discrete quadrature of the source, rather than
+an asserted exact integral for arbitrary $q$.
 
-\subsection{Antisymmetry and conservation}
-
-The conservation properties of \eqref{eq:local-balance} follow from a single
-structural fact. The integrand of \eqref{eq:local-balance} is built from the
-unordered pair $\{I,J\}$: the average $\avg{\mbf a\nabla p_{h}\cdot\nIJ}$
-changes sign when the interface is reoriented, because $\nIJ$ does, and the
-jump $\jump{p_{h}}_{IJ}$ changes sign by construction. Hence
+Reorienting an interior face reverses its normal and its pressure jump, hence
 \begin{equation}
-\FIJ = -\FJI .
+\FIJ=-\FJI.
 \label{eq:antisymmetry}
 \end{equation}
-Three consequences are immediate.
-
-\emph{Cellwise conservation.} Equation \eqref{eq:local-balance} holds for every
-$I$ with the flux \eqref{eq:antisymmetry}. The residual
+The independently recomputed balance residual is
 \begin{equation}
-\resI \;=\; \QI \;-\; \sum_{J\in\mc N(I)}\FIJ
+\resI=\sum_{J\in\mc N(I)}\FIJ+
+\sum_{f\subset\partial\OmI\cap\partial\Omega}F_f^D-\QI.
 \label{eq:residual}
 \end{equation}
-vanishes to round-off for every nodal domain, for any permeability field,
-anisotropy, particle layout, and quadrature rule, because it is an equation of
-the discrete system rather than an error to be measured.
-
-\emph{Global conservation.} Summing \eqref{eq:local-balance} over all $I$ and
-using \eqref{eq:antisymmetry}, every interior flux appears twice with opposite
-signs and cancels:
+It vanishes up to the algebraic solve residual and floating-point summation
+error because it is the enrichment row of the system. This property does not
+require an exact pressure approximation. It also does not guarantee a small
+pressure error, a well-conditioned system, or existence of a solution for an
+arbitrary penalty.
+Summing over all cells cancels each interior flux and gives
 \begin{equation}
-\sum_{I}\QI \;=\; \sum_{I}\sum_{J\in\mc N(I)}\FIJ
-\;=\; \sum_{\text{boundary}}\FIJ .
+\sum_I\QI=\sum_{f\subset\partial\Omega}F_f^D.
 \label{eq:global-balance}
 \end{equation}
-The accumulation of the conserved quantity equals the boundary influx, exactly,
-as in a finite-volume method.
-
-\emph{Consistency.} For the exact solution, $\jump{p}_{IJ}=0$ and the average
-of the flux is the flux itself, so $\FIJ$ in \eqref{eq:local-balance} reduces to
-the exact outgoing flux $-\int_{\GamIJ}\mbf a\nabla p\cdot\nIJ\,\dd\Gamma$.
-Thus \eqref{eq:local-balance} is consistent with the continuous local balance
-and, unlike a post-processed flux, it is the equation that the discrete
-solution actually solves.
-
-The essential point is the separation of responsibilities encoded in
-\eqref{eq:smooth-eq} and \eqref{eq:local-balance}. Accuracy is carried by the
-smooth block, whose equations are ordinary Galerkin statements evaluated with
-nodal integration. Conservation is carried by the enrichment block, whose
-equations are exact balances closed by one antisymmetric interface flux. The
-two blocks are coupled through the single flux \eqref{eq:local-balance}, so the
-flux that satisfies the balance is also the flux that transports the phases in
-\cref{sec:transport}.
+Thus the discrete source equals the net outward boundary flow. For a smooth
+exact solution the interior pressure jump vanishes and the flux reduces to the
+quadrature of the Darcy flux. Accuracy of that quadrature and stability of the
+coupled solve remain separate requirements from the algebraic balance identity.
