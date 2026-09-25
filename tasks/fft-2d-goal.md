@@ -259,3 +259,47 @@ comparison and has reached repeated 2D timings. No second numerical job started.
   generators, artifacts and figures, excluding the user's untracked workspace file.
   Source revision 1b1493a remains the numerical authority; no scientific source
   changes occurred during this running validation.
+
+## New immutable review round started
+
+- Full numerical validation session 34889 completed successfully. All artifacts
+  now identify numerical source `1b1493a880621f83b1dac4b8dc2e7d516112ebf1`.
+  New tests bring the suite to 81 passing. Figure generation, 27-page canonical
+  PDF build and all four repository/provenance audits passed.
+- Recorded publication candidate in local commit `b063b32` through hooks.
+  Manuscript commit freeze was temporarily opened for the user-authorized revision
+  and restored to true. Unrelated workspace file remains untracked and untouched.
+- Created offline supplement `.agent-runtime/delivery/fft-candidate-b063b32.tar`,
+  SHA-256 `151b1a6842fcda71537398124a4318c19187e7b9226516693c4854be25ed6b5d`.
+  Independent scratch restore verified 439 files and all repository audits passed.
+  Restore record: `.agent-runtime/reviews/fft-round-01/offline-restore.json`.
+- Frozen read-only snapshot:
+  `.agent-runtime/reviews/fft-round-01/snapshot`, 118 manifest-listed files.
+  Manifest SHA-256 / snapshot ID:
+  `71c847065f32d457bf875cd3616fcb912041fab64c296191a57d8f5a557824d8`.
+- Three fresh independent reviewers are running (do not duplicate):
+  `/root/fft_review_derivation`, `/root/fft_review_evidence`,
+  `/root/fft_review_exposition`. Reports go only to corresponding filenames in
+  `reviews/fft-round-01/`. Initial derivation and evidence manifest checks passed.
+  No verdict is yet recorded, and no old acceptance is counted.
+- Wait for all reports, resolve substantive findings in a response matrix, repeat
+  snapshot/review until qualifying acceptance, then run three sequential Foster
+  cycles and fresh review. Broader GPU verification still awaits Hamilton login.
+
+## FFT round 01 complete; required revisions verified
+
+- All three immutable-snapshot reviews completed: derivation ACCEPT;
+  evidence MINOR REVISION; exposition MINOR REVISION. Reports preserved under
+  `reviews/fft-round-01/`; response matrix disposes every substantive finding.
+- Corrected pressure time-level labeling, exposed convergence controls and error
+  definitions through artifact-generated macros, removed crowded timing-axis
+  ticks, clarified measured runtime interval, and expanded integration acronyms.
+  Numerical solvers, drivers and recorded samples are unchanged.
+- Affected reproduction tests: 19 passed. Macro/figure regeneration, canonical
+  PDF rebuild and all four repository audits passed. Inspected corrected PDF
+  pages 19 and 20 at manuscript scale; labels are legible and no content clipped.
+- Prepare a clean revised publication candidate and new checksummed supplement,
+  freeze FFT round 02, and obtain three fresh independent reports. Old votes do
+  not count for the revised snapshot. Three Foster cycles follow acceptance.
+- Hamilton remains reachable but Tailscale SSH rejects `jfoster`; GPU hardware
+  verification awaits the permitted account/SSH alias already requested.

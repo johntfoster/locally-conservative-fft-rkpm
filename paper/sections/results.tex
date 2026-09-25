@@ -328,8 +328,8 @@ its fluxes, including the NSNI stabilization, under evolving mobility.
 The detailed nondimensional setup is given in
 \cref{sec:appendix:periodic-setup}.
 
-\Cref{fig:periodic-displacement} shows the permeability, pressure, and water
-saturation at $t=\num{\PeriodicFinalTime}$ on the
+\Cref{fig:periodic-displacement} shows the permeability, the last pressure
+solution, and the water saturation at $t=\num{\PeriodicFinalTime}$ on the
 $\PeriodicFinestN\times\PeriodicFinestN$ grid. Water enters around the
 injection region and spreads through the spatially varying flow field
 before removal at the production region. Periodicity isolates the translated
@@ -341,7 +341,9 @@ examples test those boundary contributions.
 \includegraphics[width=\textwidth]{periodic_displacement.pdf}
 \caption{Two-dimensional water displacement with evolving mobility.
 The plus marks the injection center and the cross the production center.
-All panels use the same periodic domain and recorded final state.}
+All panels use the same periodic domain. Pressure is the last IMPES solve,
+using saturation at the beginning of the last step; the saturation panel
+shows the field after that step.}
 \label{fig:periodic-displacement}
 \end{figure}
 
@@ -359,17 +361,21 @@ pressure equations and conservative phase transfer.
 The independently assembled pressure action and the batched FFT action
 agree to a largest absolute difference of
 \num{\PeriodicMaxOperatorDifference}. Manufactured periodic pressure
-refinement gives successive observed rates between
+refinement uses $p=\sin(2\pi x)\cos(2\pi y)$, unit mobility, and source
+$q=8\pi^2p$ on the periodic unit square, with \PeriodicPressureGrids{}
+cells per side. The absolute root-mean-square error in reconstructed nodal
+pressure gives successive observed rates between
 \num{\PeriodicMinimumPressureRate} and
 \num{\PeriodicMaximumPressureRate}. This analytical comparison checks the
 pressure discretization in addition to the operator-equivalence checks.
 
 \begin{table}[t]
 \centering
-\caption{Complete two-dimensional IMPES runtimes on one CPU thread. Times
+\caption{Two-dimensional IMPES time-stepping runtimes on one CPU thread. Times
 are medians of \PeriodicTimingRepeats{} repetitions. Pressure counts are
 linear iterations for the FFT solvers and factorizations for sparse LU.
-Setup is recorded separately in the machine-readable artifact.}
+Times exclude initial setup and final field reconstruction; setup is
+recorded separately in the machine-readable artifact.}
 \label{tab:periodic-timing}
 \begin{tabular}{@{}rlrrr@{}}
 \toprule
@@ -380,7 +386,8 @@ Cells per side & Pressure solver & Time (s) & Time steps & Pressure count\\
 \end{tabular}
 \end{table}
 
-\Cref{tab:periodic-timing,fig:periodic-timing} compare the complete runtimes.
+\Cref{tab:periodic-timing,fig:periodic-timing} compare the time-stepping runtimes,
+excluding the separately recorded setup and final field reconstruction.
 On the finest recorded grid, sparse LU requires
 \num{\PeriodicSparseTime} seconds, FFT--CG requires
 \num{\PeriodicCGTime} seconds, and FFT relaxation requires
@@ -394,7 +401,7 @@ the recorded CPU comparison does not predict a GPU speedup.
 \begin{figure}[t]
 \centering
 \includegraphics[width=.92\textwidth]{periodic_solver_timing.pdf}
-\caption{Measured CPU cost of the complete IMPES calculation and of its
+\caption{Measured CPU cost of IMPES time stepping and of its
 pressure solves. Symbols show median runtimes; bars span the recorded
 repetitions. Each pressure method uses the same stabilized spatial operator.}
 \label{fig:periodic-timing}
@@ -405,6 +412,12 @@ We also refine the coupled saturation solution in space and time.
 $\PeriodicSpatialReferenceN\times\PeriodicSpatialReferenceN$ numerical
 reference for the spatial comparison and time step
 $\num{\PeriodicTemporalReferenceDt}$ for the temporal reference.
+All errors are evaluated at $t=\num{\PeriodicFinalTime}$. The spatial
+study holds the maximum time step at $\num{\PeriodicSpatialDtMax}$ on every
+grid, including the reference; the temporal study holds the grid at
+$\PeriodicTemporalN\times\PeriodicTemporalN$. The reported $L^1$ and $L^2$
+errors are the mean absolute and root-mean-square differences in saturation;
+neither is normalized by the reference field.
 The spatial comparison samples coincident lattice locations; it measures
 the represented saturation field rather than an exact cell average.
 Both error measures decrease under refinement. This is convergence evidence

@@ -326,6 +326,9 @@ def emit_periodic_results(path, payloads=None):
         'PeriodicSparseTime': selected['sparse-lu']['runtime_median'],
         'PeriodicCGTime': selected['fft-cg']['runtime_median'],
         'PeriodicRelaxationTime': selected['fft-relaxation']['runtime_median'],
+        'PeriodicSpatialDtMax': refinement['spatial_dt_max'],
+        'PeriodicTemporalN': refinement['temporal_n'],
+        'PeriodicPressureGrids': ', '.join(str(row['n']) for row in flow['results']['manufactured_convergence']),
         'PeriodicSpatialReferenceN': refinement['results']['spatial'][0]['reference_n'],
         'PeriodicTemporalReferenceDt': refinement['results']['temporal'][0]['reference_dt'],
     }
