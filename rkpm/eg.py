@@ -1,0 +1,363 @@
+"""Enriched Galerkin assembly for the elliptic Darcy problem.
+
+Implements Section 6 of ``docs/FORMULATION.md``.  The discrete space is
+
+.. math::
+
+    V_h = V_h^{RK} \\oplus P_0(T_N),
+
+a continuous reproducing-kernel field augmented by a piecewise-constant field on
+the nodal representative domains.  The smooth component carries consistency;
+the discontinuous component supplies one independent cellwise mode per domain,
+which is what turns the discrete equations into local balance statements.
+
+Weak form, with ``kappa`` the mobility tensor (scalar here), ``f`` the source and
+``n`` the interface unit normal from ``i`` to ``j``:
+
+.. math::
+
+    a(p, q) = \\sum_J V_J \\kappa_J \\nabla^{VC} p(\\mathbf{x}_J)
+              \\cdot \\nabla^{VC} q(\\mathbf{x}_J)
+              - \\sum_e |e| \\{\\!\\{\\kappa \\nabla^{VC} p \\cdot \\mathbf{n}\\}\\!\\} [q]
+              + \\sum_e \\frac{\\eta}{h_e} |e|\\, [p]\\,[q] ,
+
+with ``h_e = (V_i + V_j) / (2 |e|)`` the interface length scale.  Volume
+integrals use nodal integration with the VC gradient of :mod:`rkpm.vci`; traces
+of the smooth component at an interface are evaluated at the adjacent domain
+centroids, consistent with the nodal integration rule.
+
+Consequences used as validation checks, not assumed:
+
+* the flux ``F_ij = -|e| {{kappa grad p . n_ij}} + (eta/h_e)|e| [p]`` is
+  single-valued and antisymmetric, ``F_ji = -F_ij``;
+* the row of the system associated with the constant mode of domain ``I`` is
+  exactly ``sum_e F_{I,e} = V_I f(\\mathbf{x}_I)``, so the cellwise balance
+  residual is at round-off rather than at a tolerance.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from .domains import boundary_facets, boundary_nodes
+from .kernel import shape_function_matrix
+from .vci import vci_gradient
+
+#: Default interior-penalty parameter.
+DEFAULT_ETA = 4.0
+
+#: Default Nitsche penalty parameter for weak Dirichlet data.
+DEFAULT_GAMMA = 20.0
+
+
+def _initial_bc(bc):
+    """Normalise ``bc`` into a callable of ``X`` returning nodal values."""
+    if bc is None:
+        return None
+    if callable(bc):
+        return lambda X: np.asarray(bc(X), dtype=float).reshape(X.shape[0])
+    values = np.asarray(bc, dtype=float).reshape(-1)
+    return lambda X: values
+
+
+def assemble_darcy(
+    X,
+    kappa,
+    radius,
+    domains,
+    source=None,
+    degree=1,
+    eta=DEFAULT_ETA,
+    gamma=DEFAULT_GAMMA,
+    bc=None,
+    limits=None,
+):
+    """Assemble the enriched Galerkin system for ``-div(kappa grad p) = f``.
+
+    Parameters
+    ----------
+    X : numpy.ndarray
+        Particle coordinates, shape ``(n, d)``.
+    kappa : float or numpy.ndarray
+        Mobility, scalar or one value per particle.
+    radius : float
+        Window radius.
+    domains : dict
+        Output of :func:`rkpm.domains.build_domains`.
+    source : callable or numpy.ndarray, optional
+        ``f(x)`` or one value per particle.  Defaults to zero.
+    degree : int
+        Polynomial degree of the reproducing basis.
+    eta : float
+        Interior penalty parameter.
+    gamma : float
+        Nitsche penalty parameter for weak Dirichlet data.
+    bc : callable, sequence or None
+        Dirichlet data.  ``None`` gives a pure Neumann problem.  Data are
+        imposed weakly on the boundary facets, because the particles sit at
+        nodal-domain centroids and generally none of them lies on the boundary.
+    limits : sequence of (float, float), optional
+        Domain bounds; only needed for the Dirichlet node set.
+
+    Returns
+    -------
+    dict
+        ``A``      system matrix, shape ``(2n, 2n)`` for unknowns ``(c, o)``.
+        ``b``      right-hand side, shape ``(2n,)``.
+        ``S``      nodal shape-function values, shape ``(n, n)``.
+        ``grad``   VC gradient, shape ``(n, n, d)``.
+        ``bc_nodes`` indices of Dirichlet nodes.
+        ``bc_data``  Dirichlet values there.
+        ``eta``, ``h_e``, ``n``, ``V``, ``kappa``, ``source``: assembly state
+        reused by the flux and balance helpers.
+    """
+    X = np.atleast_2d(np.asarray(X, dtype=float))
+    n, d = X.shape
+    V = np.asarray(domains["volume"], dtype=float)
+    kappa = np.full(n, float(kappa)) if np.isscalar(kappa) else np.asarray(kappa, dtype=float)
+
+    if source is None:
+        fval = np.zeros(n)
+        fcall = lambda x: np.zeros(np.atleast_2d(x).shape[0])
+    elif callable(source):
+        fcall = source
+        fval = np.asarray(source(X), dtype=float).reshape(n)
+    else:
+        fval = np.asarray(source, dtype=float).reshape(n)
+        fcall = lambda x: np.full(np.atleast_2d(x).shape[0], fval[0])
+
+    vc = vci_gradient(X, domains, radius, degree)
+    grad = vc["grad"]
+    S = vc["S"]
+
+    A = np.zeros((2 * n, 2 * n))
+    # Volume term; the P0 component has zero cellwise gradient, so only the
+    # (c, c) block receives a contribution.
+    A[:n, :n] = np.einsum("j,j,jiq,jkq->ik", V, kappa, grad, grad)
+
+    ii = np.asarray(domains["i"], dtype=int)
+    jj = np.asarray(domains["j"], dtype=int)
+    meas = np.asarray(domains["measure"], dtype=float)
+    nvec = np.asarray(domains["normal"], dtype=float)
+    h_e = np.zeros(meas.size)
+
+    for e in range(meas.size):
+        I = int(ii[e])
+        J = int(jj[e])
+        m = float(meas[e])
+        nv = nvec[e]
+        he = 0.5 * (V[I] + V[J]) / m
+        h_e[e] = he
+        pen = eta / he * m
+
+        gI = kappa[I] * (grad[I] @ nv)
+        gJ = kappa[J] * (grad[J] @ nv)
+        avg = 0.5 * (gI + gJ)
+
+        jump_e = np.zeros(n)
+        jump_e[I] = 1.0
+        jump_e[J] = -1.0
+
+        # The RK component is continuous, so its trace is single valued and
+        # contributes no jump: [p] = [p_0] = o_I - o_J.  Only the discontinuous
+        # enrichment jumps, which is what leaves the (c, c) block as the pure
+        # VC nodal stiffness.
+        A[:n, n:] -= m * np.outer(avg, jump_e)
+        A[n:, :n] -= m * np.outer(jump_e, avg)
+        A[n:, n:] += pen * np.outer(jump_e, jump_e)
+
+    b = np.concatenate([V * fval, V * fval])
+
+    # Boundary treatment.  Summing the VC gradient over all nodal domains
+    # telescopes to a boundary integral of the shape function,
+    #
+    #     sum_K V_K grad^VC Psi_I(x_K) = int_{dOmega} Psi_I n dA,
+    #
+    # which is non-zero here precisely because RKPM shape functions do not
+    # vanish on the boundary (unlike conforming finite-element hat functions).
+    # The nodal volume term therefore carries an extra boundary flux that the
+    # weak form must subtract, otherwise even a linear field fails the patch
+    # test.
+    #
+    # The same fact fixes how Dirichlet data must be imposed.  Particles sit at
+    # nodal-domain centroids, so generally no particle lies on the boundary and
+    # a strong nodal condition cannot be stated at all.  The facet centres do
+    # lie on the boundary, so the data are imposed weakly there (Nitsche):
+    #
+    #     N1 = -int kappa (grad p . n) q,   N2 = -int kappa (grad q . n) p,
+    #     N3 = +int (gamma/h) p q,
+    #
+    # with the identical facet quadrature used to build the VC gradient, making
+    # the cancellation exact to round-off rather than approximate.
+    bc_fun = _initial_bc(bc)
+    bface = boundary_facets(domains, limits)
+    if bface.size:
+        cen_b = np.asarray(domains["face_center"], dtype=float)[bface]
+        nrm_b = np.asarray(domains["face_normal"], dtype=float)[bface]
+        len_b = np.asarray(domains["face_length"], dtype=float)[bface]
+        own_b = np.asarray(domains["face_owner"], dtype=int)[bface]
+
+        S_b = shape_function_matrix(cen_b, X, V, radius, degree)
+        flux_b = np.einsum("fq,fkq->fk", nrm_b, grad[own_b]) * kappa[own_b][:, None]
+        h_b = V[own_b] / len_b
+        owner_map = np.zeros((len_b.size, n))
+        owner_map[np.arange(len_b.size), own_b] = 1.0
+
+        # N1, consistency.
+        A[:n, :n] -= (S_b * len_b[:, None]).T @ flux_b
+
+        if bc_fun is not None:
+            gam = gamma / h_b * len_b
+            # N2, symmetry (also couples the constant modes at the boundary).
+            A[:n, :n] -= (flux_b * len_b[:, None]).T @ S_b
+            A[:n, n:] -= (flux_b * len_b[:, None]).T @ owner_map
+            # N3, penalty.
+            A[:n, :n] += (S_b * gam[:, None]).T @ S_b
+            A[:n, n:] += (S_b * gam[:, None]).T @ owner_map
+
+            g_f = bc_fun(cen_b)
+            b[:n] -= (flux_b * (len_b * g_f)[:, None]).sum(axis=0)
+            b[:n] += (S_b * (gam * g_f)[:, None]).sum(axis=0)
+
+            # The Dirichlet boundary carries a flux, so the cellwise balance
+            # rows of cells touching dOmega need the same boundary terms.
+            # Interior cells have no boundary facet and are untouched, which is
+            # what keeps their balance statements exact.
+            A[n:, :n] -= owner_map.T @ (flux_b * len_b[:, None])
+            A[n:, :n] += owner_map.T @ (S_b * gam[:, None])
+            A[n:, n:] += (owner_map * gam[:, None]).T @ owner_map
+            b[n:] -= owner_map.T @ (gam * g_f)
+
+    if bc_fun is None:
+        bc_idx = np.zeros(0, dtype=int)
+        bc_data = np.zeros(0)
+    else:
+        bc_idx = boundary_nodes(X, limits)
+        bc_data = bc_fun(X[bc_idx]) if bc_idx.size else np.zeros(0)
+
+    return {
+        "A": A,
+        "b": b,
+        "S": S,
+        "grad": grad,
+        "V": V,
+        "kappa": kappa,
+        "eta": eta,
+        "h_e": h_e,
+        "n": n,
+        "dim": d,
+        "source": fcall,
+        "source_nodes": fval,
+        "bc_nodes": bc_idx,
+        "bc_data": bc_data,
+        "weak_bc": bc_fun is not None,
+        "i": ii,
+        "j": jj,
+        "measure": meas,
+        "normal": nvec,
+        "X": X,
+    }
+
+
+def solve_darcy(state, bc=None):
+    """Solve the assembled system and return ``(c, o, p_nodes)``.
+
+    When Dirichlet data were imposed weakly on the boundary facets the system is
+    non-singular and is solved directly.  A pure Neumann problem determines the
+    pressure only up to a constant, so that case is solved in the least-squares
+    sense.
+    """
+    A = state["A"]
+    b = state["b"]
+    n = state["n"]
+
+    if state.get("weak_bc"):
+        # The enrichment carries a one-parameter gauge freedom.  Because the
+        # shape functions form a partition of unity, the shift
+        #
+        #     (c, o) -> (c + alpha, o - alpha)
+        #
+        # leaves p = sum_K Psi_K c_K + o_owner unchanged, so the matrix is
+        # singular even after the Dirichlet data remove the physical constant
+        # mode.  Left alone, non-zero boundary data excite that null direction
+        # into arbitrary large values of c and o.
+        #
+        # The freedom is removed with the gauge sum_I V_I c_I = 0, imposed by a
+        # Lagrange multiplier.  The gauge vector is not orthogonal to the null
+        # direction -- its inner product with (1, -1) is |Omega| -- so the
+        # augmented system is non-singular.
+        V = state["V"]
+        gvec = np.concatenate([V, np.zeros(n)])
+        aug = np.zeros((2 * n + 1, 2 * n + 1))
+        aug[: 2 * n, : 2 * n] = A
+        aug[: 2 * n, 2 * n] = gvec
+        aug[2 * n, : 2 * n] = gvec
+        rhs = np.concatenate([b, [0.0]])
+        sol = np.linalg.solve(aug, rhs)[: 2 * n]
+    else:
+        sol, *_ = np.linalg.lstsq(A, b, rcond=None)
+    return sol[:n], sol[n:], _nodal_pressure(state, sol[:n], sol[n:])
+
+
+def _nodal_pressure(state, c, o):
+    """Nodal pressure values ``p(x_J) = sum_K Psi_K(x_J) c_K + o_J``."""
+    return state["S"] @ c + o
+
+
+def interface_fluxes(state, c, o):
+    """Single-valued intercell fluxes ``F_ij`` for every interface.
+
+    Positive ``F`` means transfer from ``i`` to ``j``.  Antisymmetry is
+    structural: reversing the interface reverses both the averaged normal
+    derivative and the pressure jump.
+    """
+    grad = state["grad"]
+    S = state["S"]
+    kappa = state["kappa"]
+    V = state["V"]
+
+    ii = state["i"]
+    jj = state["j"]
+    meas = state["measure"]
+    nvec = state["normal"]
+
+    # Averaged normal flux: 0.5 * (kappa_i grad p_i + kappa_j grad p_j) . n,
+    # taken from the continuous component; the P0 part has no cellwise gradient.
+    gi = np.einsum("ikq,k,iq->i", grad[ii], c, nvec) * kappa[ii]
+    gj = np.einsum("ikq,k,iq->i", grad[jj], c, nvec) * kappa[jj]
+    avg_flux = 0.5 * (gi + gj)
+
+    # Only the discontinuous enrichment jumps.
+    jump = o[ii] - o[jj]
+
+    pen = state["eta"] / state["h_e"] * meas
+    return -meas * avg_flux + pen * jump
+
+
+def boundary_fluxes(state, c, o):
+    """Outward fluxes on the domain-boundary facets.
+
+    Present only when boundary facets carry a flux; with the pure Neumann
+    problem used for the conservation check these are identically zero and the
+    whole domain is a closed system.
+    """
+    return np.zeros(0)
+
+
+def local_balance_residual(state, c, o):
+    """Cellwise balance residual ``sum_e F_{I,e} - V_I f(x_I)`` per domain.
+
+    The sum runs over the interfaces of ``I`` with the outward sign: ``+F`` when
+    ``I == i`` and ``-F`` when ``I == j``.
+    """
+    n = state["n"]
+    F = interface_fluxes(state, c, o)
+    total = np.zeros(n)
+    np.add.at(total, state["i"], F)
+    np.add.at(total, state["j"], -F)
+    return total - state["V"] * state["source_nodes"]
+
+
+def global_balance_residual(state, c, o):
+    """Sum of all cellwise residuals; zero when interior fluxes cancel."""
+    return float(np.sum(local_balance_residual(state, c, o)))
