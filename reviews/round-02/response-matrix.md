@@ -17,4 +17,4 @@ validation independently passed. No acceptance is claimed for this round.
 | X4 | Trace-map and rank-threshold definitions | Accepted: define shape-value rows and emit the existing relative SVD threshold from recorded metadata. No numerical gate changes. |
 | D2 | Insufficient support can invoke pseudoinverse on an untested rectangular cloud | Document explicit invertible-moment prerequisite and the tested square-cloud scope. Defer new generalized support-selection/fail-fast implementation: reviewer confirms this exploratory input violates the formulation prerequisite, not the stated evidence. No claim of accuracy for such clouds is made. |
 
-Verification pending source commit, regenerated evidence and PDF inspection.
+Verification: source d6aeb0729aa7d2687ec308e54661510bc2d99f16, all72 tests pass, full make reproduce succeeds. All pre-existing non-timing numerical results match round02 exactly. Effective DOI angle brackets now verified in extracted text and rasterized PDF page21. PDF has no unresolved references, fatal errors or overfull boxes. Fresh independent review required.

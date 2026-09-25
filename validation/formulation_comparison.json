@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "6885d2868d35685734a0a1cf57178143e3bea875",
+  "git_revision": "d6aeb0729aa7d2687ec308e54661510bc2d99f16",
   "name": "formulation_comparison",
   "numpy": "2.5.3",
   "results": {
@@ -1214,6 +1214,7 @@
       "perturbation_distribution": "independent uniform coordinate shifts in [-delta*h,delta*h], clipped to domain",
       "residual_diagnostic": "projected_equation_residual is the normalized full bordered-system residual on the named path, implying the constrained projected equations",
       "support_radius_in_spacings": 2.0,
+      "svd_relative_threshold": 1e-10,
       "tensor_angle_radians": 0.37
     },
     "stability": [

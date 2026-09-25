@@ -64,7 +64,7 @@
   },
   "verification": {
     "infrastructure": "72 tests and complete make reproduce pass in the manifest-created conda environment; offline supplement restore and hash/tamper checks pass. No production deployment performed.",
-    "implementation": "Boundary-inclusive baseline conservation, periodic interpolation/derivative FFT equivalence, and separate VC-NSNI/CWF-II algebra/trace/conservation/SVD gates pass. Full comparison contains 56 cases; failed pre-refinement evidence is retained. Numerical sources: 6885d2868d35685734a0a1cf57178143e3bea875.",
+    "implementation": "Boundary-inclusive baseline conservation, periodic interpolation/derivative FFT equivalence, and separate VC-NSNI/CWF-II algebra/trace/conservation/SVD gates pass. Full comparison contains 56 cases; failed pre-refinement evidence is retained. Numerical sources: d6aeb0729aa7d2687ec308e54661510bc2d99f16.",
     "analytical": "Nonhomogeneous affine patch gates pass on uniform and perturbed 1D/2D clouds for both named paths. Primary-source method identities and boundary-reaction extension are documented separately. The Buckley-Leverett benchmark is classified analytical in both artifacts and provenance.",
     "convergence": "Baseline 8-to-64 sequence regenerated after smooth source-load correction. Separate nonhomogeneous 8-to-32 comparisons pass decreasing-error and fitted-rate >=1.5 gates. Measured rates are not a universal-order theorem.",
     "finite_deformation": "outside implemented scope; not claimed",
