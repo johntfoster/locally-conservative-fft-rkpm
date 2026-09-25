@@ -1,0 +1,52 @@
+\section{Reproducibility}
+\label{sec:appendix:reproduction}
+
+This appendix records how every number reported in \cref{sec:results} is
+produced, so that the results can be regenerated rather than transcribed.
+
+\subsection{Companion implementation and environment}
+
+The formulation is implemented in the companion Python package
+\texttt{rkpm}, which is distributed with this manuscript at
+\begin{center}
+\texttt{https://github.com/johntfoster/locally-conservative-fft-rkpm}
+\end{center}
+The package depends only on \texttt{numpy} and \texttt{scipy}; the exact
+versions used to produce the results in this paper are recorded in the
+repository's environment requirements. Every validation artifact additionally
+stores the \texttt{numpy} version and the Git revision of the source tree that
+generated it, so an artifact can be traced to the code that produced it.
+
+\subsection{Running the verification suite}
+
+From a checkout of the repository, the environment is installed and the
+verification suite is run with
+\begin{center}
+\texttt{make~setup} \quad then \quad \texttt{make~test} \quad and \quad
+\texttt{make~validate}.
+\end{center}
+The unit tests exercise the reproducing conditions, the enriched assembly, and
+the conservation identities directly. The validation target runs the six
+independent verification scripts in order: the linear patch test, the
+manufactured-solution convergence study, the cellwise conservation residual,
+the stabilized-operator spectrum, the direct-versus-FFT operator equivalence,
+and the Buckley--Leverett transport problem. The complete pipeline, including
+figure generation, the manuscript build, and the provenance check, is invoked
+by \texttt{make~reproduce}.
+
+\subsection{From artifacts to manuscript}
+
+Each verification script writes a machine-readable artifact under
+\texttt{validation/}, in both JSON and CSV form. A single emitter,
+\texttt{validation/scripts/emit\_paper\_macros.py}, runs last and reads those
+artifacts to write the macro definitions and the table bodies consumed by the
+manuscript. The manuscript therefore contains no hand-entered numerical value:
+each reported quantity, table entry, and rate is a macro or generated table row
+produced by the emitter. The emitter fails loudly if a required field is absent
+from an artifact instead of emitting a partial or default value, so a
+discrepancy between the code and the manuscript surfaces as a build failure
+rather than as a silently stale number.
+
+Because the validation scripts are seeded and deterministic, re-running
+\texttt{make~reproduce} on the recorded environment reproduces the artifacts
+bitwise up to floating-point evaluation order.

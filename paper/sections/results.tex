@@ -68,13 +68,13 @@ both clouds, with the penalty chosen by \eqref{eq:penalty-scaling}.
 \begin{table}[t]
 \centering
 \caption{Manufactured-solution convergence of the enriched, nodally integrated
-RKPM discretization on the unit square. $N$ is the number of particles per
-direction, $e_{L^{2}}$ the relative $L^{2}$ pressure error, and $r$ the
-observed convergence rate between successive refinements.}
+RKPM discretization on the unit square. $N$ is the total number of particles,
+$h$ the particle spacing, $e_{L^{2}}$ the relative $L^{2}$ pressure error, and
+$r$ the observed convergence rate between successive refinements.}
 \label{tab:convergence}
-\begin{tabular}{@{}lS[table-format=3.0]S[table-format=1.3e-1]S[table-format=1.2]@{}}
+\begin{tabular}{@{}lS[table-format=4.0]S[table-format=1.3]S[table-format=1.3e-1]S[table-format=1.2]@{}}
 \toprule
-Cloud & {$N$} & {$e_{L^{2}}$} & {$r$} \\
+Cloud & {$N$} & {$h$} & {$e_{L^{2}}$} & {$r$} \\
 \midrule
 \ConvergenceTableRows
 \bottomrule
@@ -110,14 +110,15 @@ independent of the quadrature, the consistency correction, and the penalty.
 \centering
 \caption{Cellwise conservation residual \eqref{eq:residual} for heterogeneous,
 anisotropic Darcy flow with permeability contrast \ConservationContrast.
-$\max_{I}|\resI|$ is the maximum absolute residual over nodal domains and
-$\max_{I}|\resI|/\QI$ the maximum residual normalized by the local
-through-flow. The residual is at double-precision round-off and is insensitive
-to the interface penalty and to particle perturbation.}
+$\eta$ is the interface penalty parameter, $\max_{I}|\resI|$ the maximum
+absolute residual over nodal domains and $\max_{I}|\resI|/\QI$ the maximum
+residual normalized by the local through-flow. The residual is at
+double-precision round-off and is insensitive to the interface penalty and to
+particle perturbation.}
 \label{tab:conservation}
-\begin{tabular}{@{}lS[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
+\begin{tabular}{@{}lS[table-format=1.2]S[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
 \toprule
-Configuration & {$\max_{I}|\resI|$} & {$\max_{I}|\resI|/\QI$} \\
+Configuration & {$\eta$} & {$\max_{I}|\resI|$} & {$\max_{I}|\resI|/\QI$} \\
 \midrule
 \ConservationTableRows
 \bottomrule

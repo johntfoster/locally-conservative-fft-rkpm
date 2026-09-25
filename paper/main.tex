@@ -26,6 +26,10 @@
 \newcommand{\generatedmacros}{%
   \IfFileExists{paper/generated/results_macros.tex}{\input{paper/generated/results_macros.tex}}{%
   \IfFileExists{generated/results_macros.tex}{\input{generated/results_macros.tex}}{}}%
+  \IfFileExists{paper/generated/convergence_table.tex}{\input{paper/generated/convergence_table.tex}}{%
+  \IfFileExists{generated/convergence_table.tex}{\input{generated/convergence_table.tex}}{}}%
+  \IfFileExists{paper/generated/conservation_table.tex}{\input{paper/generated/conservation_table.tex}}{%
+  \IfFileExists{generated/conservation_table.tex}{\input{generated/conservation_table.tex}}{}}%
 }
 \paperinput{defs.tex}
 \graphicspath{{figures/}{../figures/}}
@@ -94,6 +98,7 @@ enriched Galerkin; fast Fourier transform; two-phase flow
 \appendix
 \paperinput{sections/conservation_appendix.tex}
 \paperinput{sections/fft_appendix.tex}
+\paperinput{sections/reproduction_appendix.tex}
 
 \bibliographystyle{plainnat}
 \IfFileExists{all.bib}{\bibliography{all}}{\bibliography{../all}}
