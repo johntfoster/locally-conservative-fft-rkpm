@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "56be81357b237219ff607ae5168493588f9bc4ff",
+  "git_revision": "6885d2868d35685734a0a1cf57178143e3bea875",
   "name": "buckley_leverett",
   "numpy": "2.5.3",
   "results": {
@@ -425,6 +425,29 @@
       0.9925,
       0.9975
     ],
+    "setup": {
+      "baseline_eta": 4.0,
+      "baseline_gamma": 20.0,
+      "crossing_fit": "ordinary least squares with intercept using every available interior crossing",
+      "domain": "unit interval or unit square, as specified by experiment dimension",
+      "front_level": 0.5,
+      "geometry": "midpoint segments in 1D; nearest-owner fine lattice in 2D",
+      "geometry_refinement": 8,
+      "initial_saturation": 0.2,
+      "inlet_saturation": 0.8,
+      "inventory_scale": 0.14736880628234333,
+      "inventory_scale_definition": "max_t abs(sum_I phi*V_I*S_I), floored at 1e-30",
+      "length": 1.0,
+      "outflow": "upwind fractional flow of last cell",
+      "perturbation_distribution": "independent uniform coordinate shifts in [-delta*h,delta*h], clipped to domain",
+      "pressure_boundary": "p=1-x",
+      "pressure_mobility": 1.0,
+      "pressure_source": 0.0,
+      "slope_difference_step": 1e-07,
+      "slope_samples": 2001,
+      "support_radius_in_spacings": 2.0,
+      "viscosity_ratio": 1.0
+    },
     "sor": 0.2,
     "spec_note": "The final-time quotient of Section 7 is undefined with the specified Corey parameters: the Welge speed is about 2, so the front breaks through near t = 0.5 and no Sw = 0.5 crossing remains at t = 1. The reported front speed is the slope of the crossing trajectory.",
     "steps": 1334,
@@ -435,5 +458,5 @@
     "welge_saturation": 0.6242640686168516,
     "welge_speed": 2.011844634774995
   },
-  "verification_category": "physical"
+  "verification_category": "analytical"
 }

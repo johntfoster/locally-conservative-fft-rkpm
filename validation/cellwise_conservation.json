@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "56be81357b237219ff607ae5168493588f9bc4ff",
+  "git_revision": "6885d2868d35685734a0a1cf57178143e3bea875",
   "name": "cellwise_conservation",
   "numpy": "2.5.3",
   "results": {
@@ -109,6 +109,19 @@
     "passes": true,
     "ratio_metric": "|R_I| normalised by the flux crossing cell I, |R_I| / (sum_e |F_Ie| + sum_f |Phi_f| + |V_I f|)",
     "seed": 7,
+    "setup": {
+      "baseline_eta": 4.0,
+      "baseline_gamma": 20.0,
+      "boundary": "1-x on all sides",
+      "domain": "unit interval or unit square, as specified by experiment dimension",
+      "geometry": "midpoint segments in 1D; nearest-owner fine lattice in 2D",
+      "geometry_refinement": 8,
+      "interface_x": 0.5,
+      "mobility": "contrast for x<interface_x, unity otherwise",
+      "perturbation_distribution": "independent uniform coordinate shifts in [-delta*h,delta*h], clipped to domain",
+      "source": 1.0,
+      "support_radius_in_spacings": 2.0
+    },
     "spec_deviation": "Section 7 also requests an anisotropic tensor diag(k1, k2) with k1/k2 = 100 in one region; rkpm.eg supports scalar mobility only, so the anisotropy case is not exercised.",
     "tolerance": 1e-10
   },

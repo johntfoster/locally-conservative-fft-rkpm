@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "56be81357b237219ff607ae5168493588f9bc4ff",
+  "git_revision": "6885d2868d35685734a0a1cf57178143e3bea875",
   "name": "formulation_comparison",
   "numpy": "2.5.3",
   "results": {
@@ -1182,6 +1182,40 @@
     ],
     "ratio_metric": "abs(cell residual)/(sum abs(interior flux)+sum abs(boundary flux)+abs(cell source))",
     "seed": 7,
+    "setup": {
+      "algebra_size": 6,
+      "baseline_eta": 4.0,
+      "baseline_gamma": 20.0,
+      "conservation_boundary": "1-x on all sides",
+      "conservation_size": 8,
+      "conservation_source": 1.0,
+      "delta": 0.3,
+      "domain": "unit interval or unit square, as specified by experiment dimension",
+      "eta_sweep": [
+        0.01,
+        0.1,
+        1.0,
+        10.0
+      ],
+      "geometry": "midpoint segments in 1D; nearest-owner fine lattice in 2D",
+      "geometry_refinement": 8,
+      "interface_x": 0.5,
+      "manufactured_exact": "1+x+sin(pi*x)*sin(pi*y)",
+      "manufactured_source": "2*pi**2*sin(pi*x)*sin(pi*y)",
+      "patch_sizes_1d": [
+        16,
+        32,
+        64
+      ],
+      "patch_sizes_2d": [
+        8,
+        16
+      ],
+      "perturbation_distribution": "independent uniform coordinate shifts in [-delta*h,delta*h], clipped to domain",
+      "residual_diagnostic": "projected_equation_residual is the normalized full bordered-system residual on the named path, implying the constrained projected equations",
+      "support_radius_in_spacings": 2.0,
+      "tensor_angle_radians": 0.37
+    },
     "stability": [
       {
         "cloud": "uniform",

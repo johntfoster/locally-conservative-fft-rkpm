@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "56be81357b237219ff607ae5168493588f9bc4ff",
+  "git_revision": "6885d2868d35685734a0a1cf57178143e3bea875",
   "name": "manufactured_convergence",
   "numpy": "2.5.3",
   "results": {
@@ -92,6 +92,18 @@
     "delta": 0.3,
     "expected_rate": 2.0,
     "seed": 7,
+    "setup": {
+      "baseline_eta": 4.0,
+      "baseline_gamma": 20.0,
+      "boundary": "sin(pi*x)*sin(pi*y) on all sides",
+      "domain": "unit interval or unit square, as specified by experiment dimension",
+      "geometry": "midpoint segments in 1D; nearest-owner fine lattice in 2D",
+      "geometry_refinement": 8,
+      "mobility": 1.0,
+      "perturbation_distribution": "independent uniform coordinate shifts in [-delta*h,delta*h], clipped to domain",
+      "source": "2*pi**2*sin(pi*x)*sin(pi*y)",
+      "support_radius_in_spacings": 2.0
+    },
     "sizes": [
       8,
       16,

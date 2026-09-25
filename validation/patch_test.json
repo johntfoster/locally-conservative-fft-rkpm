@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "56be81357b237219ff607ae5168493588f9bc4ff",
+  "git_revision": "6885d2868d35685734a0a1cf57178143e3bea875",
   "name": "patch_test",
   "numpy": "2.5.3",
   "results": {
@@ -193,6 +193,31 @@
     "patch_direct_interior_error": 0.5189891636874364,
     "patch_direct_over_vci": 4234274282956.6377,
     "patch_vci_interior_error": 1.2256862191861728e-13,
+    "setup": {
+      "baseline_eta": 4.0,
+      "baseline_gamma": 20.0,
+      "boundary": "p=1+2*x in 1D; p=1+2*x+3*y in 2D, on all sides",
+      "delta": 0.3,
+      "domain": "unit interval or unit square, as specified by experiment dimension",
+      "geometry": "midpoint segments in 1D; nearest-owner fine lattice in 2D",
+      "geometry_refinement": 8,
+      "mobility": 1.0,
+      "perturbation_distribution": "independent uniform coordinate shifts in [-delta*h,delta*h], clipped to domain",
+      "seed": 7,
+      "sizes_1d": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "sizes_2d": [
+        8,
+        16,
+        24
+      ],
+      "source": 0.0,
+      "support_radius_in_spacings": 2.0
+    },
     "tolerance": 1e-11
   },
   "verification_category": "analytical"

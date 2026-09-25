@@ -18,4 +18,4 @@ All three reviewers verified all 255 manifest files. Verdicts: one ACCEPT, two M
 | X4 | Abstract omits named extension | Accept a scope-qualified sentence; retain existing title since it says operators and scope is explicit. |
 | X5 | FFT appendix conditional tense; DOI punctuation | Accepted present-tense wording and DOI rendering correction; preserve citation identity. |
 
-Verification pending source commit, full regenerated validation, tests, PDF/page inspection, and fresh independent review. No acceptance carried across edits.
+Verification: source commit 6885d2868d35685734a0a1cf57178143e3bea875; 72 tests pass; complete make reproduce passes. Every pre-existing numerical result matches round 01 exactly, excluding inherently variable timing observations. All seven artifacts have the new common source revision. PDF has 21 pages, no unresolved references, fatal errors or overfull boxes; pages 14, 15 and 19 visually inspected. Fresh independent review remains required; no acceptance carried across edits.
