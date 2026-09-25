@@ -70,7 +70,9 @@ The same effective measure is used in the baseline interior penalty.
 The geometry refinement is fixed in the recorded tests, so their convergence
 includes this geometry construction as well as the pressure discretization.
 
-Define the enriched space as a sum, not a direct sum,
+The cellwise correction supplies independent balance tests while retaining
+the smooth pressure reconstruction. We therefore define the enriched space
+as a sum, not a direct sum,
 \begin{equation}
 \Vh=\Vrk+\Vpz(\Tn),\qquad \Vrk=\operatorname{span}\{\RKal_I\}.
 \label{eq:space}

@@ -1,0 +1,40 @@
+--- paper/sections/conclusions.tex before
++++ paper/sections/conclusions.tex after
+@@ -20,10 +20,12 @@
+ agree between direct and FFT application. Cached timings show the dependence
+ on support size, but no FFT pressure solve or universal speedup is demonstrated.
+
+-These results separate four questions that need different evidence: whether
++The evidence must answer four distinct questions: whether
+ the approximation reproduces linear fields, whether the weak integration is
+ consistent, whether the coupled system is stable and accurate, and whether
+-the computed flux satisfies each discrete balance. The separate VC-NSNI/CWF-II extension uses a support-local test correction,
++the computed flux satisfies each discrete balance.
++
++The separate VC-NSNI/CWF-II extension uses a support-local test correction,
+ implicit higher gradients, and strong total-trace constraints. Its retained
+ reaction flux closes the boundary-cell balances, and its own tests include
+ nonhomogeneous convergence and a rotated anisotropic conservation case.
+--- paper/sections/declarations.tex before
++++ paper/sections/declarations.tex after
+@@ -3,7 +3,7 @@
+ \paragraph{Data availability.}
+ The manuscript sources, the reproducing numerical implementation, the
+ validation scripts and their recorded outputs, and the figures are released
+-together in the companion repository. Every number in
++together in the companion repository. Every reported experimental quantity in
+ \cref{sec:results} is produced by a script in that repository and rendered into
+ the manuscript without manual transcription; the repository's verification
+ target regenerates the data and the figures.
+--- paper/sections/introduction.tex before
++++ paper/sections/introduction.tex after
+@@ -57,7 +57,8 @@
+
+ \Cref{sec:formulation} defines the enriched space, gauge, coupled baseline
+ weak form, and boundary-inclusive conservation identity.
+-\Cref{sec:nodal} specifies the integration rule and spectrum diagnostic.
++\Cref{sec:nodal} specifies the integration rule, spectrum diagnostic, and
++separate VC-NSNI/CWF-II extension.
+ \Cref{sec:transport} explains conservative phase-flux transfer and the scope
+ of the benchmark. \Cref{sec:fft} separates the transform representation from
+ its implemented operator tests. \Cref{sec:results} reports the measured

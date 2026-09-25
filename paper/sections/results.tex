@@ -140,6 +140,11 @@ Dirichlet system.
 
 On a periodic lattice of \FFTGridN{} particles per direction, interpolation
 and first-derivative stencils are applied by circular support sums and FFTs.
+For each output, the relative difference is the maximum absolute FFT/direct
+difference divided by the maximum absolute direct output. Interpolation
+reports the maximum over the smooth and random fields on the planar lattice;
+derivatives report the maximum over both fields, the interval and planar
+lattices, and every coordinate direction.
 The maximum relative interpolation difference is \num{\FFTMaxRelError};
 the derivative difference is \num{\FFTDerivativeMaxRelError}.
 Independent nonwrapping rows are compared with analytic RK shape functions

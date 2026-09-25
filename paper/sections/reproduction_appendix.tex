@@ -55,12 +55,13 @@ Each verification script writes a machine-readable artifact under
 \texttt{validation/}, in both JSON and CSV form. A single emitter,
 \texttt{validation/scripts/emit\_paper\_macros.py}, runs last and reads those
 artifacts to write the macro definitions and the table bodies consumed by the
-manuscript. The manuscript therefore contains no hand-entered numerical value:
-each reported quantity, table entry, and rate is a macro or generated table row
-produced by the emitter. The emitter fails loudly if a required field is absent
-from an artifact instead of emitting a partial or default value, so a
-discrepancy between the code and the manuscript surfaces as a build failure
-rather than as a silently stale number.
+manuscript. Reported experimental quantities, table entries, and rates are
+inserted through macros or generated table rows rather than entered by hand.
+The emitter rejects a missing required artifact field instead of substituting
+a partial or default value. Numerical-source freshness, regenerated-output
+agreement, and provenance are checked by the full reproduction and repository
+audit pipeline. Compiling the manuscript alone consumes the existing generated
+inputs and does not establish that they are current.
 
 The particle perturbations are seeded. Numerical results are compared with
 stated tolerances because library implementations and floating-point evaluation

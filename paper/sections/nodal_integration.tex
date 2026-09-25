@@ -172,8 +172,12 @@ The matrix is generally nonsymmetric. Because the corrected smooth gradients nee
 coefficient combination, $\sum_J\widetilde G_{IqJ}$ need not vanish and
 $\mu$ need not vanish. The artifact field named
 \texttt{projected\_equation\_residual} records the normalized full bordered-system
-residual, not an explicitly projected residual. Satisfying that stronger
-algebraic check implies the constrained projected equations. We also check
+residual, not an explicitly projected residual. Its numerator is the maximum
+absolute residual of the original, unequilibrated bordered system; its
+denominator is the larger of unity and the maximum absolute right-hand-side
+entry. Satisfying that stronger algebraic check implies the constrained
+projected equations. The trace error is the maximum absolute mismatch between
+the total trace and its prescribed value. We also check
 trace constraints and each unprojected $P_0$ balance rather than assuming a
 symmetric gauge mode.
 

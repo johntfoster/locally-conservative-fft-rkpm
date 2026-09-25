@@ -20,10 +20,12 @@ specialization and its open-system water balance. Periodic interpolation and fir
 agree between direct and FFT application. Cached timings show the dependence
 on support size, but no FFT pressure solve or universal speedup is demonstrated.
 
-These results separate four questions that need different evidence: whether
+The evidence must answer four distinct questions: whether
 the approximation reproduces linear fields, whether the weak integration is
 consistent, whether the coupled system is stable and accurate, and whether
-the computed flux satisfies each discrete balance. The separate VC-NSNI/CWF-II extension uses a support-local test correction,
+the computed flux satisfies each discrete balance.
+
+The separate VC-NSNI/CWF-II extension uses a support-local test correction,
 implicit higher gradients, and strong total-trace constraints. Its retained
 reaction flux closes the boundary-cell balances, and its own tests include
 nonhomogeneous convergence and a rotated anisotropic conservation case.
