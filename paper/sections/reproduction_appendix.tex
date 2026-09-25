@@ -7,10 +7,14 @@ produced, so that the results can be regenerated rather than transcribed.
 \subsection{Companion implementation and environment}
 
 The formulation is implemented in the companion Python package
-\texttt{rkpm}, which is distributed with this manuscript at
+\texttt{rkpm}, whose repository home is
 \begin{center}
 \texttt{https://github.com/johntfoster/locally-conservative-fft-rkpm}
 \end{center}
+The frozen release is also supplied as an offline supplement; its exact commit
+and verification commands are recorded in \texttt{docs/SUPPLEMENT.md}.
+The repository URL identifies the project, not a claim that every local review
+revision is already published there.
 The numerical package uses \texttt{numpy} and \texttt{scipy}; plotting uses
 \texttt{matplotlib}, tests use \texttt{pytest}, and PDF construction requires
 a LaTeX toolchain. The requirements specify compatible version ranges rather
@@ -20,18 +24,27 @@ generated it, so an artifact can be traced to the code that produced it.
 
 \subsection{Running the verification suite}
 
-From a checkout of the repository, the environment is installed and the
-verification suite is run with
-\begin{center}
-\texttt{make~setup} \quad then \quad \texttt{make~test} \quad and \quad
-\texttt{make~validate}.
-\end{center}
+From the frozen checkout, create and activate the manifest-defined environment:
+\begin{verbatim}
+conda env create -f environment.yml
+conda activate locally-conservative-fft-rkpm
+make test
+make validate
+\end{verbatim}
+A system LaTeX installation providing \texttt{latexmk}, PDFLaTeX and BibTeX is
+required separately for the manuscript build. The recorded execution used this
+manifest-created conda environment; \texttt{make setup} is an optional pip
+installation target, not the environment-creation command used for the release.
 The unit tests exercise the reproducing conditions, the enriched assembly, and
-the conservation identities directly. The validation target runs the six
+the conservation identities directly. The validation target runs the seven
 independent verification scripts in order: the linear patch test, the
 manufactured-solution convergence study, the cellwise conservation residual,
 the stabilized-operator spectrum, the direct-versus-FFT operator equivalence,
-and the Buckley--Leverett transport problem. The complete pipeline, including
+the analytical Buckley--Leverett transport problem, and the separate
+VC--NSNI/CWF--II formulation comparison. The last script checks nonhomogeneous
+patch/trace/equation residuals, boundary-inclusive balance, decreasing
+manufactured error with a stated minimum fitted rate, affine identities, and
+small-system constrained rank. The complete pipeline, including
 figure generation, the manuscript build, and the provenance check, is invoked
 by \texttt{make~reproduce}.
 
@@ -54,3 +67,83 @@ order may differ across environments. Wall-clock timings are informational and
 are not expected to reproduce bitwise. A source revision identifies committed
 code only; source digests or a clean-tree record are also needed when validating
 a working tree.
+
+\subsection{Recorded numerical setups}
+\label{sec:appendix:setups}
+
+Unless explicitly distinguished below, the Darcy experiments use the unit
+interval or unit square, a linear reproducing basis, and the radial cubic
+window with radius $a=\num{\SetupRadius}h$. Uniform particles are cell centers.
+Perturbed clouds displace each coordinate independently and uniformly in
+$[-\num{\SetupDelta}h,\num{\SetupDelta}h]$, using seed \SetupSeed{}, then clip
+to the domain; one-dimensional particles are sorted. The two-dimensional
+nearest-owner geometry uses \SetupRefinement{} fine cells per nominal spacing
+in each direction, whereas one-dimensional cells use exact midpoint segments.
+Unless swept, the interior coefficient is $\eta=\num{\SetupEta}$; the baseline
+Nitsche coefficient is $\gamma=\num{\SetupGamma}$. All Darcy data below apply
+on the entire physical boundary, not only inlet and outlet sides.
+
+\begin{description}
+\item[Baseline patch.] Unit mobility, zero source, and exact pressure
+$p=1+2x$ in one dimension or $p=1+2x+3y$ in two dimensions. The respective
+numbers of particles per direction are \PatchSizesOne{} and \PatchSizesTwo{};
+both uniform and perturbed clouds are used.
+\item[Baseline manufactured convergence.] Unit mobility,
+$p=\sin(\pi x)\sin(\pi y)$, source $q=2\pi^2\sin(\pi x)\sin(\pi y)$,
+and exact boundary data on square grids with \ManufacturedSizes{} particles
+per direction, for both cloud types.
+\item[Scalar conservation.] Square grids have \ConservationGrid{} particles
+per direction, source $q=1$, and boundary data $p=1-x$.
+Mobility is \num{\ConservationContrast} at particles with
+$x<\num{\MaterialInterface}$ and unity elsewhere. Both cloud types use the
+interior-penalty sweep $\eta\in\{\ConservationEtaValues\}$ while retaining
+the baseline boundary coefficient. The material jump is sampled at particles;
+its discrete interface follows the recorded nodal-domain geometry.
+\item[Spectrum diagnostic.] Unconstrained smooth volume blocks with unit
+mobility use \SpectrumSizes{} particles per direction and both cloud types.
+The gradient-difference coefficients are $\alpha\in\{\SpectrumAlpha\}$;
+there is no boundary penalty in this diagnostic. Near-null modes satisfy
+$|\lambda|<\num{\SpectrumThreshold}\lambda_{\max}$, while the condition-number
+calculation excludes $|\lambda|\leq\num{\SpectrumFloor}\lambda_{\max}$.
+These are distinct diagnostic thresholds, not new solve tolerances.
+\item[Named-path comparison.] Both paths use the common radius, geometry,
+perturbations and default interior coefficient above. Patch sizes per direction
+are \ComparisonPatchSizesOne{} in one dimension and \ComparisonPatchSizesTwo{}
+in two dimensions. The nonhomogeneous manufactured sequence uses
+\ComparisonSizes{} particles per direction,
+$p=1+x+\sin(\pi x)\sin(\pi y)$, and the same sinusoidal source as the baseline
+convergence study. Conservation uses \ComparisonConservationGrid{} particles
+per direction, source $q=1$, boundary data $p=1-x$, and the same scalar material
+jump and penalty sweep as above. The named path additionally replaces scalar
+mobility $k_I$ by $k_I R\operatorname{diag}(\NamedComparisonAnisotropy,1)R^{\mathsf T}$,
+where $R$ is a planar rotation through \num{\TensorAngle} radians. Strong total
+trace constraints replace the baseline boundary penalty. Algebra and
+constrained singular-value checks use \ComparisonAlgebraGrid{} particles per
+direction, with both cloud types.
+\item[Periodic operators and timing.] Equivalence uses \FFTGridN{} particles
+per direction, radius $a=\num{\SetupRadius}h$, smooth and random fields, and
+random seed \FFTSeed{}. First derivatives are checked in one and two
+dimensions. The reported crossover table is two-dimensional, with
+\TimingSizes{} particles per direction and radius factors
+\TimingRadiusFactors{}. Ratios use medians of \TimingRepeats{} warmed
+applications, cached kernel transforms, and uncached input transforms.
+The recorded CPU is \TimingCPU{}; the OpenBLAS and OpenMP thread environment
+settings are \TimingBLASThreads{} and \TimingOMPThreads{}, respectively.
+These environment settings are recorded controls, not a measurement of active
+hardware threads. Library and operating-system details accompany the artifact.
+\item[Transport.] The one-dimensional uniform-grid pressure solve uses the
+common radius and baseline penalty coefficients above. The complete saturation
+problem, including its initial/boundary conditions, velocity, timestep and
+error definitions, is given in \cref{sec:results-bl}.
+\end{description}
+
+The named high-contrast path uses \texttt{numpy.longdouble} for residual and
+solution accumulation. Its precision is platform-dependent and can equal
+ordinary double on some systems. The reproducibility record stores
+\texttt{numpy.finfo(numpy.longdouble).nmant} and \texttt{eps}; compare those
+observations before interpreting very small residuals on another machine.
+All stated gates remain unchanged across platforms: a lower-precision platform
+must pass them or report failure, not silently loosen them. The observed and
+resolved environments are recorded in
+\texttt{provenance/execution-environment.json} and
+\texttt{provenance/conda-environment.yml}.

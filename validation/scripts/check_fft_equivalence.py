@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 import sys
 import platform
+from pathlib import Path
 
 import numpy as np
 
@@ -39,6 +40,17 @@ from rkpm.fft import (  # noqa: E402
 GRID_N = 64
 SEED = 20260924
 LIMITS = ((0.0, 1.0), (0.0, 1.0))
+
+
+def cpu_model():
+    """Best-effort hardware observation; unavailable platforms remain explicit."""
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.lower().startswith("model name"):
+                return line.partition(":")[2].strip()
+    except OSError:
+        pass
+    return platform.processor().strip() or "unavailable"
 
 
 def boundary_fraction(n, radius_factor=2.0):
@@ -130,6 +142,7 @@ def main():
     max_rel = max(v["max_relative_difference"] for v in per_field.values())
 
     results = {
+        "setup": {"equivalence_support_factor": 2.0, "timing_support_factors": [2.0,4.0], "timing_sizes_2d": [32,64,128,256,512], "timing_repeats": 3, "timing_dimension": 2},
         "grid_n_per_direction": GRID_N,
         "seed": SEED,
         "fields": per_field,
@@ -143,6 +156,7 @@ def main():
         "timing_crossover": crossover,
         "timing_environment": {
             "python": platform.python_version(), "numpy": np.__version__,
+            "cpu_model": cpu_model(),
             "machine": platform.machine(), "system": platform.system(),
             "thread_environment": {key: os.environ.get(key, "unset") for key in
                                    ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")},

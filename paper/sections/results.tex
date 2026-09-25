@@ -240,14 +240,43 @@ quotient and reaction-flux construction.
 \subsection{Analytical Buckley--Leverett benchmark}
 \label{sec:results-bl}
 
-A one-dimensional open column uses Corey relative permeabilities and a
-constant flux from a unit-mobility enriched pressure solve. The fractional-flow
-update is compared with the Buckley--Leverett entropy solution and the Welge
-shock construction \cite{buckley1942mechanism,welge1952simplified}.
-Time is measured in pore volumes injected, $t_D=ut/(\phi L)$.
-The shock-speed estimate is fitted to the trajectory of an interior saturation
-crossing before breakthrough, rather than divided by a final time after the
-front has left the column.
+The open column has length $L=\num{\BLLength}$, porosity
+$\phi=\num{\BLPhi}$, and unit pressure mobility. The pressure data $p=1-x$
+and zero source supply a constant positive total velocity $u$. With equal
+phase viscosities (ratio \num{\BLViscosityRatio}), the Corey law is
+\begin{equation}
+S_e=\operatorname{clip}\!\left(\frac{S_w-S_{wr}}{1-S_{wr}-S_{or}},0,1\right),
+\quad k_{rw}=S_e^{n_w},\quad k_{ro}=(1-S_e)^{n_o},\quad
+f_w=\frac{k_{rw}}{k_{rw}+k_{ro}}.
+\label{eq:bl-corey}
+\end{equation}
+Here $S_{wr}=\num{\BLSwr}$, $S_{or}=\num{\BLSor}$,
+$n_w=\num{\BLNw}$, and $n_o=\num{\BLNo}$. Initially
+$S_w=\num{\BLInitial}$; the inlet imposes $S_w=\num{\BLInlet}$.
+The outlet flux uses the last cell's upwind fractional flow, with no prescribed
+outlet saturation. Time is measured in pore volumes injected,
+$t_D=ut/(\phi L)$. The analytical entropy solution uses the Welge condition
+\begin{equation}
+f_w'(S_*)=\frac{f_w(S_*)-f_w(S_{wr})}{S_*-S_{wr}},\qquad
+v_*=f_w'(S_*),
+\label{eq:bl-welge}
+\end{equation}
+where $v_*$ is the shock speed in $x/L$ per unit $t_D$
+\cite{buckley1942mechanism,welge1952simplified}.
+
+The explicit timestep uses CFL factor \num{\BLCFL} and the maximum absolute
+fractional-flow derivative: $\Delta t=\mathrm{CFL}\,\phi L\min_I V_I/
+(|u|\max|f_w'|)$. The maximum is sampled on \BLSlopeSamples{} equally spaced
+saturations; the derivative uses a centered difference with step
+\num{\BLSlopeStep}. Steps are shortened to land on the profile and final times.
+At every step with an interior $S_w=\num{\BLFrontLevel}$ crossing, its position
+is linearly interpolated between adjacent cell centers. Ordinary least squares
+with an intercept fits position against $t_D$ over all such samples before
+breakthrough. The speed is not inferred from a final state after the front has
+left the column. Inventory error is
+$\max_t|M(t)-M(0)-B(t)|/\max_t|M(t)|$, where
+$M=\sum_I\phi V_I S_{w,I}$ and $B$ is cumulative net inlet-minus-outlet
+water flux; the denominator is protected against a zero inventory in code.
 
 The analytic and measured dimensionless speeds are \num{\BLWelgeSpeed} and
 \num{\BLDiscreteFrontSpeed}; their relative difference is

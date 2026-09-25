@@ -32,6 +32,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts  # noqa: E402
 from rkpm.cloud import perturbed_1d, perturbed_2d, uniform_1d, uniform_2d  # noqa: E402
 from rkpm.domains import build_domains  # noqa: E402
@@ -131,6 +132,7 @@ def main():
 
     results = {
         "cases": cases,
+        "setup": darcy_setup(seed=7, delta=0.3, sizes_1d=[16,32,64,128], sizes_2d=[8,16,24], mobility=1.0, source=0.0, boundary="p=1+2*x in 1D; p=1+2*x+3*y in 2D, on all sides"),
         "patch_direct_interior_error": direct,
         "patch_vci_interior_error": vci,
         "patch_assembled_node_error": assembled,

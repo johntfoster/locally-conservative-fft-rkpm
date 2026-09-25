@@ -10,6 +10,7 @@ import os
 import sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts
 from rkpm.cloud import uniform_1d, perturbed_1d, uniform_2d, perturbed_2d
 from rkpm.domains import build_domains
@@ -161,7 +162,7 @@ def main():
     print('manufactured cases complete',flush=True)
     cases+=conservation_cases()
     algebra,stability=algebra_and_stability()
-    results=dict(paths=list(PATHS),cases=cases,convergence=conv,algebra=algebra,stability=stability,
+    results=dict(setup=darcy_setup(delta=0.3, patch_sizes_1d=[16,32,64], patch_sizes_2d=[8,16], conservation_size=8, algebra_size=6, tensor_angle_radians=0.37, interface_x=0.5, eta_sweep=[0.01,0.1,1.0,10.0], manufactured_exact="1+x+sin(pi*x)*sin(pi*y)", manufactured_source="2*pi**2*sin(pi*x)*sin(pi*y)", conservation_source=1.0, conservation_boundary="1-x on all sides", residual_diagnostic="projected_equation_residual is the normalized full bordered-system residual on the named path, implying the constrained projected equations"),paths=list(PATHS),cases=cases,convergence=conv,algebra=algebra,stability=stability,
                  patch_tolerance=PATCH_TOL,balance_tolerance=BALANCE_TOL,seed=SEED,
                  ratio_metric='abs(cell residual)/(sum abs(interior flux)+sum abs(boundary flux)+abs(cell source))',
                  named_path_anisotropy_supported=True,baseline_anisotropy_supported=False,

@@ -14,11 +14,12 @@ ARTIFACTS = {
     'cellwise_conservation': 'implementation',
     'stabilization_spectrum': 'implementation',
     'fft_equivalence': 'implementation',
-    'buckley_leverett': 'physical',
+    'buckley_leverett': 'analytical',
     'formulation_comparison': 'implementation',
 }
 REQUIRED = (
-    'README.md', 'CITATION.cff', 'LICENSE',
+    'README.md', 'CITATION.cff', 'LICENSE', 'docs/SUPPLEMENT.md',
+    'scripts/package_supplement.py',
     'provenance/conda-environment.yml', 'provenance/execution-environment.json',
     'Makefile', 'requirements.txt', 'environment.yml', 'research-project.yml',
     'paper/main.tex', 'paper/defs.tex', 'all.bib', 'docs/FORMULATION.md',
@@ -40,8 +41,9 @@ def sha256(path):
 
 def numerical_inputs(root):
     return sorted({'requirements.txt', 'environment.yml'} | {
-        p.relative_to(root).as_posix() for pattern in ('rkpm/*.py', 'validation/scripts/check_*.py')
-        for p in root.glob(pattern)})
+        p.relative_to(root).as_posix() for pattern in ('rkpm/*.py', 'validation/scripts/*.py')
+        for p in root.glob(pattern)
+        if p.relative_to(root).as_posix() != 'validation/scripts/emit_paper_macros.py'})
 
 
 def publication_inputs(root):
@@ -82,7 +84,8 @@ def load_evidence(root):
         raise ValueError(f'unknown artifact source revision: {revision}')
     recorded_sources = {name for name in tree.stdout.splitlines()
                         if (name.startswith('rkpm/') and name.endswith('.py'))
-                        or (name.startswith('validation/scripts/check_') and name.endswith('.py'))
+                        or (Path(name).parent == Path('validation/scripts') and name.endswith('.py')
+                            and name != 'validation/scripts/emit_paper_macros.py')
                         or name in ('requirements.txt', 'environment.yml')}
     if recorded_sources != set(numerical_inputs(root)):
         raise ValueError('stale numerical evidence: numerical source inventory changed')
@@ -116,7 +119,12 @@ def create_record(root, check_staged=False):
             'verification_category': value['verification_category'],
             'numpy': value.get('numpy', 'not_recorded'),
             'status': 'passed' if value['results'].get('passes') is True else 'measurement_only',
-            'environment_observation': 'Only NumPy version was recorded by the numerical driver.',
+            'environment_observation': (
+                'The artifact envelope records the driver NumPy version; additional driver '
+                'observations, if present, remain in the artifact. The separately recorded '
+                'execution environment is provenance/execution-environment.json, included '
+                'in this record\'s source hashes; it is not inferred from the NumPy version.'
+            ),
         } for name, value in records.items()},
         'sha256': {name: sha256(root / name) for name in names},
     }

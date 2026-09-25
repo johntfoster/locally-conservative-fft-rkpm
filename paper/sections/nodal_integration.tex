@@ -164,10 +164,14 @@ realization is
 =\begin{bmatrix}b_*\\g_{\partial}\\0\end{bmatrix}.
 \label{eq:cwf-quotient}
 \end{equation}
-The matrix is generally nonsymmetric. Because the corrected smooth tests
-need not annihilate constants individually, $\mu$ need not vanish. We check
-the bordered equation residual, projected smooth equations, trace constraints,
-and each unprojected $P_0$ balance rather than assuming a symmetric gauge mode.
+The matrix is generally nonsymmetric. Because the corrected smooth gradients need not annihilate the constant
+coefficient combination, $\sum_J\widetilde G_{IqJ}$ need not vanish and
+$\mu$ need not vanish. The artifact field named
+\texttt{projected\_equation\_residual} records the normalized full bordered-system
+residual, not an explicitly projected residual. Satisfying that stronger
+algebraic check implies the constrained projected equations. We also check
+trace constraints and each unprojected $P_0$ balance rather than assuming a
+symmetric gauge mode.
 
 For a boundary group $\ell$ with length $L_\ell$, distribute its reaction over
 its fine facets. The outgoing flux is

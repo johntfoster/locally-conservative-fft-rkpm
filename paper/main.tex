@@ -50,6 +50,9 @@ methods with FFT-accelerated operators for Darcy and two-phase flow}
   pdfauthor={John T. Foster}
 }
 
+% Keep DOI angle brackets literal in the long legacy Wiley identifier.
+\providecommand{\doi}[1]{doi: \nolinkurl{#1}}
+
 \begin{document}
 \maketitle
 
@@ -64,6 +67,10 @@ balance identity from approximation accuracy and numerical stability. A
 cellwise boundary-smoothed baseline is verified by nonhomogeneous linear
 patch tests, manufactured Darcy convergence on uniform and perturbed clouds,
 and boundary-inclusive balance tests with heterogeneous scalar mobility.
+A separately implemented variationally consistent naturally stabilized nodal
+integration (VC--NSNI) and consistent weak form II (CWF--II) extension uses
+strong total boundary traces and conservative constraint reactions; finite
+patch, convergence, and rotated-tensor balance checks delimit its evidence.
 A separate gradient-difference spectrum study measures conditioning rather
 than removal of spurious modes. An analytical Buckley--Leverett benchmark
 checks upwind transport driven by the constant flux from an enriched pressure

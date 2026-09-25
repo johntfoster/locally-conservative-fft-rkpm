@@ -35,6 +35,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts  # noqa: E402
 from rkpm.cloud import perturbed_2d, uniform_2d  # noqa: E402
 from rkpm.domains import build_domains  # noqa: E402
@@ -89,6 +90,7 @@ def main():
     perturbed = [c for c in cases if c["cloud"] == "perturbed"]
     results = {
         "cases": cases,
+        "setup": darcy_setup(seed=7, delta=0.3, sizes=[16,24,32], alpha=[0.0,1.0], eigenvalue_floor_relative=1.0e-12, mobility=1.0, boundary="unconstrained smooth volume block; no boundary penalty"),
         "null_modes_direct": max(c["direct_excluding_constant_mode"] for c in cases),
         "null_modes_stabilized": max(c["stabilized_excluding_constant_mode"] for c in cases),
         "cond_direct": max(c["direct_condition_excluding_null"] for c in perturbed),

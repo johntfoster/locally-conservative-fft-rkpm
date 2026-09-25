@@ -29,7 +29,7 @@ Mass balance is tracked as inventory against cumulative boundary flux, not as
 conservation of inventory, because the column is open: water enters at the
 inlet.  Inventory alone is conserved only in a closed system.
 
-Verification category: physical (a classical displacement solution).
+Verification category: analytical (a classical displacement solution, not experimental validation).
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ from scipy.optimize import brentq
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts  # noqa: E402
 from rkpm.cloud import uniform_1d  # noqa: E402
 from rkpm.domains import build_domains  # noqa: E402
@@ -188,6 +189,7 @@ def main():
 
     results = {
         "grid_n": GRID_N,
+        "setup": darcy_setup(length=LENGTH, initial_saturation=SWR, inlet_saturation=s_in, viscosity_ratio=1.0, front_level=FRONT_LEVEL, slope_samples=2001, slope_difference_step=1.0e-7, pressure_source=0.0, pressure_mobility=1.0, pressure_boundary="p=1-x", outflow="upwind fractional flow of last cell", crossing_fit="ordinary least squares with intercept using every available interior crossing", inventory_scale=scale, inventory_scale_definition="max_t abs(sum_I phi*V_I*S_I), floored at 1e-30"),
         "final_time": FINAL_TIME,
         "phi": PHI,
         "swr": SWR,
@@ -222,7 +224,7 @@ def main():
         "passes": bool(np.isfinite(front_error) and front_error < 0.05 and mass_error < 1.0e-10),
     }
 
-    path = artifacts.write_artifact("buckley_leverett", "physical", results)
+    path = artifacts.write_artifact("buckley_leverett", "analytical", results)
     step_out = max(1, len(times) // 25)
     artifacts.write_csv(
         "buckley_leverett",

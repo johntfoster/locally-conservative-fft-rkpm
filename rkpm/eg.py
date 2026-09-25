@@ -4,8 +4,9 @@ Implements Section 6 of ``docs/FORMULATION.md``.  The discrete space is
 
 .. math::
 
-    V_h = V_h^{RK} \\oplus P_0(T_N),
+    V_h = V_h^{RK} + P_0(T_N),
 
+a sum with a redundant constant representation fixed by the coefficient gauge:
 a continuous reproducing-kernel field augmented by a piecewise-constant field on
 the nodal representative domains.  The smooth component carries consistency;
 the discontinuous component supplies one independent cellwise mode per domain,
@@ -34,7 +35,7 @@ Consequences used as validation checks, not assumed:
   single-valued and antisymmetric, ``F_ji = -F_ij``;
 * the row of the system associated with the constant mode of domain ``I`` is
   exactly ``sum_e F_{I,e} = V_I f(\\mathbf{x}_I)``, so the cellwise balance
-  residual is at round-off rather than at a tolerance.
+  residual is bounded by the solved algebraic residual and flux evaluation error.
 """
 
 from __future__ import annotations

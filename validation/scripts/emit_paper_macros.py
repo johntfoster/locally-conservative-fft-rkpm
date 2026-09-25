@@ -36,6 +36,46 @@ REQUIRED_ARTIFACTS = (
 
 #: ``(artifact, dotted field path, macro name)``.
 SCALARS = (
+    ("patch_test", "results.setup.support_radius_in_spacings", "SetupRadius"),
+    ("patch_test", "results.setup.geometry_refinement", "SetupRefinement"),
+    ("patch_test", "results.setup.baseline_eta", "SetupEta"),
+    ("patch_test", "results.setup.baseline_gamma", "SetupGamma"),
+    ("patch_test", "results.setup.delta", "SetupDelta"),
+    ("patch_test", "results.setup.seed", "SetupSeed"),
+    ("patch_test", "results.setup.sizes_1d", "PatchSizesOne"),
+    ("patch_test", "results.setup.sizes_2d", "PatchSizesTwo"),
+    ("manufactured_convergence", "results.sizes", "ManufacturedSizes"),
+    ("cellwise_conservation", "results.grid", "ConservationGrid"),
+    ("cellwise_conservation", "results.setup.interface_x", "MaterialInterface"),
+    ("stabilization_spectrum", "results.setup.sizes", "SpectrumSizes"),
+    ("stabilization_spectrum", "results.setup.alpha", "SpectrumAlpha"),
+    ("stabilization_spectrum", "results.tolerance_relative", "SpectrumThreshold"),
+    ("stabilization_spectrum", "results.setup.eigenvalue_floor_relative", "SpectrumFloor"),
+    ("formulation_comparison", "results.setup.patch_sizes_1d", "ComparisonPatchSizesOne"),
+    ("formulation_comparison", "results.setup.patch_sizes_2d", "ComparisonPatchSizesTwo"),
+    ("formulation_comparison", "results.setup.conservation_size", "ComparisonConservationGrid"),
+    ("formulation_comparison", "results.setup.algebra_size", "ComparisonAlgebraGrid"),
+    ("formulation_comparison", "results.setup.tensor_angle_radians", "TensorAngle"),
+    ("fft_equivalence", "results.setup.timing_support_factors", "TimingRadiusFactors"),
+    ("fft_equivalence", "results.setup.timing_sizes_2d", "TimingSizes"),
+    ("fft_equivalence", "results.setup.timing_repeats", "TimingRepeats"),
+    ("fft_equivalence", "results.seed", "FFTSeed"),
+    ("fft_equivalence", "results.timing_environment.cpu_model", "TimingCPU"),
+    ("fft_equivalence", "results.timing_environment.thread_environment.OPENBLAS_NUM_THREADS", "TimingBLASThreads"),
+    ("fft_equivalence", "results.timing_environment.thread_environment.OMP_NUM_THREADS", "TimingOMPThreads"),
+    ("buckley_leverett", "results.phi", "BLPhi"),
+    ("buckley_leverett", "results.swr", "BLSwr"),
+    ("buckley_leverett", "results.sor", "BLSor"),
+    ("buckley_leverett", "results.nw", "BLNw"),
+    ("buckley_leverett", "results.no", "BLNo"),
+    ("buckley_leverett", "results.cfl", "BLCFL"),
+    ("buckley_leverett", "results.setup.length", "BLLength"),
+    ("buckley_leverett", "results.setup.initial_saturation", "BLInitial"),
+    ("buckley_leverett", "results.setup.inlet_saturation", "BLInlet"),
+    ("buckley_leverett", "results.setup.viscosity_ratio", "BLViscosityRatio"),
+    ("buckley_leverett", "results.setup.front_level", "BLFrontLevel"),
+    ("buckley_leverett", "results.setup.slope_samples", "BLSlopeSamples"),
+    ("buckley_leverett", "results.setup.slope_difference_step", "BLSlopeStep"),
     ("patch_test", "results.patch_direct_interior_error", "PatchTestDirectError"),
     ("patch_test", "results.patch_vci_interior_error", "PatchTestVCIError"),
     ("patch_test", "results.patch_assembled_node_error", "PatchTestAssembledError"),
@@ -115,6 +155,8 @@ def emit_scalars(payloads, path):
     ]
     for artifact_name, field, macro in SCALARS:
         value = artifacts.fetch(payloads[artifact_name], field)
+        if macro == "TimingCPU":
+            value = "".join({"_": r"\_", "&": r"\&", "%": r"\%", "#": r"\#", "$": r"\$", "{": r"\{", "}": r"\}"}.get(ch, ch) for ch in value)
         lines.append(f"\\providecommand{{\\{macro}}}{{{latex_value(value)}}}")
     derived = comparison_scalars(payloads)
     for macro, value in derived.items():

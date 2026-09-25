@@ -32,6 +32,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts  # noqa: E402
 from rkpm.cloud import perturbed_2d, uniform_2d  # noqa: E402
 from rkpm.domains import build_domains  # noqa: E402
@@ -123,6 +124,7 @@ def main():
 
     results = {
         "cases": cases,
+        "setup": darcy_setup(interface_x=0.5, source=1.0, boundary="1-x on all sides", mobility="contrast for x<interface_x, unity otherwise"),
         "contrast": CONTRAST,
         "delta": DELTA,
         "seed": SEED,

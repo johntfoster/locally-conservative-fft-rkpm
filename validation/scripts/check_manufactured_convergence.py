@@ -1,7 +1,7 @@
 """Manufactured-solution convergence check, ``docs/FORMULATION.md`` Section 7.
 
 Exact solution ``p* = sin(pi x) sin(pi y)`` on the unit square with
-``q = 2 pi^2 p*``, Dirichlet data taken from ``p*``.  The smooth part of the
+``q = 2 pi^2 p*``, Dirichlet data taken from ``p*``.  The total enriched nodal
 discrete solution is compared against ``p*`` at the particles, weighted by the
 nodal-domain volumes.
 
@@ -23,6 +23,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts  # noqa: E402
 from rkpm.cloud import perturbed_2d, uniform_2d  # noqa: E402
 from rkpm.domains import build_domains  # noqa: E402
@@ -109,6 +110,7 @@ def main():
 
     results = {
         "cases": cases,
+        "setup": darcy_setup(mobility=1.0, boundary="sin(pi*x)*sin(pi*y) on all sides", source="2*pi**2*sin(pi*x)*sin(pi*y)"),
         "sizes": list(SIZES),
         "seed": SEED,
         "delta": DELTA,

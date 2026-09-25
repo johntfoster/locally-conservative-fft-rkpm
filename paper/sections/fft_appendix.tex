@@ -1,17 +1,17 @@
 \section{FFT-RKPM operator details}
 \label{sec:appendix:fft}
 
-On a periodic lattice the interpolation and a possible derivative stencil are
+On a periodic lattice the interpolation and first-derivative stencils are
 \begin{equation}
 G_{I-J}=\RKal_J(\mbf x_I),\qquad D_{I-J}=\nabla\RKal_J(\mbf x_I).
 \label{eq:app-kernels}
 \end{equation}
-Their discrete transforms would be
+Their discrete transforms are
 \begin{equation}
 \widehat G=\Fop[G],\qquad \widehat D=\Fop[D],
 \label{eq:app-fourier-kernels}
 \end{equation}
-and their actions would satisfy
+and their actions satisfy
 \begin{equation}
 u_h=\Finv[\widehat G\odot\Fop[u]],\qquad
 \nabla u_h=\Finv[\widehat D\odot\Fop[u]].

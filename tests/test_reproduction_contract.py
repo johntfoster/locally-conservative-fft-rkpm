@@ -29,6 +29,7 @@ def evidence(tmp_path):
         path.write_text('fixture\n')
     (root / 'rkpm').mkdir()
     (root / 'rkpm/solver.py').write_text('source = 1\n')
+    (root / 'validation/scripts/setup_metadata.py').write_text('support_factor = 2.0\n')
     git(root, 'add', '.')
     git(root, 'commit', '-m', 'fixture source')
     revision = git(root, 'rev-parse', 'HEAD')
@@ -50,6 +51,26 @@ def test_measurements_not_promoted_to_passes(evidence):
 def test_changed_numerical_source_rejected(evidence):
     (evidence / 'rkpm/solver.py').write_text('source = 2\n')
     with pytest.raises(ValueError, match='stale numerical evidence'):
+        provenance.load_evidence(evidence)
+
+
+
+def test_changed_validation_helper_rejected(evidence):
+    # The committed helper is accepted, but changing an imported setup value
+    # must invalidate numerical evidence even when check_*.py is unchanged.
+    provenance.load_evidence(evidence)
+    (evidence / 'validation/scripts/setup_metadata.py').write_text('support_factor = 4.0\n')
+    with pytest.raises(ValueError, match=r'stale numerical evidence: validation/scripts/setup_metadata\.py differs'):
+        provenance.load_evidence(evidence)
+
+
+@pytest.mark.parametrize('change', ['add', 'delete'])
+def test_validation_helper_inventory_change_rejected(evidence, change):
+    if change == 'add':
+        (evidence / 'validation/scripts/extra_setup.py').write_text('seed = 7\n')
+    else:
+        (evidence / 'validation/scripts/setup_metadata.py').unlink()
+    with pytest.raises(ValueError, match='source inventory changed'):
         provenance.load_evidence(evidence)
 
 
