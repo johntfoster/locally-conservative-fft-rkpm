@@ -16,6 +16,8 @@ ARTIFACTS = {
     'fft_equivalence': 'implementation',
     'buckley_leverett': 'analytical',
     'formulation_comparison': 'implementation',
+    'periodic_flow_cpu': 'implementation',
+    'periodic_transport_refinement': 'convergence',
 }
 REQUIRED = (
     'README.md', 'CITATION.cff', 'LICENSE', 'docs/SUPPLEMENT.md',
@@ -28,7 +30,8 @@ REQUIRED = (
     'paper/generated/formulation_comparison_table.tex',
     'paper/generated/conservation_table.tex', 'figures/buckley_leverett.png',
     'paper/build/main.pdf', 'paper/build/main.log', 'paper/build/main.fls',
-    'scripts/plot_validation.py', 'validation/scripts/emit_paper_macros.py',
+    'scripts/plot_validation.py', 'scripts/plot_periodic_flow.py',
+    'docs/PERIODIC_FFT_FLOW.md', 'validation/scripts/emit_paper_macros.py',
     'scripts/update_validation_provenance.py', 'scripts/validate_repository.py',
     'scripts/build_site.py', 'provenance/ai_use_statement.tex',
     'tools/update_ai_disclosure.py', 'provenance/ai-use.yml', 'provenance/AI_USE.md',
@@ -69,9 +72,11 @@ def load_evidence(root):
         results = value.get('results')
         if not isinstance(results, dict) or not results:
             raise ValueError(f'{name}: empty results')
-        if 'passes' in results and results['passes'] is not True:
+        if ('passes' in results and results['passes'] is not True) or ('passed' in results and results['passed'] is not True):
             raise ValueError(f'{name}: recorded scientific check failed')
         if name in ('patch_test', 'cellwise_conservation', 'fft_equivalence', 'buckley_leverett', 'formulation_comparison') and results.get('passes') is not True:
+            raise ValueError(f'{name}: missing required pass criterion')
+        if name in ('periodic_flow_cpu', 'periodic_transport_refinement') and results.get('passed', results.get('passes')) is not True:
             raise ValueError(f'{name}: missing required pass criterion')
         records[name] = value
     revisions = {v['git_revision'] for v in records.values()}
@@ -118,7 +123,7 @@ def create_record(root, check_staged=False):
             'git_revision': value['git_revision'],
             'verification_category': value['verification_category'],
             'numpy': value.get('numpy', 'not_recorded'),
-            'status': 'passed' if value['results'].get('passes') is True else 'measurement_only',
+            'status': 'passed' if value['results'].get('passed', value['results'].get('passes')) is True else 'measurement_only',
             'environment_observation': (
                 'The artifact envelope records the driver NumPy version; additional driver '
                 'observations, if present, remain in the artifact. The separately recorded '

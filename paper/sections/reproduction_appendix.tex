@@ -37,7 +37,7 @@ required separately for the manuscript build. The recorded execution used this
 manifest-created conda environment; \texttt{make setup} is an optional pip
 installation target, not the environment-creation command used for the release.
 The unit tests exercise the reproducing conditions, the enriched assembly, and
-the conservation identities directly. The validation target runs the seven
+the conservation identities directly. The validation target runs the
 independent verification scripts in order: the linear patch test, the
 manufactured-solution convergence study, the cellwise conservation residual,
 the stabilized-operator spectrum, the direct-versus-FFT operator equivalence,
@@ -45,7 +45,10 @@ the analytical Buckley--Leverett transport problem, and the separate
 VC--NSNI/CWF--II formulation comparison. The last script checks nonhomogeneous
 patch/trace/equation residuals, boundary-inclusive balance, decreasing
 manufactured error with a stated minimum fitted rate, affine identities, and
-small-system constrained rank. The complete pipeline, including
+small-system constrained rank. The periodic flow drivers additionally compare
+complete stabilized pressure operators, sparse and FFT pressure solvers, and
+coupled two-dimensional transport, followed by spatial and temporal saturation
+refinement. The complete pipeline, including
 figure generation, the manuscript build, and the provenance check, is invoked
 by \texttt{make~reproduce}.
 
@@ -149,3 +152,52 @@ must pass them or report failure, not silently loosen them. The observed and
 resolved environments are recorded in
 \texttt{provenance/execution-environment.json} and
 \texttt{provenance/conda-environment.yml}.
+
+
+\subsection{Constrained-system residuals}
+\label{sec:appendix:residuals}
+
+For the non-periodic VC--NSNI/CWF--II extension, the artifact field
+\texttt{projected\_equation\_residual} stores the maximum absolute residual
+of the original, unequilibrated bordered system, divided by the larger of
+unity and the maximum absolute right-hand-side entry. It therefore checks
+the full constrained equations rather than an explicitly projected residual.
+The trace error is the maximum absolute difference between the computed
+total trace and its prescribed value. Each unprojected cell-indicator balance
+is checked separately using the boundary reaction flux.
+
+
+\subsection{Coupled periodic displacement setup}
+\label{sec:appendix:periodic-setup}
+
+The coupled example occupies a unit periodic square with particles at
+$(i/n,j/n)$ and square control volumes of area $h^2$, where $h=1/n$.
+The support radius is $a=\num{\PeriodicSupport}h$, and the interior penalty
+coefficient is $\eta=\num{\PeriodicPenalty}$. Permeability is prescribed by
+\begin{equation}
+\kappa(x,y)=\exp\!\left[\log(\num{\PeriodicPermeabilityAmplitude})
+\sin(2\pi x)\cos(2\pi y)\right].
+\label{eq:periodic-permeability}
+\end{equation}
+The water and oil mobilities are $\lambda_w=S^2$ and
+$\lambda_o=(1-S)^2/\num{\PeriodicViscosityRatio}$, respectively.
+Porosity is \num{\PeriodicPorosity}, and the initial water saturation is
+\num{\PeriodicInitialSaturation}. All variables are nondimensional.
+
+Two Gaussian source profiles of width $\num{\PeriodicWellWidth}$ are
+centered at $(\PeriodicInjectionCenter)$ and $(\PeriodicProductionCenter)$.
+Distances are evaluated periodically, and each profile is normalized to unit
+integrated rate using the discrete cell volumes. Their difference defines
+the total source $q$, which therefore has zero discrete mean. The water
+source is $q_w=\max(q,0)+\min(q,0)f_w(S)$: injection supplies pure water
+and production removes water at the local fractional flow.
+
+The transport step is limited by CFL factor \num{\PeriodicCFL} and maximum
+step $\num{\PeriodicDtMax}$, with the last step shortened to the prescribed
+final time. For viscosity ratio $m$, the quadratic fractional-flow law has
+the conservative derivative bound $(m+1)^2/(2m)$ on the physical saturation
+interval. The outgoing-flow scale includes production. All methods update
+mobility at every step and use the same source and upwind flux convention.
+The FFT implicit and relaxation solvers use pressure residual tolerance
+\num{\PeriodicPressureTolerance}; sparse LU is checked against its
+recomputed residual and independently scattered cell fluxes.

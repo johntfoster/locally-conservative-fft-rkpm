@@ -1,27 +1,32 @@
-\section{Numerical verification and validation}
+\section{Flow accuracy, conservation, and computational cost}
 \label{sec:results}
 
-The companion scripts produce the artifacts and generated table entries used
-here; \cref{sec:appendix:reproduction} gives the reproduction commands.
-The following results identify the boundary-smoothed, symmetric
-interior-penalty baseline unless stated otherwise. The spectrum and periodic
-interpolation comparisons are separate operator diagnostics. The
-Buckley--Leverett case is an analytical benchmark rather than experimental
-physical validation.
+The numerical examples address three practical questions. Does the pressure
+approximation recover the expected flow as the discretization is refined?
+Does that flow conserve fluid in every control volume and during phase
+transport? How much work is required to obtain the same solution with direct
+and FFT pressure operators? We begin with controlled pressure checks, then
+consider phase displacement and complete solver cost. The boundary-smoothed
+baseline and the VC--NSNI extension are identified separately throughout.
+Reproduction commands and parameter definitions are given in
+\cref{sec:appendix:reproduction}; all tables are generated from the recorded
+artifacts. The evidence comprises implementation checks, analytical
+comparisons, and convergence studies. No experimental validation is claimed.
 
 \subsection{Linear exactness and the integration constraint}
 \label{sec:results-patch}
 
-A linear field $p=1+2x+3y$, with its one-dimensional analogue, tests both
-reproduction and assembly. We first apply the volume operator and restrict its
-residual to particles whose kernel support does not touch the boundary. The
+A uniform pressure gradient should produce the prescribed constant Darcy
+velocity in a uniform medium. We test this limiting case with
+$p=1+2x+3y$ and its one-dimensional analogue. First, we check the volume
+operator at particles whose supports lie entirely inside the domain. The
 maximum direct-gradient residual across the tested clouds is
 \num{\PatchTestDirectError}; the corresponding smoothed-gradient maximum is
 \num{\PatchTestVCIError}. The discrepancy is exposed by perturbed clouds.
-Uniform symmetric lattices can make the direct-gradient interior residual
-vanish as well, so this is not evidence that every uniform stencil fails.
-The boundary volume residual alone is not a patch-test failure because it
-contains the physical boundary trace in \eqref{eq:app-linear-exact}.
+Symmetry can also make the direct-gradient residual vanish on a uniform
+lattice. Perturbing the particles therefore provides a more discriminating
+integration check. Boundary cells are assessed with the assembled equations,
+which include the physical trace contribution in \eqref{eq:app-linear-exact}.
 
 The assembled patch test solves with nonhomogeneous Dirichlet data from the
 linear field and compares the total nodal pressure against that field.
@@ -46,7 +51,9 @@ Assembled total nodal pressure error & \num{\PatchTestAssembledError} \\
 \subsection{Manufactured Darcy convergence}
 \label{sec:results-convergence}
 
-We use unit mobility on the unit square, with pressure and source
+To measure pressure accuracy beyond a uniform gradient, we prescribe a
+smooth spatially varying solution on a unit square with unit mobility.
+Its pressure and corresponding source are
 \begin{equation}
 p^\star(x,y)=\sin(\pi x)\sin(\pi y),\qquad q=2\pi^2p^\star.
 \label{eq:manufactured}
@@ -58,10 +65,11 @@ e_{0,h}=\left[\frac{\sum_I V_I|p_h(\mbf x_I)-p^\star(\mbf x_I)|^2}
 {\sum_I V_I|p^\star(\mbf x_I)|^2}\right]^{1/2}.
 \label{eq:nodal-pressure-error}
 \end{equation}
-This volume-weighted nodal norm is the reported discrete $L^2$ measure, not an
-independently integrated continuum norm. The gradient diagnostic in the raw
-artifact is a broken-gradient seminorm; a discontinuous enriched pressure is
-not generally in $H^1(\Omega)$.
+The error includes both the smooth reconstruction and cell correction.
+It is evaluated at particles and weighted by their control volumes, giving
+a discrete $L^2$ measure. The separately recorded gradient diagnostic uses
+gradients within cells; it does not include the pressure jumps and is therefore
+a broken-gradient seminorm.
 
 \begin{table}[t]
 \centering
@@ -87,13 +95,13 @@ problem; local conservation alone does not imply them.
 \subsection{Boundary-inclusive cellwise conservation}
 \label{sec:results-conservation}
 
-The heterogeneous test uses a scalar mobility jump across an internal
-interface with contrast \num{\ConservationContrast}, a nonzero source, and
-Dirichlet data producing through-flow. Uniform and perturbed clouds are
-compared over the recorded penalty sweep. This baseline case is isotropic;
-it is not evidence for an anisotropic tensor implementation.
-We recompute \eqref{eq:residual} from flux primitives, including every physical
-boundary facet, and normalize it using
+A sharp mobility contrast provides a demanding check of flux transfer
+between neighboring cells. We impose a scalar mobility jump of contrast
+\num{\ConservationContrast}, together with a nonzero source and boundary
+pressures that drive flow through the domain. Uniform and perturbed clouds
+are tested over the penalty sweep. For each solution, we recompute
+\eqref{eq:residual} directly from interior and physical-boundary fluxes.
+To compare cells with different flow rates, we use
 \begin{equation}
  d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
  \epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})}.
@@ -126,8 +134,8 @@ Cloud & {$\eta$} & {$\max_I|R_I|$} & {$\epsilon_{\mathrm{bal}}$} \\
 The smoothed smooth-block stiffness and its gradient-difference-regularized
 counterpart have respectively \NullModeDirect{} and \NullModeStabilized{}
 additional near-null modes after the constant mode is excluded. The count
-uses the recorded threshold relative to the largest eigenvalue. No removal
-of spurious modes is demonstrated by these cases. The worst perturbed-cloud
+uses the recorded threshold relative to the largest eigenvalue. The recorded counts show that these particular smoothed operators do not
+require recovery of additional missing modes. The worst perturbed-cloud
 null-excluded condition numbers are \num{\CondDirect} and
 \num{\CondStabilized}, respectively. The smallest paired conditioning
 improvement over the perturbed cases is \num{\CondImprovement}; it need not
@@ -151,8 +159,9 @@ Independent nonwrapping rows are compared with analytic RK shape functions
 and gradients, including the derivative of the correction coefficient. The
 maximum derivative-stencil discrepancy in that check is
 \num{\FFTDerivativeStencilError}. Odd derivative orientation and reproduced
-moments are checked explicitly. These are operator tests, not comparisons of
-an FFT-based pressure solution.
+moments are checked explicitly. These checks isolate stencil construction and transform application.
+The complete pressure-solution comparison follows in
+\cref{sec:results-periodic}.
 
 For the corresponding bounded lattice, the geometric boundary-layer fraction
 is \num{\FFTBoundaryFraction}. No hybrid boundary correction is executed.
@@ -181,8 +190,9 @@ Kernel transforms are cached, while field transforms are included.}
 \subsection{Separate VC-NSNI/CWF-II comparison}
 \label{sec:results-comparison}
 
-The named path of \cref{sec:named-volume,sec:named-boundary} is tested beside
-the SCNI-type Nitsche baseline. Both receive nonhomogeneous affine patch tests
+We next compare the VC--NSNI/CWF--II formulation of
+\cref{sec:named-volume,sec:named-boundary} with the boundary-smoothed
+Nitsche baseline. Both receive nonhomogeneous affine patch tests
 in one and two dimensions, on uniform and perturbed clouds. The common
 manufactured comparison uses
 \begin{equation}
@@ -304,3 +314,114 @@ and shock profile obtained from the Welge construction. The pressure solve
 supplies the constant total velocity; saturation is advanced separately.}
 \label{fig:bl}
 \end{figure}
+
+
+\subsection{Two-dimensional displacement and complete FFT pressure solves}
+\label{sec:results-periodic}
+
+We next consider water injection and production in a heterogeneous periodic
+square. The permeability varies in both coordinate directions, and the
+phase mobilities change with the advancing water saturation. This example
+requires a new pressure solution at every saturation step. It therefore
+exercises the complete pressure operator and the conservative transfer of
+its fluxes, including the NSNI stabilization, under evolving mobility.
+The detailed nondimensional setup is given in
+\cref{sec:appendix:periodic-setup}.
+
+\Cref{fig:periodic-displacement} shows the permeability, pressure, and water
+saturation at $t=\num{\PeriodicFinalTime}$ on the
+$\PeriodicFinestN\times\PeriodicFinestN$ grid. Water enters around the
+injection region and spreads through the spatially varying flow field
+before removal at the production region. Periodicity isolates the translated
+RK operators from physical-boundary corrections; the separate non-periodic
+examples test those boundary contributions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{periodic_displacement.pdf}
+\caption{Two-dimensional water displacement with evolving mobility.
+The plus marks the injection center and the cross the production center.
+All panels use the same periodic domain and recorded final state.}
+\label{fig:periodic-displacement}
+\end{figure}
+
+Three pressure solvers advance the same IMPES calculation: explicitly
+assembled sparse LU, FFT-preconditioned conjugate gradients, and damped
+FFT pressure relaxation. The iterative solvers use the same true relative
+residual tolerance, \num{\PeriodicPressureTolerance}. Their largest
+saturation difference from the sparse reference is
+\num{\PeriodicMaxSaturationDifference}. Across the recorded runs, the
+largest absolute cell-balance residual is \num{\PeriodicMaxBalance},
+and the largest accumulated water-inventory discrepancy is
+\num{\PeriodicMaxMassError}. These are implementation checks of equivalent
+pressure equations and conservative phase transfer.
+
+The independently assembled pressure action and the batched FFT action
+agree to a largest absolute difference of
+\num{\PeriodicMaxOperatorDifference}. Manufactured periodic pressure
+refinement gives successive observed rates between
+\num{\PeriodicMinimumPressureRate} and
+\num{\PeriodicMaximumPressureRate}. This analytical comparison checks the
+pressure discretization in addition to the operator-equivalence checks.
+
+\begin{table}[t]
+\centering
+\caption{Complete two-dimensional IMPES runtimes on one CPU thread. Times
+are medians of \PeriodicTimingRepeats{} repetitions. Pressure counts are
+linear iterations for the FFT solvers and factorizations for sparse LU.
+Setup is recorded separately in the machine-readable artifact.}
+\label{tab:periodic-timing}
+\begin{tabular}{@{}rlrrr@{}}
+\toprule
+Cells per side & Pressure solver & Time (s) & Time steps & Pressure count\\
+\midrule
+\PeriodicTimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:periodic-timing,fig:periodic-timing} compare the complete runtimes.
+On the finest recorded grid, sparse LU requires
+\num{\PeriodicSparseTime} seconds, FFT--CG requires
+\num{\PeriodicCGTime} seconds, and FFT relaxation requires
+\num{\PeriodicRelaxationTime} seconds. Because all three calculations
+produce matching saturation fields, the timing difference here reflects
+pressure-solution cost at matched discrete accuracy. It is distinct from
+changing the spatial resolution or accepting a looser pressure residual.
+The relative cost depends on grid size, support size, and mobility variation;
+the recorded CPU comparison does not predict a GPU speedup.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.92\textwidth]{periodic_solver_timing.pdf}
+\caption{Measured CPU cost of the complete IMPES calculation and of its
+pressure solves. Symbols show median runtimes; bars span the recorded
+repetitions. Each pressure method uses the same stabilized spatial operator.}
+\label{fig:periodic-timing}
+\end{figure}
+
+We also refine the coupled saturation solution in space and time.
+\Cref{tab:periodic-refinement} uses a
+$\PeriodicSpatialReferenceN\times\PeriodicSpatialReferenceN$ numerical
+reference for the spatial comparison and time step
+$\num{\PeriodicTemporalReferenceDt}$ for the temporal reference.
+The spatial comparison samples coincident lattice locations; it measures
+the represented saturation field rather than an exact cell average.
+Both error measures decrease under refinement. This is convergence evidence
+against a finer numerical solution, complementing the analytical
+Buckley--Leverett check, rather than experimental validation.
+
+\begin{table}[t]
+\centering
+\caption{Refinement of the coupled periodic displacement. Resolution is
+cells per side for the spatial study and maximum time step for the temporal
+study. Errors are measured against the corresponding finer numerical reference.}
+\label{tab:periodic-refinement}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Study & Resolution & Saturation $L^1$ error & Saturation $L^2$ error\\
+\midrule
+\PeriodicRefinementRows
+\bottomrule
+\end{tabular}
+\end{table}

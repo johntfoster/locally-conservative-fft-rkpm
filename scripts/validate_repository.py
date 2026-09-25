@@ -41,6 +41,8 @@ def audit_generated(root=ROOT):
         ):
             destination = Path(directory) / filename
             function(payloads, str(destination))
+            if filename == 'results_macros.tex':
+                emitter.emit_periodic_results(str(destination), payloads)
             if destination.read_bytes() != (root / 'paper/generated' / filename).read_bytes():
                 raise ValueError(f'stale generated manuscript data: {filename}')
 

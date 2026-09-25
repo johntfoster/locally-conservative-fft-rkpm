@@ -32,6 +32,8 @@ REQUIRED_ARTIFACTS = (
     "fft_equivalence",
     "buckley_leverett",
     "formulation_comparison",
+    "periodic_flow_cpu",
+    "periodic_transport_refinement",
 )
 
 #: ``(artifact, dotted field path, macro name)``.
@@ -142,7 +144,8 @@ def load_all():
 def ensure_no_failed_checks(payloads):
     """Keep failed checks from leaking through direct emitter API calls."""
     failed = [name for name, payload in payloads.items()
-              if payload.get("results", {}).get("passes") is False]
+              if payload.get("results", {}).get("passes") is False
+              or payload.get("results", {}).get("passed") is False]
     if failed:
         raise SystemExit("failed validation artifacts: " + ", ".join(failed)
                          + "; refusing to emit manuscript values from failed checks")
@@ -298,12 +301,72 @@ def emit_formulation_comparison_table(payloads, path):
     return len(rows)
 
 
+
+def emit_periodic_results(path, payloads=None):
+    """Append recorded full-pressure/transport values; missing or failed is fatal."""
+    flow = artifacts.load('periodic_flow_cpu') if payloads is None else payloads['periodic_flow_cpu']
+    refinement = artifacts.load('periodic_transport_refinement') if payloads is None else payloads['periodic_transport_refinement']
+    for payload in (flow, refinement):
+        if payload['results'].get('passed') is not True:
+            raise SystemExit('periodic flow/refinement must pass before manuscript emission')
+    rows = flow['results']['comparisons']
+    finest = max(row['n'] for row in rows)
+    selected = {row['solver']: row for row in rows if row['n'] == finest}
+    values = {
+        'PeriodicFinestN': finest,
+        'PeriodicFinalTime': flow['final_time'],
+        'PeriodicTimingRepeats': flow['repeats'],
+        'PeriodicPressureTolerance': flow['pressure_tolerance'],
+        'PeriodicMaxBalance': max(row['max_cell_balance'] for row in rows),
+        'PeriodicMaxMassError': max(row['max_water_mass_error'] for row in rows),
+        'PeriodicMaxSaturationDifference': max(row['saturation_difference_from_sparse'] for row in rows),
+        'PeriodicMaxOperatorDifference': max(row['max_error'] for row in flow['results']['applications']),
+        'PeriodicMinimumPressureRate': min(flow['results']['pressure_rates']),
+        'PeriodicMaximumPressureRate': max(flow['results']['pressure_rates']),
+        'PeriodicSparseTime': selected['sparse-lu']['runtime_median'],
+        'PeriodicCGTime': selected['fft-cg']['runtime_median'],
+        'PeriodicRelaxationTime': selected['fft-relaxation']['runtime_median'],
+        'PeriodicSpatialReferenceN': refinement['results']['spatial'][0]['reference_n'],
+        'PeriodicTemporalReferenceDt': refinement['results']['temporal'][0]['reference_dt'],
+    }
+    parameters = selected['fft-cg']['parameters']
+    for field, macro in [('porosity','PeriodicPorosity'), ('viscosity_ratio','PeriodicViscosityRatio'),
+                         ('initial_saturation','PeriodicInitialSaturation'),
+                         ('permeability_amplitude','PeriodicPermeabilityAmplitude'),
+                         ('well_width','PeriodicWellWidth'), ('support_radius_in_spacings','PeriodicSupport'),
+                         ('penalty','PeriodicPenalty'), ('cfl','PeriodicCFL'), ('dt_max','PeriodicDtMax')]:
+        values[macro] = parameters[field]
+    values['PeriodicInjectionCenter'] = parameters['injection_center']
+    values['PeriodicProductionCenter'] = parameters['production_center']
+    labels={'sparse-lu': 'Sparse LU', 'fft-cg': 'FFT--CG', 'fft-relaxation': 'FFT relaxation'}
+    timing=[]
+    for row in rows:
+        timing.append(' & '.join([str(row['n']), labels[row['solver']],
+            r'\num{'+repr(row['runtime_median'])+'}', str(row['steps']),
+            str(row['pressure_iterations'])])+r' \\')
+    refinement_rows=[]
+    for kind, key in [('spatial', 'n'), ('temporal', 'dt_max')]:
+        for row in refinement['results'][kind]:
+            refinement_rows.append(' & '.join([kind.capitalize(),
+                r'\num{'+latex_value(row[key])+'}',
+                r'\num{'+repr(row['saturation_l1'])+'}',
+                r'\num{'+repr(row['saturation_l2'])+'}'])+r' \\')
+    with open(path, 'a', encoding='utf-8') as stream:
+        stream.write('\n% Full periodic pressure and coupled transport artifacts.\n')
+        for name, value in values.items():
+            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
+        for name, table_rows in [('PeriodicTimingRows',timing), ('PeriodicRefinementRows',refinement_rows)]:
+            stream.write('\\providecommand{\\'+name+'}{%\n'+'\n'.join(table_rows)+'\n}\n')
+    return len(values)
+
+
 def main():
     payloads = load_all()
     out = os.path.join(artifacts.ROOT, "paper", "generated")
     os.makedirs(out, exist_ok=True)
 
     n_macros = emit_scalars(payloads, os.path.join(out, "results_macros.tex"))
+    n_macros += emit_periodic_results(os.path.join(out, "results_macros.tex"), payloads)
     n_conv = emit_convergence_table(payloads, os.path.join(out, "convergence_table.tex"))
     n_cons = emit_conservation_table(payloads, os.path.join(out, "conservation_table.tex"))
     n_fft = emit_fft_timing_table(payloads, os.path.join(out, "fft_timing_table.tex"))

@@ -202,3 +202,21 @@ def test_failed_comparison_blocks_all_manuscript_outputs(monkeypatch, tmp_path):
         with pytest.raises(SystemExit, match='formulation_comparison'):
             function(payloads, str(tmp_path / 'forbidden.tex'))
     assert not (tmp_path / 'forbidden.tex').exists()
+
+
+@pytest.mark.parametrize('name', ['periodic_flow_cpu', 'periodic_transport_refinement'])
+def test_failed_periodic_evidence_cannot_enter_manuscript(name, tmp_path):
+    path = SCRIPTS.parent / 'validation/scripts/emit_paper_macros.py'
+    spec = importlib.util.spec_from_file_location('periodic_contract_emitter', path)
+    emitter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(emitter)
+    payloads = {name: {'results': {'passed': False}}}
+    output = tmp_path / 'forbidden.tex'
+    with pytest.raises(SystemExit, match='failed validation artifacts'):
+        emitter.emit_scalars(payloads, str(output))
+    assert not output.exists()
+    complete = {key: {'results': {'passed': key != name}}
+                for key in ('periodic_flow_cpu', 'periodic_transport_refinement')}
+    with pytest.raises(SystemExit, match='periodic flow/refinement must pass'):
+        emitter.emit_periodic_results(str(output), complete)
+    assert not output.exists()

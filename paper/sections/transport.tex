@@ -1,10 +1,12 @@
 \section{Conservative pressure-to-transport transfer}
 \label{sec:transport}
 
-A single-valued total flux can be reused without assigning two different
-transport velocities to the same face. Let $S_I$ be the cell water saturation,
-$\phi_I$ its porosity, and $F^w_f$ an outward water flux on a physical boundary.
-The control-volume update is
+When water displaces oil, a pressure imbalance would act as an artificial
+source in the saturation calculation. We therefore use the conservative
+pressure flux directly to transport the phases. Each face carries one total
+flow rate, shared by its two adjacent cells. If $S_I$ is the water saturation,
+$\phi_I$ the porosity, and $F^w_f$ the outward water flux at a physical
+boundary, the water balance is
 \begin{equation}
 V_I\phi_I\frac{\dd S_I}{\dd t}
 +\sum_{J\in\mc N(I)}F^w_{IJ}
@@ -34,13 +36,22 @@ In an open column, water inventory is not constant: its change equals the
 integrated inlet supply minus outlet discharge. Pairwise cancellation is an
 algebraic property of the update, separate from its accuracy and stability.
 
-A general implicit-pressure, explicit-saturation algorithm would update the
-mobilities, solve pressure, and transfer each face flux at every step. The
-present Buckley--Leverett experiment instead solves the constant-mobility
-pressure problem once. Its uniform one-dimensional flux is represented by the
-mean of the computed interface fluxes and used in an upwind transport update.
-This tests the constant-velocity specialization; it does not establish the
-behavior of a coupled evolving-mobility or capillary-flow solver.
+We use an implicit-pressure, explicit-saturation (IMPES) update for the
+coupled two-dimensional example. At each time step, saturation determines
+the phase mobilities. We solve the resulting pressure equations, evaluate
+the shared total fluxes, and advance the water balance by forward Euler
+upwinding. The water fraction is $f_w=\lambda_w/(\lambda_w+\lambda_o)$,
+and the scalar pressure mobility is $k=\kappa(\lambda_w+\lambda_o)$, where
+$\kappa$ is permeability. Injection supplies water at its prescribed phase
+fraction, while production removes water at the local $f_w$.
+
+The one-dimensional Buckley--Leverett problem provides a separate analytical
+check. In that example, the pressure calculation supplies a constant total
+velocity and is performed once. Its uniform flux is represented by the mean
+of the computed interface fluxes. The coupled two-dimensional problem then
+tests the additional effect of updating mobility and resolving pressure as
+the displacement develops. Both examples neglect gravity and capillary
+pressure.
 
 For monotone fractional flow, a sufficient explicit transport restriction in
 this setting includes the fastest characteristic speed,
@@ -54,3 +65,11 @@ The one-dimensional experiment uses its recorded CFL factor with this
 characteristic-speed scale. Conservation follows from the flux update for any
 step, but an excessively large step can still produce an inaccurate or
 nonphysical saturation.
+
+For an internal production well, the magnitude of its extraction rate also
+enters the outgoing-flow scale in the time-step restriction. We use a bound
+on the fractional-flow derivative and check saturation bounds without
+clipping the computed values. The accumulated source and face transfers are
+recorded separately from the change in water inventory. Agreement between
+these quantities tests conservation; spatial and temporal refinement assess
+the accuracy of the displacement.

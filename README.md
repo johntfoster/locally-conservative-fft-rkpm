@@ -46,19 +46,27 @@ representative domain. Testing the Darcy problem with the indicator of a nodal
 domain gives a discrete cellwise balance, including physical boundary fluxes,
 whose interface flux
 is single-valued and antisymmetric, so interior fluxes cancel exactly and every
-nodal domain conserves mass to round-off, independently of the quadrature.
+nodal domain balances the discrete source to the algebraic solve residual
+and floating-point summation error. Source-quadrature accuracy remains a
+separate requirement.
 The baseline uses cellwise boundary-smoothed gradients and weak Dirichlet data.
 Its gradient-difference stabilization spectrum is a separate diagnostic, not
 evidence that the Darcy runs use Hillman--Chen VC-NSNI. The named VC-NSNI and
 CWF-II extension is maintained separately; see `docs/FORMULATION_COMPARISON.md`
 and its validation artifacts for its current verification status. The
-Buckley--Leverett benchmark tests conservative transport with constant total
-velocity, not a fully coupled evolving-mobility two-phase simulation. Periodic
-FFT operator equivalence is tested separately from the sparse Darcy solve.
+Buckley--Leverett benchmark checks constant-velocity transport analytically.
+The periodic two-dimensional displacement additionally updates mobility and
+resolves pressure at every IMPES step. The full FFT operator includes NSNI
+stabilization and both enrichment couplings; its implicit and relaxation
+solvers are compared against the same explicitly assembled sparse equations.
+See [the periodic flow formulation](docs/PERIODIC_FFT_FLOW.md) for scope,
+parameters and the CPU/GPU implementation distinction. GPU execution remains
+unverified until measured on working hardware.
 
 ## Manuscript acceptance
 
-`tasks/acceptance-checkpoint.md` records the active completion workflow. Review
+`tasks/fft-2d-goal.md` records the active revision workflow.
+`tasks/acceptance-checkpoint.md` preserves the earlier completion history. Review
 means simulated independent AI peer review on a hashed immutable snapshot,
 followed by prose review and fresh review after edits; it is not acceptance by
 a journal. Do not infer a final release or accepted manuscript from the presence

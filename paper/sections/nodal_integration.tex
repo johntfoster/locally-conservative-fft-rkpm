@@ -1,16 +1,18 @@
 \section{Nodal integration, consistency, and stabilization}
 \label{sec:nodal}
 
-Replacing domain quadrature by one value per nodal domain reduces the number
-of integration points, but an accurately reproduced field need not satisfy
-the resulting weak equations. We distinguish the approximation property from
-the integration condition. The nodal rule is
+Nodal integration evaluates the material response once per particle rather
+than at many quadrature points within overlapping supports. This reduces
+work, especially when the pressure operator is evaluated repeatedly as
+mobility changes. The approximation must still recover the correct flow
+under a uniform pressure gradient. The nodal integration rule is
 \begin{equation}
 \int_\Omega f\,\dd\Omega\approx\sum_I V_If(\mbf x_I).
 \label{eq:nodal-quadrature}
 \end{equation}
-For linear exactness with constant mobility, the test gradients must satisfy
-the discrete divergence identity
+For constant mobility and a linear pressure field, the contributions from
+the cell interiors must be consistent with those on the physical boundary.
+The required relation between the test gradients and boundary quadrature is
 \begin{equation}
 \sum_I V_I D_I\RKal_J=\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_f.
 \label{eq:integration-constraint}
@@ -35,11 +37,13 @@ cancel on summing over cells, giving
 =\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_f.
 \label{eq:vci-coefficient}
 \end{equation}
-This is not a spatially constant additive correction to the direct gradient.
-Partition of unity and linear reproduction at the facet quadrature points
-imply $\sum_JD_I\RKal_J=0$ and
-$\sum_J\mbf x_J\otimes D_I\RKal_J=\mbf I$, provided the cell geometry and
-facet quadrature integrate affine traces consistently.
+The gradient is therefore obtained from pressure values on the cell
+boundary. If the geometry and facet quadrature integrate affine traces
+consistently, partition of unity and linear reproduction give
+$\sum_JD_I\RKal_J=0$ and
+$\sum_J\mbf x_J\otimes D_I\RKal_J=\mbf I$. A constant pressure then
+has zero gradient, while a linear pressure produces its prescribed
+constant gradient.
 
 \subsection{Gradient-difference diagnostic}
 
@@ -57,13 +61,13 @@ D_Ip_h=\sum_Jc_JD_I\RKal_J
 \approx\frac1{V_I}\oint_{\partial\OmI}p_h^{\mathrm{RK}}n\,\dd\Gamma.
 \label{eq:smoothed-gradient}
 \end{equation}
-Both gradients reproduce linear fields, so their difference vanishes for
-those fields. The regularizer acts only on the smooth coefficients and leaves
-the enrichment-row balance identity unchanged if added to the coupled system.
-The baseline Darcy solves reported here do not add this term; its spectrum
-study is an independent diagnostic. No extra near-null modes were observed
-in the tested smoothed operators. The measured change concerns conditioning,
-not the removal of a demonstrated rank deficiency.
+Both gradients are exact for linear fields, so this additional term
+penalizes only differences beyond that reproduced field. It acts on the
+smooth coefficients and leaves the cell-indicator balance equations
+unchanged. We use it in a separate spectrum study to assess conditioning;
+the baseline Darcy solutions do not include it. The tested smoothed
+operators have no additional near-null modes, so the measured improvement
+concerns conditioning rather than recovery of missing rank.
 
 The gradient-difference diagnostic is not the VC-NSNI method of
 Hillman and Chen \cite{hillman2016accelerated}. We next define that separate
@@ -72,10 +76,11 @@ volume operator and the enriched boundary extension used in the comparison.
 \subsection{VC-NSNI volume operator}
 \label{sec:named-volume}
 
-The construction requires an invertible RK moment matrix at every particle,
-boundary quadrature point and grouped trace point. Clouds whose support fails
-this prerequisite are outside the reported comparison.
-Let $G_{IqJ}=\partial_q\RKal_J(\mbf x_I)$ be the direct trial gradient.
+The VC--NSNI construction provides a different way to retain efficient
+nodal evaluation while controlling the integration error. Adequate particle
+support is required at every evaluation point so that the RK moment matrix
+is invertible. We denote the directly differentiated trial gradient by
+$G_{IqJ}=\partial_q\RKal_J(\mbf x_I)$.
 Following the support-local linear consistency correction of
 \citet{hillman2016accelerated}, the test gradient is
 \begin{equation}
@@ -84,11 +89,14 @@ Following the support-local linear consistency correction of
 b_{Jq}=\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_{fq}.
 \label{eq:nsni-test-correction}
 \end{equation}
-Here $R_{IJ}$ is the indicator that particle $I$ lies in the support of shape
-function $J$. The correction modifies tests, not trial gradients; in general
-$\widetilde G$ is not the gradient of the original RK shape functions.
+Here, $R_{IJ}$ identifies particles within the support of shape function
+$J$. The coefficient $\delta_{Jq}$ distributes the integration-constraint
+residual over that support. The trial pressure gradient remains the direct
+RK gradient; the assumed test gradient receives the consistency correction.
 
-The stabilization uses an implicit derivative, not the ordinary RK Hessian.
+Stabilization adds information about variation within a nodal domain that
+would be missed by sampling only the particle gradient. NSNI obtains this
+information from the spatial derivative of an implicit-gradient field.
 With $e_{t+1}$ selecting the linear monomial in coordinate $t$, define
 \begin{equation}
 U_{tJ}(\mbf x)=-\varphi_a(\mbf x-\mbf x_J)V_J
@@ -96,9 +104,11 @@ U_{tJ}(\mbf x)=-\varphi_a(\mbf x-\mbf x_J)V_J
 \qquad H_{ItqJ}=\partial_q U_{tJ}(\mbf x_I).
 \label{eq:nsni-implicit}
 \end{equation}
-The minus sign follows from the local coordinate $\mbf x-\mbf x_J$.
-The spatial derivative in $H$ differentiates the window, polynomial and moment
-inverse. The diagonal cell moments are
+The sign is determined by the local coordinate $\mbf x-\mbf x_J$.
+Evaluating $H$ requires derivatives of the window, polynomial, and moment
+inverse. It is the derivative of $U_{tJ}$ rather than an ordinary second
+derivative of $\RKal_J$. The size of each stabilization contribution is
+set by the geometry through the diagonal cell moments,
 \begin{equation}
 M_{It}=\int_{\OmI}(x_t-x_{It})^2\,\dd\Omega.
 \label{eq:nsni-moments}
@@ -112,28 +122,27 @@ mobility tensor, the smooth volume matrix is
 +\sum_{I,t,q,r}M_{It}H_{ItqJ}A_{Iqr}H_{ItrL}.
 \label{eq:nsni-volume}
 \end{equation}
-The moment index $t$ selects the implicit-gradient component: its term is
-$M_{It}\nabla U_{tJ}\cdot\mbf A_I\nabla U_{tL}$. It is not a moment
-weight on the derivative in direction $t$ of the entire implicit-gradient
-vector. For scalar mobility $\mbf A_I=k_I\mbf I$, this is the scalar
-specialization of the published NSNI construction. The tensor contraction is the extension
-used here. The diagonal-moment approximation omits first and mixed moments
-on irregular cells whose particles need not be their centroids; it is not an
-exact expanded-cell quadrature. There is no fitted stabilization coefficient
-multiplying the second term. The test correction makes the resulting volume
-matrix generally nonsymmetric.
+The first term is the nodally integrated flow contribution. The second
+weights the variation of each implicit-gradient component by the corresponding
+cell moment: $M_{It}\nabla U_{tJ}\cdot\mbf A_I\nabla U_{tL}$.
+For scalar mobility, $\mbf A_I=k_I\mbf I$, this gives the scalar NSNI
+construction; the tensor contraction is the extension used in our comparison.
+The cell moments set the stabilization magnitude without a fitted coefficient.
+On irregular cells, the retained diagonal moments omit first and mixed
+moments, so this approximation is not exact expanded-cell quadrature.
+The corrected test gradients generally make the volume matrix nonsymmetric.
 
 \subsection{Conservative enriched CWF-II extension}
 \label{sec:named-boundary}
 
-The consistent weak form CWF-II of \citet{hillman2021consistent} retains both
-negative boundary consistency terms while enforcing essential data through
-physical-boundary degrees of freedom. Removing a Nitsche penalty without
-those constraints would not implement CWF-II. We combine its smooth boundary
-terms with the volume matrix above, direct-gradient interior jump couplings,
-and a total-trace constraint for the enriched field. This combination, its
-smooth quotient, and its reaction-flux transfer are the present enriched
-extension; the original smooth-space analysis does not prove them.
+Prescribed pressure must constrain the total field seen by the fluid at
+the boundary, including the cell correction. We use the CWF--II boundary
+terms of \citet{hillman2021consistent} together with constraints at selected
+physical-boundary points. Both boundary consistency terms are retained.
+We combine them with the NSNI volume matrix and direct-gradient interior
+couplings to obtain the enriched formulation below. The total-trace
+constraints and their conservative reaction transfer are part of this
+extension and are verified separately from the published smooth-space method.
 
 For the interior flux replace $k_ID_Ip_h$ in \eqref{eq:local-balance} by
 $\mbf A_I\nabla p_h^{\mathrm{RK}}(\mbf x_I)$. Both interior consistency
@@ -149,37 +158,34 @@ a_{\partial}(p,v)&=-\sum_f\langle n\cdot\mbf A\nabla p^{\mathrm{RK}},v\rangle_f
 \end{aligned}
 \label{eq:cwf-boundary}
 \end{equation}
-There is no boundary penalty. For each boundary-cell/physical-side pair, a
-trace point is the length-weighted centroid of that side segment. It is an
-off-node physical-boundary degree of freedom, not an additional RK basis
-particle. The constraint uses $T=[S_{\partial},P_{\partial}]$, where
-each row of $S_{\partial}$ contains the RK shape values at the corresponding
-grouped trace point and $P_{\partial}$ selects the owner enrichment, so $T(c,o)=g_{\partial}$ imposes
-the \emph{total} trace at those points. Fine facets remain boundary quadrature
-points; strong agreement is not asserted at every point between constraints.
+Instead of a boundary penalty, we constrain the pressure at a trace point
+for each boundary-cell and physical-side pair. This point is the
+length-weighted centroid of the associated side segment. The map
+$T=[S_{\partial},P_{\partial}]$ combines the RK shape values in
+$S_{\partial}$ with the adjacent cell correction selected by $P_{\partial}$.
+Thus, $T(c,o)=g_{\partial}$ prescribes the total pressure at the trace
+points. These points impose boundary conditions without adding RK basis
+particles. Fine facets continue to supply boundary quadrature, and the
+constraints apply at the selected points rather than everywhere between them.
 
-Let $z=(c,o)$, let $A_*$ and $b_*$ contain the volume, interior and boundary
-terms just specified, and let $a=(V,0)$. A mean-zero smooth trial and test
-quotient retains every independent cellwise-constant test. Its bordered
-realization is
+We impose these pressure conditions with reaction multipliers and remove
+the redundant constant by requiring a zero mean for the smooth coefficients.
+The same mean restriction is used for smooth tests, while every independent
+cell-indicator equation is retained. If $z=(c,o)$, $A_*$ and $b_*$ contain
+the volume, interior, and boundary contributions above, and $a=(V,0)$,
+the resulting system is
 \begin{equation}
 \begin{bmatrix}A_*&T^{\mathsf T}&a\\T&0&0\\a^{\mathsf T}&0&0\end{bmatrix}
 \begin{bmatrix}z\\\lambda\\\mu\end{bmatrix}
 =\begin{bmatrix}b_*\\g_{\partial}\\0\end{bmatrix}.
 \label{eq:cwf-quotient}
 \end{equation}
-The matrix is generally nonsymmetric. Because the corrected smooth gradients need not annihilate the constant
-coefficient combination, $\sum_J\widetilde G_{IqJ}$ need not vanish and
-$\mu$ need not vanish. The artifact field named
-\texttt{projected\_equation\_residual} records the normalized full bordered-system
-residual, not an explicitly projected residual. Its numerator is the maximum
-absolute residual of the original, unequilibrated bordered system; its
-denominator is the larger of unity and the maximum absolute right-hand-side
-entry. Satisfying that stronger algebraic check implies the constrained
-projected equations. The trace error is the maximum absolute mismatch between
-the total trace and its prescribed value. We also check
-trace constraints and each unprojected $P_0$ balance rather than assuming a
-symmetric gauge mode.
+The multiplier $\lambda$ supplies the boundary reactions, and $\mu$
+enforces the mean condition. Because the corrected test gradients can have
+a nonzero constant-coefficient combination, $\mu$ need not vanish.
+We check the full constrained-system residual, the prescribed total traces,
+and every cell balance. Their numerical definitions are given in
+\cref{sec:appendix:residuals}.
 
 For a boundary group $\ell$ with length $L_\ell$, distribute its reaction over
 its fine facets. The outgoing flux is
@@ -188,11 +194,11 @@ F_f^{D,*}=-|f|n_f\cdot\mbf A_I\nabla p_h^{\mathrm{RK}}(\mbf x_f)
 +\frac{|f|}{L_\ell}\lambda_\ell,\qquad f\in\ell.
 \label{eq:cwf-reaction-flux}
 \end{equation}
-The reaction contributions sum to $\lambda_\ell$, exactly the corresponding
-entry in $P_{\partial}^{\mathsf T}\lambda$. Thus the $P_0$ rows retain the
-boundary-inclusive balance with $F_f^{D,*}$ replacing the Nitsche flux.
-The reaction is part of the constrained solve, not a flux reconstruction
-performed to force a previously unbalanced solution to conserve.
+Summing the distributed contribution over the boundary group gives
+$\lambda_\ell$, the same reaction that enters the adjacent cell's pressure
+equation through $P_{\partial}^{\mathsf T}\lambda$. Consequently,
+$F_f^{D,*}$ closes the boundary-cell balance in place of the Nitsche flux.
+The boundary flow is obtained as part of the constrained pressure solution.
 
 The high-contrast solves use two-sided sparse equilibration and iterative
 refinement. Factorization is in double precision, while solution accumulation

@@ -1,38 +1,50 @@
 \section{Conclusions}
 \label{sec:conclusions}
 
-Adding cellwise-constant tests to a smooth RK approximation supplies the
-control-volume equations absent from the continuous test space. In the
-boundary-smoothed interior-penalty baseline, those equations contain the same
-single-valued interior flux and Nitsche boundary flux used to recompute local
-balance. Interior cancellation gives global balance, while the representation
-gauge removes the redundant constant shared by the two component spaces.
-The adjoint lifting and boundary trace couple the components, so conservation
-must not be interpreted as a decoupling of their pressure accuracy.
+A pressure approximation used for transport must provide more than a smooth
+pressure field: its flux must balance injection and production in each
+control volume. Adding cellwise constants to the RK pressure and test spaces
+supplies these local equations. The smooth reconstruction determines the
+cell gradients, while the correction differences contribute to the shared
+interface flux. Both components are found from the same coupled pressure
+system. Removing their redundant constant representation makes the
+coefficients unique without restricting the physical pressure field.
 
-The baseline checks exercise nonhomogeneous linear exactness, manufactured
-pressure convergence on uniform and perturbed clouds, and local balance
-including the boundary cells for heterogeneous scalar mobility. A separate
-spectrum experiment finds no additional near-null modes in the tested
-smoothed operators; its gradient-difference regularizer changes conditioning.
-The analytical transport benchmark tests a constant-velocity Buckley--Leverett
-specialization and its open-system water balance. Periodic interpolation and first derivatives
-agree between direct and FFT application. Cached timings show the dependence
-on support size, but no FFT pressure solve or universal speedup is demonstrated.
+The boundary-smoothed formulation and the VC--NSNI extension provide two
+verified realizations of this construction. The former uses Nitsche fluxes
+at prescribed-pressure boundaries. The latter uses implicit-gradient
+stabilization and total-trace constraints, whose reactions contribute to
+the boundary-cell balance. Nonhomogeneous patch tests, manufactured
+pressure refinement, and independently recomputed cell balances support
+the recorded implementations. These checks assess complementary properties:
+polynomial reproduction, accurate pressure approximation, and conservation
+of the discrete source.
 
-The evidence must answer four distinct questions: whether
-the approximation reproduces linear fields, whether the weak integration is
-consistent, whether the coupled system is stable and accurate, and whether
-the computed flux satisfies each discrete balance.
+The complete periodic pressure operator can be evaluated through FFTs.
+This includes the NSNI stabilization, interior consistency couplings, and
+pressure-jump penalty. Heterogeneous mobility remains a physical-space
+multiplication, so the Fourier acceleration does not require a uniform
+material or frozen saturation. A constant-mobility block inverse provides
+an effective reference solve for the implicit pressure iteration in the
+examples considered here.
 
-The separate VC-NSNI/CWF-II extension uses a support-local test correction,
-implicit higher gradients, and strong total-trace constraints. Its retained
-reaction flux closes the boundary-cell balances, and its own tests include
-nonhomogeneous convergence and a rotated anisotropic conservation case.
-These are finite numerical checks, not a transfer of the published
-smooth-space theorem to the enriched space. General anisotropic pressure
-accuracy and gravity-driven flow, evolving-mobility two-phase coupling,
-three-dimensional clouds, and accelerated non-periodic pressure solves require
-further verification. The reproducible baseline provides a
-reference against which those extensions can be evaluated without confusing
-conservation with accuracy or transform equivalence with acceleration.
+The two-dimensional displacement calculation couples this pressure solve
+to explicit upwind saturation transport. Sparse factorization, FFT--CG,
+and FFT relaxation produce matching solutions at the stated pressure
+tolerance. On the larger tested CPU grids, FFT--CG reduces the total
+computational cost; relaxation spends more iterations converging the same
+pressure equations. The comparison therefore supports retaining IMPES
+with an implicit FFT pressure solve for this problem. Spatial and temporal
+refinement of the coupled displacement, together with the analytical
+Buckley--Leverett benchmark, provide separate evidence for transport
+accuracy and conservative water inventory.
+
+The present acceleration relies on a uniform periodic lattice. Extending
+the same benefit to physical boundaries or irregular particle clouds
+requires additional operator treatment. GPU execution also requires
+verification and timing on the target hardware. Gravity, capillarity, and
+experimental comparisons remain further steps toward application-specific
+flow models. The formulation and reproducible examples establish a basis
+for those developments: a shared conservative flux, the actual stabilized
+RK operator, and direct comparisons of solution accuracy and computational
+cost.

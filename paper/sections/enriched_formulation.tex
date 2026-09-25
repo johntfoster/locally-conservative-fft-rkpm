@@ -1,19 +1,31 @@
 \section{Enriched reproducing-kernel formulation}
 \label{sec:formulation}
 
+In Darcy flow, the pressure gradient determines how much fluid crosses the
+boundary of a control volume. That flow must balance the local injection or
+production rate before it is used to transport a second phase. A smooth
+pressure approximation provides the gradient, but its usual weak equations
+do not impose a separate balance on every control volume. Here, we retain
+the smooth reproducing-kernel reconstruction and add a constant pressure
+correction in each nodal domain. The additional test functions supply the
+missing balance equations. The pressure components are solved together, with
+one shared flux assigned to each interface.
+
 \subsection{Reproducing-kernel approximation}
 
-Let $\{\mbf x_{I}\}_{I=1}^{N}$ be a set of particles with associated volumes
-$V_{I}$ that cover the domain of interest $\Omega\subset\mathbb{R}^{d}$. The
-reproducing-kernel approximation of a field $u$ is
+We represent the porous domain $\Omega\subset\mathbb{R}^{d}$ by particles
+at positions $\{\mbf x_{I}\}_{I=1}^{N}$, with associated volumes $V_I$.
+Each particle contributes to the reconstructed field over a surrounding
+support. For a scalar field $u$, the approximation is
 \begin{equation}
 u_{h}^{\mathrm{RK}}(\mbf x) \;=\; \sum_{I=1}^{N} \RKal_{I}(\mbf x)\,u_{I},
 \qquad
 \RKal_{I}(\mbf x) \;=\; \varphi_{a}(\mbf x-\mbf x_{I})\,\mc{C}(\mbf x;\mbf x-\mbf x_{I})\,V_{I},
 \label{eq:rkpm-approx}
 \end{equation}
-where $\varphi_{a}$ is a compactly supported window of radius $a$ and the
-correction function is built from a monomial basis
+where $u_I$ are the approximation coefficients and $\varphi_a$ is a window
+with support radius $a$. The correction $\mc C$ makes the reconstruction
+reproduce prescribed polynomial fields. It is built from the monomial basis
 $\Pvec(\mbf x)=[1,x_{1},x_{2},x_{1}^{2},x_{1}x_{2},x_{2}^{2},\dots]^{\mathsf T}$
 of degree $p$,
 \begin{equation}
@@ -29,24 +41,24 @@ with moment matrix
 \varphi_{a}(\mbf x-\mbf x_{J})\,V_{J}.
 \label{eq:moment}
 \end{equation}
-The implementation uses a radial cubic-spline window and a linear basis;
-higher polynomial degrees in the notation are not tested here.
-The construction \eqref{eq:correction}--\eqref{eq:moment} enforces the
-reproducing condition
+We use a radial cubic-spline window and a linear basis in the numerical
+examples. The more general notation also describes higher polynomial degrees,
+although those degrees are not part of the present tests.
+The correction enforces
 \begin{equation}
 \sum_{I}\RKal_{I}(\mbf x)\,\Pvec(\mbf x_{I}-\mbf x) \;=\; \Pvec(\mbf 0),
 \label{eq:reproducing}
 \end{equation}
-so the shape functions reproduce polynomials up to degree $p$ and, in
-particular, form a partition of unity, $\sum_{I}\RKal_{I}\equiv 1$. Only
-$\RKal_{I}$ with $\|\mbf x-\mbf x_{I}\|\le a$ contribute at $\mbf x$, which is
-the nonlocal support sum that motivates the transform representation of
-\cref{sec:fft}.
+Thus, the approximation reproduces polynomials up to degree $p$. In
+particular, $\sum_I\RKal_I\equiv1$, so a uniform set of coefficients
+reconstructs a constant field. Only particles within distance $a$ contribute
+at a given point. Evaluating these overlapping contributions is the repeated
+operation that we express using Fourier transforms in \cref{sec:fft}.
 
 \subsection{Nodal representative domains and the enriched space}
 
-Let the nodal representative domains form a non-overlapping partition of the
-domain,
+To state a local fluid balance, we associate a control volume $\OmI$ with
+each particle. These nodal domains cover the porous body without overlapping:
 \begin{equation}
 \Tn=\{\OmI\}_{I=1}^{N},
 \qquad
@@ -70,58 +82,78 @@ The same effective measure is used in the baseline interior penalty.
 The geometry refinement is fixed in the recorded tests, so their convergence
 includes this geometry construction as well as the pressure discretization.
 
-The cellwise correction supplies independent balance tests while retaining
-the smooth pressure reconstruction. We therefore define the enriched space
-as a sum, not a direct sum,
+A constant correction in one control volume can change its interface
+pressure jumps without requiring a discontinuity in the smooth RK
+reconstruction. We include these corrections in both the pressure and test
+spaces. The resulting approximation space is
 \begin{equation}
 \Vh=\Vrk+\Vpz(\Tn),\qquad \Vrk=\operatorname{span}\{\RKal_I\}.
 \label{eq:space}
 \end{equation}
-Here the enrichment is constant within each control volume,
+Here, $\Vpz(\Tn)$ contains fields that are constant within each control volume.
+Its basis functions select individual cells:
 \begin{equation}
 \Vpz(\Tn)=\operatorname{span}\{\ind{I}\}_{I=1}^{N},\qquad
 \ind{I}(\mbf x)=\begin{cases}1,&\mbf x\in\OmI,\\0,&\text{otherwise}.\end{cases}
 \label{eq:pzero}
 \end{equation}
-The pressure has a continuous reconstruction and a cellwise correction,
+The total pressure is the sum of the smooth reconstruction and the cell
+correction,
 \begin{equation}
 p_h=\sum_I\RKal_I c_I+\sum_I\ind{I}o_I
 =p_h^{\mathrm{RK}}+p_h^{P_0}.
 \label{eq:pdecomposition}
 \end{equation}
-The coefficients $c_I$ are not nodal pressures: at particle $J$ the pressure is
-$\sum_I\RKal_I(\mbf x_J)c_I+o_J$. Both component spaces contain constants.
-Consequently $(c,o)$ and $(c+\alpha\mbf1,o-\alpha\mbf1)$ represent the same
-field. Dirichlet data fix the physical pressure level but do not remove this
-representation freedom. The baseline solve imposes the gauge
-$\sum_I V_I c_I=0$ with a Lagrange multiplier.
+The coefficients $c_I$ specify the reconstruction; the pressure at particle
+$J$ is $\sum_I\RKal_I(\mbf x_J)c_I+o_J$. Since both component spaces
+contain constant fields, the same uniform offset can be assigned to either
+component. Consequently, $(c,o)$ and $(c+\alpha\mbf1,o-\alpha\mbf1)$
+represent the same total pressure. This freedom concerns the uniform offset;
+the differences between neighboring corrections still allow pressure jumps
+and supply the cellwise balance tests. For this reason, \eqref{eq:space}
+is a sum rather than a direct sum.
 
-For an interior interface $e=\GamIJ$, choose the normal $\nIJ$ from $I$ to $J$.
-We use
+We choose a unique representation by imposing $\sum_I V_I c_I=0$ with a
+Lagrange multiplier in the baseline solve. This condition sets the mean of
+the smooth coefficients, not the physical pressure datum. Prescribed pressure
+on the boundary fixes the physical level but leaves the freedom to transfer
+a constant between the two components.
+
+To assign a shared flux to the interface $e=\GamIJ$, we orient its normal
+$\nIJ$ from cell $I$ toward cell $J$. The pressure jump and average of a
+quantity $q$ across that interface are defined by
 \begin{equation}
 \jump{p}_{IJ}=p|_{\OmI}-p|_{\OmJ},\qquad
 \avg{q}_{IJ}=\tfrac12(q|_{\OmI}+q|_{\OmJ}).
 \label{eq:jump-average}
 \end{equation}
-The smooth trace is continuous, so $\jump{p_h}_{IJ}=o_I-o_J$.
-A shared face is evaluated once and its flux is applied with opposite signs
-in the two neighboring balances.
+The smooth pressure has the same trace on both sides, so the jump is
+$\jump{p_h}_{IJ}=o_I-o_J$. We evaluate each shared face once. Its outward
+flux for one cell is the inward flux for its neighbor, which ensures that
+internal transfers cancel when the cell balances are summed.
 
 \subsection{Baseline weak form and boundary treatment}
 
-We consider the gravity-free scalar-mobility Darcy problem
+For the baseline formulation, we consider steady Darcy flow with scalar
+mobility $k$, source density $q$, and prescribed boundary pressure $g$.
+Neglecting gravity gives
 \begin{equation}
 -\nabla\cdot(k\nabla p)=q\quad\text{in }\Omega,\qquad
 p=g\quad\text{on }\partial\Omega,\qquad k>0.
 \label{eq:darcy}
 \end{equation}
-The reported baseline uses Dirichlet data on the full physical boundary.
-Tensor mobility, gravity, and general mixed boundary data require separate
-implementation and validation. Let $D_I p$ denote the cellwise smoothed
-gradient defined in \cref{sec:nodal}; it acts only on the smooth component.
-Let $\langle\cdot,\cdot\rangle_e$ denote the chosen face quadrature, and let
-$p_f$ be the total pressure trace at a boundary quadrature point.
-The symmetric interior-penalty baseline seeks $p_h$ such that
+The baseline examples prescribe pressure on the full physical boundary and
+use scalar mobility. Tensor mobility, gravity, and mixed boundary conditions
+require their own verification. The operator $D_Ip$, defined in
+\cref{sec:nodal}, averages the smooth pressure gradient over cell $I$.
+The constant correction has no gradient inside the cell, but it contributes
+to the interface jump and the boundary pressure trace $p_f$.
+
+The weak form combines flow within cells with pressure and flux coupling
+across their faces. We use a symmetric interior-penalty formulation and
+Nitsche terms to impose the boundary pressure. With
+$\langle\cdot,\cdot\rangle_e$ denoting the selected face quadrature,
+we seek $p_h$ satisfying
 \begin{equation}
 \begin{aligned}
  a_h(p_h,v_h)={}&\sum_I V_I k_I D_Ip_h\cdot D_Iv_h\\
@@ -137,12 +169,14 @@ The symmetric interior-penalty baseline seeks $p_h$ such that
 \end{aligned}
 \label{eq:mixed-weak}
 \end{equation}
-Interior sums run over unordered interfaces once; the normal in each average
-is fixed by its orientation. Boundary gradients use the owning cell, and
-boundary traces use the RK shape functions at the facet center plus its
-owner's enrichment. The baseline penalties are specified in
-\cref{sec:nodal}. The second interior term is the adjoint lifting: it couples
-the enrichment jump to the smooth test gradient and must not be omitted.
+Each interior interface appears once in the sums, using its assigned normal.
+At the physical boundary, the gradient is taken from the adjacent cell and
+the pressure trace combines the RK reconstruction at the facet center with
+that cell's correction. The penalty coefficients are specified in
+\cref{sec:nodal}. The two interior consistency terms couple the smooth
+pressure gradients and cell corrections in both directions. In particular,
+the second term, often called the adjoint lifting, couples the pressure jump
+to the smooth test gradient.
 
 For a smooth test $\RKal_J$, the jump of the test vanishes, but the adjoint
 lifting remains. Writing $a_D$ and $\ell_D$ for the boundary terms above gives
@@ -153,15 +187,18 @@ lifting remains. Writing $a_D$ and $\ell_D$ for the boundary terms above gives
 =\sum_I V_Iq_I\RKal_J(\mbf x_I)+\ell_D(\RKal_J).
 \label{eq:smooth-eq}
 \end{equation}
-In matrix notation the smooth source vector is $S^{\mathsf T}(Vq)$, with
-$S_{IJ}=\RKal_J(\mbf x_I)$, whereas the enrichment source vector is $Vq$.
-The smooth and enrichment equations are coupled; conservation does not imply
-that the smooth solution is unaffected by enrichment.
+The smooth source vector is therefore $S^{\mathsf T}(Vq)$, where
+$S_{IJ}=\RKal_J(\mbf x_I)$. The cell-indicator tests instead receive $Vq$.
+The pressure reconstruction and cell corrections are found from this coupled
+system. Enforcing cellwise balance can change the smooth pressure solution
+as well as the corrections.
 
 \subsection{Boundary-inclusive cellwise conservation}
 
-Testing with $\ind{I}$ removes all terms containing its cellwise gradient.
-The remaining equation is
+The local balance follows by choosing the test function that is one in
+cell $I$ and zero in the other cells. Its gradient vanishes inside every
+cell, leaving only interface and boundary contributions. The resulting
+pressure equation is
 \begin{equation}
 \begin{aligned}
 \sum_{J\in\mc N(I)}\FIJ+\sum_{f\subset\partial\OmI\cap\partial\Omega}F^D_f
@@ -172,12 +209,13 @@ F^D_f&=|f|\left[-k_ID_Ip_h\cdot n_f+\beta_f(p_f-g_f)\right].
 \end{aligned}
 \label{eq:local-balance}
 \end{equation}
-Both $F_{IJ}$ and $F_f^D$ are positive out of the cell. The code's baseline
-boundary helper stores $\Phi_f=-F_f^D$ and subtracts it in the residual; that
-storage convention gives the same equation. The Nitsche lifting of nonzero
-Dirichlet data is part of this flux, not an optional boundary correction.
-The source $Q_I$ is the chosen discrete quadrature of the source, rather than
-an asserted exact integral for arbitrary $q$.
+Both fluxes are positive outward. The interior flux contains the average
+Darcy flux and the correction supplied by the pressure jump. The boundary
+flux also contains the difference between the computed trace and prescribed
+pressure. This boundary contribution must be retained when checking the
+balance of a cell that touches the physical boundary.
+Here, $Q_I=V_Iq_I$ is the source evaluated with the chosen nodal quadrature;
+its accuracy as an integral depends on the spatial variation of $q$.
 
 Reorienting an interior face reverses its normal and its pressure jump, hence
 \begin{equation}
@@ -190,17 +228,20 @@ The independently recomputed balance residual is
 \sum_{f\subset\partial\OmI\cap\partial\Omega}F_f^D-\QI.
 \label{eq:residual}
 \end{equation}
-It vanishes up to the algebraic solve residual and floating-point summation
-error because it is the enrichment row of the system. This property does not
-require an exact pressure approximation. It also does not guarantee a small
-pressure error, a well-conditioned system, or existence of a solution for an
-arbitrary penalty.
+This residual is the cell-indicator equation of the pressure system, so it
+vanishes to the accuracy of the linear solve and floating-point summation.
+Local conservation is therefore enforced as part of the pressure calculation.
+Pressure accuracy and stability must still be assessed separately: a
+conservative solution can have appreciable discretization error, and the
+choice of penalty affects the coupled system.
 Summing over all cells cancels each interior flux and gives
 \begin{equation}
 \sum_I\QI=\sum_{f\subset\partial\Omega}F_f^D.
 \label{eq:global-balance}
 \end{equation}
-Thus the discrete source equals the net outward boundary flow. For a smooth
-exact solution the interior pressure jump vanishes and the flux reduces to the
-quadrature of the Darcy flux. Accuracy of that quadrature and stability of the
-coupled solve remain separate requirements from the algebraic balance identity.
+The total discrete source thus equals the net outward boundary flow.
+For a smooth exact pressure, the interior jump is zero and the numerical
+flux reduces to the selected quadrature of the Darcy flux. This limiting
+case connects the conservative interface construction to the physical flow
+law; the numerical examples test how accurately the discrete pressure and
+flux approach that solution.

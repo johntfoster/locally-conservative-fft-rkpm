@@ -1,10 +1,14 @@
 \section{FFT-accelerated reproducing-kernel operators}
 \label{sec:fft}
 
-A periodic uniform lattice gives the RK interpolation matrix a translated-row
-structure. This permits a Fourier representation, regardless of whether a
-transform is faster than summing the compact support directly. We derive that
-representation and distinguish it from the operators exercised by the code.
+During a two-phase calculation, changing saturation changes the mobility and
+requires a new pressure solution. Repeated evaluation of the overlapping RK
+supports can then account for a substantial part of the work. On a uniform
+periodic lattice, the same set of shape-function weights is translated from
+one particle to the next. We use this structure to evaluate the complete
+enriched pressure operator with FFTs, including the implicit-gradient
+stabilization. The periodic square provides a controlled setting in which
+the direct and Fourier implementations solve the same discrete flow problem.
 
 \subsection{Convolutional structure}
 
@@ -54,29 +58,115 @@ correction coefficients, not just differentiation of the window. The kernel
 transform is cached for a fixed lattice; each timed application transforms
 the input field and applies the inverse transform.
 
-\subsection{Scope of the operator experiment}
+\subsection{The complete pressure operator on a periodic square}
 
-The pressure solver assembles sparse matrices from the RK gradients and uses
-a sparse direct solve. It does not use FFTs. Likewise, the reported Fourier
-experiment does not implement a coupled transformed divergence, stabilization, or
-boundary-corrected Darcy operator. Such operators are possible extensions of
-\eqref{eq:derivative-convolution}, not consequences numerically established by
-these operator comparisons.
+The FFT must evaluate every part of the pressure equations if its cost is to
+be compared with a conventional pressure solve. We therefore retain the
+smooth volume term, NSNI stabilization, both interior consistency couplings,
+and the pressure-jump penalty. On a uniform periodic square with spacing $h$,
+each cell has area $h^2$ and diagonal second moments $h^4/12$.
+The periodic gradient columns sum to zero, so the consistency correction in
+\eqref{eq:nsni-test-correction} vanishes. There is no physical-boundary term
+on this domain.
 
-For $M$ particles and $s$ support neighbors, a direct stencil application has
-work $\mathcal O(Ms)$, whereas a multidimensional FFT has work
-$\mathcal O(M\log M)$. At fixed support-radius-to-spacing ratio, $s$ is fixed
-and the direct route is already linear in $M$. Transform use is therefore a
-performance choice depending on support size, reuse, and implementation; the
-round-off equivalence test does not establish a speed advantage.
+Let $S$ map smooth coefficients to particle pressures, $D_q$ evaluate their
+direct gradients in coordinate direction $q$, and $H_{tq}$ evaluate the
+implicit derivative defined in \eqref{eq:nsni-implicit}. Write
+$W_k=\operatorname{diag}(k_I)$ for the current scalar mobility. The smooth
+volume matrix is
+\begin{equation}
+K=h^2\sum_q D_q^{\mathsf T}W_kD_q
+ +\frac{h^4}{12}\sum_{t,q}H_{tq}^{\mathsf T}W_kH_{tq}.
+\label{eq:fft-full-volume}
+\end{equation}
+The second term is the NSNI stabilization itself. It is evaluated through
+its implicit-derivative stencils, including derivatives of the RK moment
+correction, rather than replaced by a spectral filter or an ordinary Hessian.
 
-\subsection{Limits of the transform representation}
+For faces normal to coordinate direction $q$, define the difference and
+average operators by $(J_qo)_I=o_I-o_{I+e_q}$ and
+$(B_qv)_I=(v_I+v_{I+e_q})/2$, with periodic indexing. The penalty matrix is
+$T_q=\operatorname{diag}(\eta B_qk/h)$. The integrated outward flux on each
+positive coordinate face is
+\begin{equation}
+f_q=h\left(-B_qW_kD_qc+T_qJ_qo\right).
+\label{eq:fft-face-flux}
+\end{equation}
+Using this flux and its adjoint coupling gives the pressure system
+\begin{equation}
+\begin{bmatrix}
+ K & -h\sum_qD_q^{\mathsf T}W_kB_q^{\mathsf T}J_q\\
+ -h\sum_qJ_q^{\mathsf T}B_qW_kD_q & h\sum_qJ_q^{\mathsf T}T_qJ_q
+\end{bmatrix}
+\begin{bmatrix}c\\o\end{bmatrix}
+=h^2\begin{bmatrix}S^{\mathsf T}q\\q\end{bmatrix}.
+\label{eq:fft-full-system}
+\end{equation}
+The second block row states the cell balance
+$\sum_qJ_q^{\mathsf T}f_q=h^2q$. We verify it by independently scattering
+the face fluxes into their adjacent cells. Periodicity requires zero net
+source. We also set the means of $c$ and $o$ to zero: one condition removes
+the redundant constant representation, and the other chooses the physical
+pressure datum.
 
-On a non-periodic domain, truncated supports change the boundary rows. On a
-perturbed cloud, local particle arrangements change interior rows as well.
-The periodic convolution then ceases to represent the full RK matrix. We
-report the geometric fraction of particles within a window radius of the
-boundary, but do not apply or validate a hybrid boundary-correction operator.
-The FFT comparison is restricted to the periodic uniform lattice. Moving
-lattices, irregular-cloud acceleration, and an FFT-based pressure solve remain
-outside this experiment.
+All fixed RK operators in \eqref{eq:fft-full-system} are circular
+convolutions. Their transposes use the complex conjugates of the same
+Fourier symbols. Mobility, however, varies from cell to cell as the
+saturation evolves. Products such as $D_q^{\mathsf T}W_kD_qc$ are evaluated
+by transforming the derivative, multiplying by mobility in physical space,
+and applying the transpose derivative. Thus, the transforms accelerate the
+full heterogeneous operator without treating the mobility as uniform.
+
+\subsection{Implicit solution and pressure relaxation}
+
+We compare two ways to solve \eqref{eq:fft-full-system} using the same
+FFT operator. The implicit solver uses preconditioned conjugate gradients.
+Its preconditioner replaces the current mobility by its spatial mean. For
+that constant reference, the Fourier transform reduces the coupled pressure
+system to a small block at each wave vector. Inverting those blocks provides
+a direct reference solve; the zero wave vector is removed by the two mean
+conditions. Variable mobility remains in every application of the full
+pressure residual.
+
+For comparison, we also solve pressure by damped relaxation. With $A$ the
+full matrix, $b$ its load, and $P$ the constant-mobility reference operator,
+the iteration is
+\begin{equation}
+z^{m+1}=z^m+\omega P^{-1}(b-Az^m),\qquad z=(c,o),\qquad
+\omega=0.8\,\frac{\overline{k}}{\max_I k_I}.
+\label{eq:fft-relaxation}
+\end{equation}
+The means are removed after each update. This iteration advances a pressure
+correction in an artificial time; it does not introduce physical fluid
+compressibility. Both solvers stop on the same recomputed relative pressure
+residual. Each then supplies fluxes to the same explicit saturation update,
+so both calculations retain the IMPES time-stepping scheme. The comparison
+therefore measures the cost of converging the pressure equations rather than
+mixing a solver change with a change in the physical model.
+
+The serial reference explicitly assembles the sparse blocks in
+\eqref{eq:fft-full-system} and factors the resulting matrix at each pressure
+step. It removes one coefficient from each constant nullspace before
+factorization and restores the zero-mean convention afterward. This avoids
+dense constraint columns while retaining the same pressure and flux solution.
+Setup, pressure solves, and complete transport runs are timed separately.
+A batched FFT implementation also supports device-resident arrays; GPU
+performance requires measurements on the target device and is not inferred
+from the CPU timings reported here.
+
+\subsection{Computational scope}
+
+For $M$ particles and $s$ support neighbors, direct support evaluation costs
+$\mathcal O(Ms)$, whereas the multidimensional transforms cost
+$\mathcal O(M\log M)$. At fixed support-radius-to-spacing ratio, $s$ is
+fixed. Consequently, the useful comparison is the measured cost of the
+complete calculation at a stated support size and accuracy, including
+pressure iterations and mobility updates.
+
+The present FFT pressure solve uses a periodic uniform lattice. Truncated
+supports on a physical boundary and spatially varying particle arrangements
+change the RK weights, so those operators require additional treatment.
+The non-periodic boundary calculations elsewhere in the paper remain direct
+implementations. Within the periodic setting, the direct and FFT routes
+provide two realizations of the same complete stabilized, locally
+conservative pressure equations.

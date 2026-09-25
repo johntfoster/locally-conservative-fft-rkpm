@@ -2,7 +2,7 @@
 
 Develop a finished, independently reviewed paper and reproducible code for
 locally conservative, nodally integrated RKPM, with carefully separated
-numerical formulations and FFT operator experiments.
+numerical formulations, complete FFT pressure solves and coupled two-dimensional transport.
 
 The structural contribution is the enriched space: smooth RK coefficients plus
 cellwise constants, with the redundant constant representation removed by a
@@ -24,11 +24,16 @@ proof of approximation accuracy or stability.
    every plotted method. Tensor/anisotropic claims require a tensor test.
 4. Establish direct/FFT interpolation and derivative equivalence independently
    of the Darcy solve. Measure timing against compact direct support sums at
-   stated support sizes; do not infer speedup from equivalence. A full FFT
-   pressure solver remains distinct work.
+   stated support sizes; do not infer speedup from equivalence. Implement the
+   full periodic pressure operator, including NSNI stabilization and enrichment
+   couplings. Compare serial sparse solution, FFT implicit solution and pressure
+   relaxation within the same IMPES update. Verify GPU execution on designated
+   hardware before reporting device performance.
 5. Demonstrate conservative upwind transport with an analytical
    Buckley–Leverett benchmark. Distinguish constant-flux transport from a
-   general evolving-mobility multiphase simulator.
+   evolving-mobility two-dimensional displacement. Verify spatial and temporal
+   refinement and match accuracy when comparing runtime. Gravity, capillarity
+   and experimental validation remain separate extensions.
 6. Build a manuscript whose numbers come from generated artifacts, reproduce
    all validation and figures, then complete the frozen-snapshot acceptance
    and editorial cycles and deliver the matching PDF.

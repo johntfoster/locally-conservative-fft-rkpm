@@ -63,12 +63,12 @@
     }
   },
   "verification": {
-    "infrastructure": "72 tests and complete make reproduce pass in the manifest-created conda environment; offline supplement restore and hash/tamper checks pass. No production deployment performed.",
-    "implementation": "Boundary-inclusive baseline conservation, periodic interpolation/derivative FFT equivalence, and separate VC-NSNI/CWF-II algebra/trace/conservation/SVD gates pass. Full comparison contains 56 cases; failed pre-refinement evidence is retained. Numerical sources: d6aeb0729aa7d2687ec308e54661510bc2d99f16.",
+    "infrastructure": "81 tests, full numerical validation, generated figures and macros, canonical PDF build, and artifact/generated-output/manuscript/provenance audits pass against numerical source 1b1493a880621f83b1dac4b8dc2e7d516112ebf1. Fresh simulated peer review and GPU verification remain pending. No deployment performed.",
+    "implementation": "Boundary-inclusive baseline and VC-NSNI/CWF-II checks are retained. Full periodic FFT pressure action including implicit stabilization matches sparse assembly; sparse LU, FFT-CG and FFT relaxation give matching coupled IMPES results with independent balance checks. GPU backend is implemented but not hardware-verified.",
     "analytical": "Nonhomogeneous affine patch gates pass on uniform and perturbed 1D/2D clouds for both named paths. Primary-source method identities and boundary-reaction extension are documented separately. The Buckley-Leverett benchmark is classified analytical in both artifacts and provenance.",
-    "convergence": "Baseline 8-to-64 sequence regenerated after smooth source-load correction. Separate nonhomogeneous 8-to-32 comparisons pass decreasing-error and fitted-rate >=1.5 gates. Measured rates are not a universal-order theorem.",
+    "convergence": "Existing baseline and named-method pressure studies are retained. Periodic manufactured pressure and coupled 2D spatial/time saturation refinement pass. The transport reference is a finer numerical solution, not a continuum exact solution or experiment.",
     "finite_deformation": "outside implemented scope; not claimed",
-    "physical_validation": "Not performed; no experimental validation or fully coupled evolving-mobility two-phase solve is claimed."
+    "physical_validation": "Not performed. The new evolving-mobility periodic two-phase example is numerical verification, not experimental validation."
   },
   "next_milestone": "Freeze the complete reproducible candidate, complete independent simulated AI acceptance and three Foster prose cycles, obtain fresh acceptance after edits, then deliver the verified PDF."
 }

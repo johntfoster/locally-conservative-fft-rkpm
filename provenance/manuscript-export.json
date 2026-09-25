@@ -36,6 +36,8 @@
     ".githooks",
     "docs/SUPPLEMENT.md",
     "provenance/conda-environment.yml",
-    "provenance/execution-environment.json"
+    "provenance/execution-environment.json",
+    "docs/PERIODIC_FFT_FLOW.md",
+    "references/notes/fft-stabilization-source-check.md"
   ]
 }

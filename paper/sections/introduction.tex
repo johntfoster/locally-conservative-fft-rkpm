@@ -26,40 +26,43 @@ shape functions does not make a nodal quadrature rule exact for their weak
 form. Direct integration can violate consistency and can produce unstable
 modes \cite{beissel1996nodal,chen2001stabilized}. Variational consistency
 requires the integration rule and test gradients to satisfy the relevant
-integration identities \cite{chen2013arbitrary}. The baseline studied here
-uses cellwise boundary smoothing of the gradients. A separate
-positive-semidefinite gradient-difference term is examined through its
-spectrum. The distinction matters: our measured baseline has no additional
-near-null modes, and the diagnostic improves conditioning rather than
-repairing an observed rank deficiency. This diagnostic is not the implicit-
-higher-gradient VC-NSNI formulation of \citet{hillman2016accelerated}.
+integration identities \cite{chen2013arbitrary}. We examine two ways to meet these requirements. The baseline averages
+pressure gradients over the nodal cell boundaries. The second formulation
+uses the variationally consistent naturally stabilized nodal integration
+(VC--NSNI) method of \citet{hillman2016accelerated}, including its
+implicit-gradient stabilization. We keep these formulations distinct so
+that their pressure accuracy, local balance, and computational cost can be
+assessed on their own evidence.
 
-The conservation argument is simple but limited. Cellwise-constant tests
-annihilate the broken-gradient volume terms. The remaining interior and
-boundary terms are exactly the fluxes used to recompute the balance. This
-identity survives changes to a smooth-block volume operator, provided the
-same conservative rows and boundary accounting are retained. It does not
-establish pressure convergence or stability of the modified coupled system.
-Those properties require separate tests for each formulation. We therefore
-implement VC-NSNI with the CWF-II boundary terms of
-\citet{hillman2021consistent} as a distinct path. Its total-trace constraints,
-smooth quotient, and conservative reaction transfer are an enriched extension
-whose evidence is reported separately from the baseline.
+The cell-indicator equations provide a useful connection between these
+choices of integration. Their interior gradients vanish, leaving the
+interface and boundary flows that determine each cell's balance. A change
+to the smooth volume operator can therefore retain the same conservative
+structure, although its pressure accuracy and stability still require
+verification. For the VC--NSNI extension, we use the CWF--II boundary terms
+of \citet{hillman2021consistent} and constrain the total pressure trace.
+The associated reactions supply the boundary flow needed to close the
+cell balances. This enriched boundary treatment is part of the present
+construction, rather than a direct consequence of the published
+smooth-space analysis.
 
-We also examine two uses of the computed structure. First, a constant-velocity
-Buckley--Leverett problem tests an upwind saturation update using an enriched
-pressure solve. This is an analytical transport benchmark, not a validation of
-a general evolving-mobility two-phase simulator. Second, translationally
-invariant RK interpolation and derivatives on a periodic lattice are convolutions and can be
-applied by FFT. Compact direct stencils already have linear work at fixed
-support size, so transform equivalence alone does not imply acceleration.
-The numerical comparison isolates operator equality from performance claims.
+We use the conservative flux in an implicit-pressure, explicit-saturation
+(IMPES) calculation. An analytical Buckley--Leverett problem first checks
+constant-velocity phase transport. A heterogeneous two-dimensional
+displacement then updates mobility and resolves pressure as water advances.
+On a uniform periodic lattice, the repeated RK operations are convolutions.
+We implement their Fourier representation throughout the pressure equations,
+including the implicit-gradient stabilization and coupling to the cell
+corrections. Sparse factorization, FFT-preconditioned implicit solution, and
+FFT relaxation are compared within the same transport calculation. This
+makes the engineering comparison direct: the methods must deliver the same
+pressure and saturation solution before their runtime is compared.
 
 \Cref{sec:formulation} defines the enriched space, gauge, coupled baseline
 weak form, and boundary-inclusive conservation identity.
 \Cref{sec:nodal} specifies the integration rule, spectrum diagnostic, and
 separate VC-NSNI/CWF-II extension.
-\Cref{sec:transport} explains conservative phase-flux transfer and the scope
-of the benchmark. \Cref{sec:fft} separates the transform representation from
-its implemented operator tests. \Cref{sec:results} reports the measured
+\Cref{sec:transport} explains conservative phase-flux transfer and the IMPES
+update. \Cref{sec:fft} develops the complete periodic FFT pressure operator
+and its implicit and relaxation solvers. \Cref{sec:results} reports the measured
 checks, and \cref{sec:conclusions} states the remaining limits.
