@@ -1,0 +1,116 @@
+{
+  "generated_by": "validation/scripts",
+  "git_revision": "a46faad25cee53a8602e0902a045a0242a953e97",
+  "name": "cellwise_conservation",
+  "numpy": "2.2.6",
+  "results": {
+    "anisotropy_supported": false,
+    "cases": [
+      {
+        "boundary_cells_max_abs_residual": 2.9736213491560193e-12,
+        "cloud": "uniform",
+        "eta": 0.01,
+        "interior_cells_max_abs_residual": 1.1457501614131615e-12,
+        "max_abs_residual": 2.9736213491560193e-12,
+        "max_abs_residual_normalised": 1.655114586886314e-14,
+        "max_relative_balance_error": 2.7730804808537374e-13,
+        "max_residual_over_Q": 1.9031176634598523e-10,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 1.2114753644709708e-12,
+        "cloud": "uniform",
+        "eta": 0.1,
+        "interior_cells_max_abs_residual": 5.339062525422378e-13,
+        "max_abs_residual": 1.2114753644709708e-12,
+        "max_abs_residual_normalised": 9.06874408026404e-15,
+        "max_relative_balance_error": 1.9161986338568695e-12,
+        "max_residual_over_Q": 7.753442332614213e-11,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 3.934630399271555e-13,
+        "cloud": "uniform",
+        "eta": 1.0,
+        "interior_cells_max_abs_residual": 3.481659405224491e-13,
+        "max_abs_residual": 3.934630399271555e-13,
+        "max_abs_residual_normalised": 2.1253034818668147e-15,
+        "max_relative_balance_error": 6.703087781784123e-13,
+        "max_residual_over_Q": 2.518163455533795e-11,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 3.9114544936325046e-13,
+        "cloud": "uniform",
+        "eta": 10.0,
+        "interior_cells_max_abs_residual": 4.867217739956686e-13,
+        "max_abs_residual": 4.867217739956686e-13,
+        "max_abs_residual_normalised": 1.7441190320041303e-15,
+        "max_relative_balance_error": 1.269869978358018e-13,
+        "max_residual_over_Q": 3.115019353572279e-11,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 5.417888360170764e-13,
+        "cloud": "perturbed",
+        "eta": 0.01,
+        "interior_cells_max_abs_residual": 4.4736436777270683e-13,
+        "max_abs_residual": 5.417888360170764e-13,
+        "max_abs_residual_normalised": 2.2768800986008235e-15,
+        "max_relative_balance_error": 1.3865468867276202e-13,
+        "max_residual_over_Q": 4.528912392501928e-11,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 7.247535904753022e-13,
+        "cloud": "perturbed",
+        "eta": 0.1,
+        "interior_cells_max_abs_residual": 4.050093593832571e-13,
+        "max_abs_residual": 7.247535904753022e-13,
+        "max_abs_residual_normalised": 2.264293606483679e-15,
+        "max_relative_balance_error": 8.381926829035243e-14,
+        "max_residual_over_Q": 4.638422979041934e-11,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 6.021849685566849e-13,
+        "cloud": "perturbed",
+        "eta": 1.0,
+        "interior_cells_max_abs_residual": 3.623767952376511e-13,
+        "max_abs_residual": 6.021849685566849e-13,
+        "max_abs_residual_normalised": 1.78017493204027e-15,
+        "max_relative_balance_error": 7.550678501321672e-14,
+        "max_residual_over_Q": 3.8539837987627834e-11,
+        "n_boundary_cells": 28
+      },
+      {
+        "boundary_cells_max_abs_residual": 3.9968028886505635e-13,
+        "cloud": "perturbed",
+        "eta": 10.0,
+        "interior_cells_max_abs_residual": 6.483702463810914e-13,
+        "max_abs_residual": 6.483702463810914e-13,
+        "max_abs_residual_normalised": 1.6551807057309442e-15,
+        "max_relative_balance_error": 3.810424977731937e-14,
+        "max_residual_over_Q": 4.0238250442075007e-11,
+        "n_boundary_cells": 28
+      }
+    ],
+    "conservation_contrast": 2.9736213491560193e-12,
+    "conservation_max_relative_balance_error": 1.9161986338568695e-12,
+    "contrast": 1000.0,
+    "delta": 0.3,
+    "eta_values": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "grid": 8,
+    "passes": true,
+    "ratio_metric": "|R_I| normalised by the flux crossing cell I, |R_I| / (sum_e |F_Ie| + sum_f |Phi_f| + |V_I f|)",
+    "seed": 7,
+    "spec_deviation": "Section 7 also requests an anisotropic tensor diag(k1, k2) with k1/k2 = 100 in one region; rkpm.eg supports scalar mobility only, so the anisotropy case is not exercised.",
+    "tolerance": 1e-10
+  },
+  "verification_category": "implementation"
+}

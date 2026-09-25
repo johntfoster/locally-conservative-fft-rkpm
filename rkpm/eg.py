@@ -189,6 +189,12 @@ def assemble_darcy(
     #
     # with the identical facet quadrature used to build the VC gradient, making
     # the cancellation exact to round-off rather than approximate.
+    # Boundary state is retained so that the boundary flux can be recomputed
+    # from primitives (rather than read back out of the matrix) by
+    # :func:`boundary_fluxes`.  Without that, the cellwise balance of cells
+    # touching dOmega would omit their boundary control-volume flux.
+    boundary_state = {}
+
     bc_fun = _initial_bc(bc)
     bface = boundary_facets(domains, limits)
     if bface.size:
@@ -203,6 +209,16 @@ def assemble_darcy(
         owner_map = np.zeros((len_b.size, n))
         owner_map[np.arange(len_b.size), own_b] = 1.0
 
+        boundary_state = {
+            "centers": cen_b,
+            "normals": nrm_b,
+            "lengths": len_b,
+            "owner": own_b,
+            "S": S_b,
+            "flux": flux_b,
+            "h": h_b,
+        }
+
         # N1, consistency.
         A[:n, :n] -= (S_b * len_b[:, None]).T @ flux_b
 
@@ -216,6 +232,8 @@ def assemble_darcy(
             A[:n, n:] += (S_b * gam[:, None]).T @ owner_map
 
             g_f = bc_fun(cen_b)
+            boundary_state["gam"] = gam
+            boundary_state["g_f"] = g_f
             b[:n] -= (flux_b * (len_b * g_f)[:, None]).sum(axis=0)
             b[:n] += (S_b * (gam * g_f)[:, None]).sum(axis=0)
 
@@ -260,6 +278,7 @@ def assemble_darcy(
         "bc_nodes": bc_idx,
         "bc_data": bc_data,
         "weak_bc": bc_fun is not None,
+        "boundary": boundary_state,
         "i": ii,
         "j": jj,
         "measure": meas,
@@ -344,26 +363,51 @@ def interface_fluxes(state, c, o):
 
 
 def boundary_fluxes(state, c, o):
-    """Outward fluxes on the domain-boundary facets.
+    """Outward Nitsche fluxes on the domain-boundary facets.
 
-    Present only when boundary facets carry a flux; with the pure Neumann
-    problem used for the conservation check these are identically zero and the
-    whole domain is a closed system.
+    Recomputed from primitives -- the facet geometry, the shape functions at the
+    facet centres and the penalty parameter -- rather than read back out of the
+    assembled matrix, so that it can serve as an independent term in the
+    cellwise balance statement.
+
+    With weak Dirichlet data the outward flux through boundary facet ``f`` owned
+    by cell ``I`` is
+
+        Phi_f = |f| (kappa grad p . n)_I - (gamma / h_f) |f| (p_f - p_D)
+
+    i.e. the consistency flux minus the penalty/lifting combination, with
+    ``p_f = S_b c + o_I`` the facet pressure including the enrichment.
+    Returns an empty array when no boundary facets carry data.
     """
-    return np.zeros(0)
+    bd = state.get("boundary") or {}
+    if not bd or "gam" not in bd:
+        return np.zeros(0)
+    c = np.asarray(c, dtype=float)
+    o = np.asarray(o, dtype=float)
+    owner = bd["owner"]
+    normal_derivative = bd["flux"] @ c
+    facet_pressure = bd["S"] @ c + o[owner]
+    return bd["lengths"] * normal_derivative - bd["gam"] * (facet_pressure - bd["g_f"])
 
 
-def local_balance_residual(state, c, o):
-    """Cellwise balance residual ``sum_e F_{I,e} - V_I f(x_I)`` per domain.
+def local_balance_residual(state, c, o, include_boundary=True):
+    """Cellwise balance residual ``sum_e F_{I,e} - sum_f Phi_f - V_I f(x_I)``.
 
-    The sum runs over the interfaces of ``I`` with the outward sign: ``+F`` when
-    ``I == i`` and ``-F`` when ``I == j``.
+    The interface sum runs over the interfaces of ``I`` with the outward sign:
+    ``+F`` when ``I == i`` and ``-F`` when ``I == j``.  Boundary control volumes
+    additionally carry the outward Nitsche flux of :func:`boundary_fluxes`, so
+    cells touching ``dOmega`` balance too; pass ``include_boundary=False`` to
+    recover the interior-only statement.
     """
     n = state["n"]
     F = interface_fluxes(state, c, o)
     total = np.zeros(n)
     np.add.at(total, state["i"], F)
     np.add.at(total, state["j"], -F)
+    if include_boundary:
+        bf = boundary_fluxes(state, c, o)
+        if bf.size:
+            np.add.at(total, state["boundary"]["owner"], -bf)
     return total - state["V"] * state["source_nodes"]
 
 

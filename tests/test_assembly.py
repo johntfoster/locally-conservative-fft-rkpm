@@ -16,7 +16,12 @@ import pytest
 
 from rkpm.cloud import uniform_1d, uniform_2d
 from rkpm.domains import build_domains
-from rkpm.eg import assemble_darcy, interface_fluxes, local_balance_residual
+from rkpm.eg import (
+    assemble_darcy,
+    interface_fluxes,
+    local_balance_residual,
+    solve_darcy,
+)
 
 
 def _zero_mean_source(x):
@@ -77,8 +82,6 @@ def test_cellwise_balance_is_round_off(dims):
         source = _zero_mean_source
 
     state = assemble_darcy(X, 1.0, a, dom, source=source)
-    from rkpm.eg import solve_darcy
-
     c, o, _ = solve_darcy(state)
     R = local_balance_residual(state, c, o)
 
@@ -93,8 +96,6 @@ def test_enrichment_row_matches_flux_balance():
     post-processing used by the conservation check.
     """
     _, _, state = _state()
-    from rkpm.eg import solve_darcy
-
     c, o, _ = solve_darcy(state)
     n = state["n"]
     sol = np.concatenate([c, o])
@@ -104,3 +105,35 @@ def test_enrichment_row_matches_flux_balance():
 
     scale = max(np.max(np.abs(state["b"][n:])), 1.0)
     assert np.max(np.abs(from_matrix - flux_balance)) / scale < 1.0e-12
+
+
+def test_conservation_includes_boundary_control_volumes():
+    """Boundary cells balance too, with heterogeneous permeability.
+
+    The cellwise statement is ``sum_e F_Ie - sum_f Phi_f = V_I f``.  Interior
+    cells have no boundary facet, so extending the balance to the boundary
+    control volumes is exactly where the discrete divergence theorem is easiest
+    to lose: the facet owner must carry its outward Nitsche flux, recomputed
+    from primitives rather than read back out of the matrix.
+    """
+    X, V, a = uniform_2d(8, 8)
+    dom = build_domains(X)
+    kappa = np.where(X[:, 0] < 0.5, 1.0e3, 1.0)
+
+    def bc(x):
+        return 1.0 - np.atleast_2d(x)[:, 0]
+
+    state = assemble_darcy(
+        X, kappa, a, dom, source=lambda x: np.ones(np.atleast_2d(x).shape[0]),
+        bc=bc, limits=((0.0, 1.0), (0.0, 1.0)),
+    )
+    c, o, _ = solve_darcy(state)
+    R = local_balance_residual(state, c, o)
+
+    owner = state["boundary"]["owner"]
+    assert owner.size > 0, "expected boundary facets with weak Dirichlet data"
+
+    scale = max(np.max(np.abs(state["V"] * state["source_nodes"])), 1.0)
+    assert R.size == state["n"]
+    # Every cell, boundary control volumes included.
+    assert np.max(np.abs(R)) / scale < 1.0e-10

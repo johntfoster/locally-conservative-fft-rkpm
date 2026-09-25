@@ -1,0 +1,42 @@
+{
+  "generated_by": "validation/scripts",
+  "git_revision": "a46faad25cee53a8602e0902a045a0242a953e97",
+  "name": "fft_equivalence",
+  "numpy": "2.2.6",
+  "results": {
+    "boundary_fraction_within_radius": 0.12109375,
+    "fft_max_relative_error": 6.098199175054312e-16,
+    "fields": {
+      "random": {
+        "interior_relative_difference": 6.098199175054312e-16,
+        "max_abs_difference": 5.551115123125783e-16,
+        "max_relative_difference": 6.098199175054312e-16
+      },
+      "smooth": {
+        "interior_relative_difference": 5.555376926059821e-16,
+        "max_abs_difference": 5.551115123125783e-16,
+        "max_relative_difference": 5.555376926059821e-16
+      }
+    },
+    "grid_n_per_direction": 64,
+    "passes": true,
+    "seed": 20260924,
+    "stencil_vs_rkpm_error": 0.0,
+    "timing_note": "wall clock, machine dependent; informational only",
+    "timings": {
+      "1d_4096": {
+        "error": 5.551115123125783e-16,
+        "speedup": 0.4196353249694412,
+        "t_direct": 0.0001841882864634196,
+        "t_fft": 0.00043892464600503445
+      },
+      "2d_1024": {
+        "error": 4.440892098500626e-16,
+        "speedup": 1.9723089570314927,
+        "t_direct": 0.00038953498005867004,
+        "t_fft": 0.00019750200832883516
+      }
+    }
+  },
+  "verification_category": "implementation"
+}
