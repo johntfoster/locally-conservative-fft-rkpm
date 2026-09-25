@@ -1,0 +1,88 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Paper: build canonical PDF",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "paper"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Paper: tests (committed conda environment)",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "tools/run_project_python.py",
+        "-m",
+        "pytest",
+        "-q",
+        "tests"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Paper: check skills",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "tools/sync_agent_skills.py",
+        "--check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Paper: sync skills",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "tools/sync_agent_skills.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Paper: check numerical environment",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "tools/check_dependency_profile.py",
+        "python"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Paper: repository audit",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "tools/run_project_python.py",
+        "scripts/validate_repository.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

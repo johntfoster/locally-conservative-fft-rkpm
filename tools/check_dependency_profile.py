@@ -1,42 +1,38 @@
 #!/usr/bin/env python3
-"""Check one lazily provisioned dependency profile."""
-
-from __future__ import annotations
-
+"""Check this paper's actual toolchain, without provisioning unrelated profiles."""
 import argparse
-import importlib.util
 import shutil
 import subprocess
-import sys
 from pathlib import Path
-
+from run_project_python import project_python
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def module_in(profile: str, name: str) -> bool:
-    python = ROOT / ".agent-runtime" / "venvs" / profile / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-    if not python.is_file():
-        return False
-    return subprocess.run([str(python), "-c", f"import {name}"], cwd=ROOT).returncode == 0
-
-
-def main() -> int:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=["manuscript", "research", "publication", "moose"])
+    parser.add_argument('profile', choices=['manuscript', 'research', 'publication', 'python'])
     profile = parser.parse_args().profile
-    if profile == "manuscript":
-        return 0 if all(shutil.which(name) for name in ("lualatex", "latexmk", "bibtex")) else 1
-    if profile == "research":
-        return 0 if module_in(profile, "pypdf") else 1
-    if profile == "publication":
-        binary = ROOT / ".agent-runtime/venvs/publication/bin/git-filter-repo"
-        if sys.platform == "win32":
-            binary = ROOT / ".agent-runtime/venvs/publication/Scripts/git-filter-repo.exe"
-        return 0 if binary.is_file() else 1
-    helper = ROOT / ".agent/shared/skills/setup-moose-conda/scripts/moose_conda_env.sh"
-    return subprocess.run([str(helper), "status"], cwd=ROOT).returncode
+    if profile == 'python':
+        try:
+            python = project_python()
+        except RuntimeError as error:
+            print(error)
+            return 1
+        return subprocess.call([python, '-c',
+            'import numpy, scipy, matplotlib, pytest; print("numerical environment: OK")'], cwd=ROOT)
+    binaries = {
+        'manuscript': ('pdflatex', 'latexmk', 'bibtex'),
+        'research': ('pdftotext', 'pdfinfo'),
+        'publication': ('git', 'tar'),
+    }[profile]
+    missing = [name for name in binaries if not shutil.which(name)]
+    if missing:
+        print(f'{profile}: missing ' + ', '.join(missing))
+        return 1
+    print(f'{profile}: OK ({", ".join(binaries)})')
+    return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

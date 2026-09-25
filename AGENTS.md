@@ -50,6 +50,17 @@ manuscript root; `research-project.yml` is the project manifest.
 
 ## Environment
 
+### Editor handoff
+
+- Open this repository as the VS Code workspace root; edit `paper/main.tex`,
+  never a generated file under `paper/build/`.
+- Follow `docs/VSCODE.md` for editor build recipes and skill discovery.
+- A manuscript delivered from an isolated worktree must be reconciled into the
+  user's canonical checkout before declaring the editor handoff complete.
+  Preserve local edits, especially author names and affiliations.
+- Keep immutable review snapshots unchanged. Title/author edits made after
+  acceptance belong to the working manuscript, not the original frozen PDF.
+
 - Python 3.10+ with NumPy and SciPy; see `environment.yml`.
 - LaTeX via `latexmk`; see the `Makefile`.
 - No GPU is required or used by this repository. The FFT-RKPM results are

@@ -4,7 +4,7 @@
   "build_directory": "paper/build",
   "harnesses": {
     "claude": {"skills_dir": ".claude/skills"},
-    "codex": {"skills_dir": ".codex/skills"},
+    "codex": {"skills_dir": ".agents/skills"},
     "copilot": {"skills_dir": ".github/skills"},
     "opencode": {"skills_dir": ".opencode/skills"}
   },
@@ -41,28 +41,28 @@
       "triggers": ["manuscript", "latex", "equation", "notation", "derivation", "writing"],
       "skills": ["latex-*", "manuscript-*", "foster-*"],
       "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "manuscript"]}],
-      "provision": [{"argv": ["python3", "tools/provision_latex.py"]}]
+      "provision": [{"argv": ["python3", "tools/check_dependency_profile.py", "manuscript"]}]
     },
     "research": {
       "description": "Research-PDF ingestion and citation verification.",
       "triggers": ["research pdf", "source paper", "citation", "bibliography"],
       "skills": ["latex-research-ingest", "latex-citation-verifier", "canonical-reference-finder"],
       "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "research"]}],
-      "provision": [{"argv": ["python3", "tools/provision_python_profile.py", "research"]}]
+      "provision": [{"argv": ["python3", "tools/check_dependency_profile.py", "research"]}]
     },
     "python": {
       "description": "Numerical implementation, validation scripts, and reproducibility.",
       "triggers": ["python", "validation", "convergence", "run tests", "reproduce"],
       "skills": ["verification-matrix-orchestrator", "theory-code-traceability-auditor", "artifact-consistency-coordinator"],
       "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "python"]}],
-      "provision": [{"argv": ["python3", "tools/provision_python_profile.py", "python"]}]
+      "provision": [{"argv": ["python3", "tools/check_dependency_profile.py", "python"]}]
     },
     "publication": {
       "description": "Public-release preparation for the manuscript and reproducibility package.",
       "triggers": ["submission", "release", "publish"],
-      "skills": [],
+      "skills": ["submission-release-orchestrator", "companion-site-builder", "artifact-consistency-coordinator"],
       "checks": [{"argv": ["python3", "tools/check_dependency_profile.py", "publication"]}],
-      "provision": [{"argv": ["python3", "tools/provision_python_profile.py", "publication"]}]
+      "provision": [{"argv": ["python3", "tools/check_dependency_profile.py", "publication"]}]
     }
   }
 }

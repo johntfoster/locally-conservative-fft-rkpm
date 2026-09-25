@@ -1,3 +1,15 @@
+# VS Code handoff repair
+
+- [x] Preserve canonical-checkout local author/affiliation changes and old build outputs.
+- [x] Fast-forward canonical main to the completed scientific manuscript.
+- [ ] Commit title, author, editor configuration, and skill integration together.
+- [ ] Verify canonical editor-equivalent builds, skill routes, tests, and provenance.
+- [ ] Deliver canonical source/output paths and full change inventory.
+
+The historical milestone below records an intermediate baseline, not current
+scientific status. The finished implementation and review records are in the
+repository; this repair changes the editor handoff, title, and author metadata.
+
 # Sparse baseline validation milestone
 
 - [x] Verify isolated worktree, branch, HEAD, and clean starting state.

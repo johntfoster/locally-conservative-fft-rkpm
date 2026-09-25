@@ -1,10 +1,13 @@
 cff-version: 1.2.0
 message: "Please cite the manuscript and identify the release or commit used for reproduction."
 type: software
-title: "Locally conservative, nodally integrated reproducing kernel particle methods with FFT-accelerated operators for Darcy and two-phase flow"
+title: "Locally Conservative Reproducing Kernel Particle Methods with Nodal Integration"
 authors:
   - family-names: Foster
     given-names: John T.
+  - family-names: Hillman
+    given-names: Michael C.
+    affiliation: "Karagozian & Case, Inc."
 repository-code: "https://github.com/johntfoster/locally-conservative-fft-rkpm"
 url: "https://github.com/johntfoster/locally-conservative-fft-rkpm"
 license: Apache-2.0

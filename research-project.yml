@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "locally-conservative-fft-rkpm",
-  "title": "Locally conservative, nodally integrated reproducing kernel particle methods with FFT-accelerated operators for Darcy and two-phase flow",
+  "title": "Locally Conservative Reproducing Kernel Particle Methods with Nodal Integration",
   "repository": "https://github.com/johntfoster/locally-conservative-fft-rkpm",
   "default_branch": "main",
   "status": "active",

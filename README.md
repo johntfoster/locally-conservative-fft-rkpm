@@ -1,4 +1,4 @@
-# Locally Conservative, Nodally Integrated FFT-RKPM
+# Locally Conservative Reproducing Kernel Particle Methods with Nodal Integration
 
 Reproducible paper repository for an enriched reproducing kernel particle
 method (RKPM) that is locally conservative by construction, with
@@ -13,6 +13,13 @@ flow.
 - **Companion site:** build the audited local site under `.agent-runtime/site/`
   with `make site`. Publication is a separate action; legacy template HTML under
   `docs/` is not this paper's generated companion site.
+
+## Work in VS Code
+
+Open the repository folder, not `paper/build/`. The editable manuscript is
+`paper/main.tex`; `paper/build/main.pdf` is generated output. See
+[VS Code setup and research skills](docs/VSCODE.md) for the build recipe,
+environment, and skill-discovery checks.
 
 ## Reproduce
 
