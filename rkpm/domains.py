@@ -241,17 +241,24 @@ def _domains_2d(X, limits, refine):
     imeas = np.concatenate(imeas)
     ivec = np.concatenate(ivec)
 
-    # Collapse each owner pair into one interface with an averaged normal.
+    # Collapse each owner pair into one interface.  The interface must carry the
+    # *vector* sum of its fine-edge contributions, sum_f |e_f| n_f, because that
+    # is the quantity the discrete divergence theorem needs.  Recording only the
+    # direction together with the scalar sum of the measures loses the corners of
+    # a staircase ridge; for a single 90 degree corner the loss is exactly
+    # 1 - 1/sqrt(2) = 29.29% of the measure, and it does not vanish under
+    # refinement because the corner is topological rather than a resolution
+    # artefact.  On a uniform lattice every ridge is axis aligned, the two
+    # definitions coincide, and the collapse is exact -- which is why only
+    # perturbed clouds showed the defect.
     key = ia.astype(np.int64) * n + ib
     uniq, inverse = np.unique(key, return_inverse=True)
-    measure = np.zeros(uniq.size)
     vec = np.zeros((uniq.size, 2))
-    np.add.at(measure, inverse, imeas)
-    for q in range(2):
-        np.add.at(vec[:, q], inverse, ivec[:, q])
+    np.add.at(vec, inverse, imeas[:, None] * ivec)
 
-    norm = np.linalg.norm(vec, axis=1)
-    normal = np.divide(vec, norm[:, None], out=np.zeros_like(vec), where=norm[:, None] > 0.0)
+    measure = np.linalg.norm(vec, axis=1)
+    normal = np.divide(vec, measure[:, None], out=np.zeros_like(vec),
+                       where=measure[:, None] > 0.0)
 
     return {
         "volume": volume,
