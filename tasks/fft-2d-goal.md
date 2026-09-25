@@ -303,3 +303,96 @@ comparison and has reached repeated 2D timings. No second numerical job started.
   not count for the revised snapshot. Three Foster cycles follow acceptance.
 - Hamilton remains reachable but Tailscale SSH rejects `jfoster`; GPU hardware
   verification awaits the permitted account/SSH alias already requested.
+
+## FFT round 02 frozen and under review
+
+- Revised candidate committed locally through normal hooks as `2b31bda`;
+  manuscript freeze restored to true. Unrelated workspace file untouched.
+- Supplement `.agent-runtime/delivery/fft-candidate-2b31bda.tar`, SHA-256
+  `65d051ca4c6c9995124f9cf89e243f167bd3f7616af356e865b48d23c71ec867`.
+- Read-only snapshot `.agent-runtime/reviews/fft-round-02/snapshot`, 117 files;
+  manifest digest `aa15c6c9058bf9039a3f0bf63d3f491e82f26fb2652c268068af0fa351d6855f`.
+- Three fresh reviewers running: `/root/fft_round02_derivation`,
+  `/root/fft_round02_evidence`, `/root/fft_round02_exposition`. Reports will be
+  `reviews/fft-round-02/{derivation,evidence,exposition}.md`. Do not duplicate.
+- Await all reports before dispositions/revisions. Need two exact ACCEPTs on
+  this snapshot, resolve demonstrated defects, then three sequential Foster
+  review/edit/build/image-inspection cycles and fresh independent review.
+- GPU account question remains pending; the candidate claims CPU results only.
+
+## FFT round 02 report checkpoint
+
+- Derivation and exposition final reports both return exact ACCEPT with no required
+  changes. Optional notes concern solver positivity context and reuse of the
+  preceding pressure solution as initial guess. Do not count the round complete
+  until the evidence report is received.
+- Evidence reviewer `/root/fft_round02_evidence` is live and finishing its existing
+  full periodic rerun: exec session 39978, scratch checkout
+  `/tmp/fft-evidence-round02/checkout`, log `/tmp/fft-evidence-round02/periodic.log`.
+  It has independently verified supplement restore, four audits, all 81 tests,
+  and exact agreement of all saturation-refinement errors. Do not duplicate its run.
+- New `tasks/fft-2d-completion-audit.md` maps every goal requirement to evidence
+  and pending gates. Goal remains incomplete. Invariant helper and editorial
+  preparation notes are under `.agent-runtime/reviews/fft-foster/`.
+- Minor 1.29936 pt overfull paragraph warning on page 18 is visually unclipped;
+  resolve with a prose rewrite in the first authorized Foster cycle, preserving
+  exact mathematics and all protected counts. No reviewed source changed this turn.
+
+## FFT round 02 accepted; Foster cycle 01 underway
+
+- All three reports now end exact ACCEPT on the round-02 snapshot; all 117 files
+  verified by every reviewer. No required changes remain. The evidence reviewer
+  completed session 39978 with exit 0; all non-timing periodic outputs and all
+  refinement errors reproduced exactly. Earlier snapshots remain unchanged.
+- Round-02 response matrix records optional suggestions and dispositions.
+  Reused pressure initial guesses are now explained in implementation docs;
+  manuscript claims remain unchanged. Reference-diagnostic and L2 regression
+  enhancements are deferred rather than mixed into prose-only editing.
+- First required Foster reviewer `/root/fft_foster_cycle01` is active, review-only;
+  memo destination `reviews/fft-foster/cycle-01/memo.md`. Do not duplicate.
+  Parent will apply bounded prose changes and run invariant/build/image checks.
+  Baseline stored under `.agent-runtime/reviews/fft-foster/cycle-01/`.
+- Three sequential cycles and final independent review still required. GPU access
+  question remains pending; no blocked status while editorial work can progress.
+
+## Foster cycle 01 complete
+
+- Memo, dispositions, before/after invariant records and change patch are under
+  `reviews/fft-foster/cycle-01/`. Applied four bounded prose recommendations;
+  retained the exact distinction between analytical and equivalence checks.
+- Protected structural counts, literal digits, exact math/references and scientific
+  file hashes match. Build passes; prior small overfull paragraph is resolved.
+  Rendered pages 12, 15 and 18 inspected: no clipping or overlap.
+- Next: cycle 02 on the updated canonical paper, then cycle 03, fresh independent
+  snapshot/review, final provenance/build/delivery audit. GPU access still pending.
+
+Cycle-02 reviewer `/root/fft_foster_cycle02` is now active (review-only), memo
+`reviews/fft-foster/cycle-02/memo.md`. Baseline stored under the matching runtime
+cycle directory. Do not duplicate or start cycle 03 before this cycle completes.
+
+## Foster cycle 02 complete
+
+- Accepted two just-in-time definition clarifications for phase flow/source and
+  Corey parameters. Memo/dispositions/patch/invariant records are under
+  `reviews/fft-foster/cycle-02/`. All protected quantities and scientific hashes
+  match. `make paper` passes without overfull or undefined-reference warnings.
+- Rendered pages 10 and 17 inspected and legible. Next: third sequential Foster
+  review, apply worthwhile prose changes only, build/invariant/page checks, then
+  freeze and independently re-review the resulting canonical manuscript.
+
+Cycle-03 reviewer `/root/fft_foster_cycle03` is active, review-only. Memo path
+`reviews/fft-foster/cycle-03/memo.md`; baseline under matching runtime directory.
+Do not duplicate. Final independent review follows completion of this cycle.
+
+## All three Foster cycles complete
+
+- Cycle 03 independently recommends no further prose edits. Its memo, no-edit
+  disposition, empty patch and invariant records are in `reviews/fft-foster/cycle-03/`.
+- `make paper` passes/current. Rendered pages 1 and 21 inspected and legible.
+  `reviews/fft-foster/cumulative-proof.txt` confirms all protected scientific
+  structure and hashes match the accepted round-02 baseline through every cycle.
+- Next: refresh publication provenance, run repository audits, record the reviewed
+  editorial changes through normal hooks, package/freeze a fresh candidate, then
+  three fresh independent reviewers. No old vote carries across the prose changes.
+- GPU execution remains pending permitted Hamilton access. Author identities,
+  failed evidence, immutable snapshots and unrelated workspace file are preserved.

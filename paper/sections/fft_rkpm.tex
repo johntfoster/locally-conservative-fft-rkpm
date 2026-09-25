@@ -121,12 +121,12 @@ full heterogeneous operator without treating the mobility as uniform.
 
 We compare two ways to solve \eqref{eq:fft-full-system} using the same
 FFT operator. The implicit solver uses preconditioned conjugate gradients.
-Its preconditioner replaces the current mobility by its spatial mean. For
-that constant reference, the Fourier transform reduces the coupled pressure
-system to a small block at each wave vector. Inverting those blocks provides
-a direct reference solve; the zero wave vector is removed by the two mean
-conditions. Variable mobility remains in every application of the full
-pressure residual.
+To construct its preconditioner, we replace the current mobility by its
+spatial mean. With constant mobility, the Fourier transform reduces the
+coupled pressure system to a small block at each wave vector. Inverting
+these blocks gives the reference solve, with the zero wave vector removed
+by the two mean conditions. Every application of the full pressure residual
+retains the variable mobility.
 
 For comparison, we also solve pressure by damped relaxation. With $A$ the
 full matrix, $b$ its load, and $P$ the constant-mobility reference operator,

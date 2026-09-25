@@ -131,12 +131,14 @@ Cloud & {$\eta$} & {$\max_I|R_I|$} & {$\epsilon_{\mathrm{bal}}$} \\
 \subsection{Spectrum and conditioning diagnostic}
 \label{sec:results-stability}
 
-The smoothed smooth-block stiffness and its gradient-difference-regularized
-counterpart have respectively \NullModeDirect{} and \NullModeStabilized{}
-additional near-null modes after the constant mode is excluded. The count
-uses the recorded threshold relative to the largest eigenvalue. The recorded counts show that these particular smoothed operators do not
-require recovery of additional missing modes. The worst perturbed-cloud
-null-excluded condition numbers are \num{\CondDirect} and
+We first check whether the smoothed stiffness of the smooth component has
+additional near-null modes. After excluding the constant mode, this
+operator and its gradient-difference-regularized counterpart have
+\NullModeDirect{} and \NullModeStabilized{} additional near-null modes,
+respectively. The count uses the recorded threshold relative to the largest
+eigenvalue. These particular smoothed operators therefore do not require
+recovery of additional missing modes. The worst perturbed-cloud condition
+numbers after excluding null modes are \num{\CondDirect} and
 \num{\CondStabilized}, respectively. The smallest paired conditioning
 improvement over the perturbed cases is \num{\CondImprovement}; it need not
 equal the ratio of separately maximized condition numbers.
@@ -267,8 +269,9 @@ S_e=\operatorname{clip}\!\left(\frac{S_w-S_{wr}}{1-S_{wr}-S_{or}},0,1\right),
 f_w=\frac{k_{rw}}{k_{rw}+k_{ro}}.
 \label{eq:bl-corey}
 \end{equation}
-Here $S_{wr}=\num{\BLSwr}$, $S_{or}=\num{\BLSor}$,
-$n_w=\num{\BLNw}$, and $n_o=\num{\BLNo}$. Initially
+Here the residual water and oil saturations are
+$S_{wr}=\num{\BLSwr}$ and $S_{or}=\num{\BLSor}$, respectively.
+The Corey exponents are $n_w=\num{\BLNw}$ and $n_o=\num{\BLNo}$. Initially
 $S_w=\num{\BLInitial}$; the inlet imposes $S_w=\num{\BLInlet}$.
 The outlet flux uses the last cell's upwind fractional flow, with no prescribed
 outlet saturation. Time is measured in pore volumes injected,
@@ -358,16 +361,17 @@ and the largest accumulated water-inventory discrepancy is
 \num{\PeriodicMaxMassError}. These are implementation checks of equivalent
 pressure equations and conservative phase transfer.
 
-The independently assembled pressure action and the batched FFT action
-agree to a largest absolute difference of
-\num{\PeriodicMaxOperatorDifference}. Manufactured periodic pressure
-refinement uses $p=\sin(2\pi x)\cos(2\pi y)$, unit mobility, and source
+The largest absolute difference between the independently assembled
+pressure action and the batched FFT action is
+\num{\PeriodicMaxOperatorDifference}.
+
+For manufactured periodic pressure refinement, we use
+$p=\sin(2\pi x)\cos(2\pi y)$, unit mobility, and source
 $q=8\pi^2p$ on the periodic unit square, with \PeriodicPressureGrids{}
 cells per side. The absolute root-mean-square error in reconstructed nodal
-pressure gives successive observed rates between
-\num{\PeriodicMinimumPressureRate} and
-\num{\PeriodicMaximumPressureRate}. This analytical comparison checks the
-pressure discretization in addition to the operator-equivalence checks.
+pressure gives successive rates from \num{\PeriodicMinimumPressureRate}
+to \num{\PeriodicMaximumPressureRate}. This analytical comparison checks
+the pressure discretization in addition to the operator-equivalence checks.
 
 \begin{table}[t]
 \centering
@@ -392,9 +396,9 @@ On the finest recorded grid, sparse LU requires
 \num{\PeriodicSparseTime} seconds, FFT--CG requires
 \num{\PeriodicCGTime} seconds, and FFT relaxation requires
 \num{\PeriodicRelaxationTime} seconds. Because all three calculations
-produce matching saturation fields, the timing difference here reflects
-pressure-solution cost at matched discrete accuracy. It is distinct from
-changing the spatial resolution or accepting a looser pressure residual.
+produce matching saturation fields, the timing difference measures
+pressure-solution cost at matched discrete accuracy, with the same spatial
+resolution and pressure residual tolerance.
 The relative cost depends on grid size, support size, and mobility variation;
 the recorded CPU comparison does not predict a GPU speedup.
 

@@ -112,7 +112,14 @@ Every successful comparison records source-file hashes, including uncommitted
 implementation files, and thread settings. Exploratory results are retained
 under `validation/exploratory/`.
 
-Current work includes generated manuscript figures/tables and spatial/time
-refinement. Still required: completion of full reproduction, GPU execution when
-access is available, final engineering review, immutable simulated peer-review
-acceptance, three Foster cycles and fresh review of the final manuscript.
+The complete CPU validation, macro/figure generation, canonical manuscript build,
+and repository/provenance audit stages have passed against numerical source
+`1b1493a`. These stages were executed individually; this statement does not imply
+a new single-command `make reproduce` run. Spatial/time refinement and the
+artifact-derived manuscript figures and tables are included.
+
+The revised candidate passed three independent simulated peer reviews. All
+three subsequent Foster cycles are complete. Fresh review of the edited
+manuscript and final artifact delivery remain required. GPU execution remains unverified:
+Hamilton is reachable through Tailscale, but the attempted SSH account is not
+permitted by its policy. See `tasks/fft-2d-completion-audit.md` for remaining gates.
