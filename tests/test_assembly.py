@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from rkpm.cloud import uniform_1d, uniform_2d
+from rkpm.cloud import perturbed_2d, uniform_1d, uniform_2d
 from rkpm.domains import build_domains
 from rkpm.eg import (
     assemble_darcy,
@@ -87,6 +87,67 @@ def test_cellwise_balance_is_round_off(dims):
 
     scale = max(np.max(np.abs(state["V"] * state["source_nodes"])), 1.0)
     assert np.max(np.abs(R)) / scale < 1.0e-10
+
+
+@pytest.mark.parametrize("weak_bc", [False, True])
+def test_sparse_assembly_matches_facet_bilinear_form(weak_bc):
+    """Independently evaluate all volume, jump, and boundary contributions."""
+    from scipy.sparse import isspmatrix_csr
+
+    X, _, a = perturbed_2d(5, 5, delta=0.3, seed=7)
+    dom = build_domains(X)
+    state = assemble_darcy(
+        X, 1.0 + X[:, 0], a, dom,
+        bc=(lambda x: 1.0 + x[:, 0]) if weak_bc else None,
+    )
+    n = state["n"]
+    assert isspmatrix_csr(state["A"])
+    rng = np.random.default_rng(13)
+    trial, test = rng.standard_normal((2, 2 * n))
+    grad_u = np.einsum("jiq,i->jq", state["grad"], trial[:n])
+    grad_v = np.einsum("jiq,i->jq", state["grad"], test[:n])
+    expected = np.sum(state["V"] * state["kappa"] * np.sum(grad_u * grad_v, axis=1))
+    for I, J, m, normal, h in zip(
+        state["i"], state["j"], state["measure"], state["normal"], state["h_e"],
+    ):
+        jump_u = trial[n + I] - trial[n + J]
+        jump_v = test[n + I] - test[n + J]
+        flux_u = 0.5 * (state["kappa"][I] * grad_u[I] + state["kappa"][J] * grad_u[J]) @ normal
+        flux_v = 0.5 * (state["kappa"][I] * grad_v[I] + state["kappa"][J] * grad_v[J]) @ normal
+        expected += m * (-flux_u * jump_v - flux_v * jump_u + state["eta"] / h * jump_u * jump_v)
+    bd = state["boundary"]
+    for f, I in enumerate(bd["owner"]):
+        trace_u = bd["S"][f] @ trial[:n]
+        trace_v = bd["S"][f] @ test[:n]
+        flux_u = state["kappa"][I] * grad_u[I] @ bd["normals"][f]
+        flux_v = state["kappa"][I] * grad_v[I] @ bd["normals"][f]
+        expected -= bd["lengths"][f] * trace_v * flux_u
+        if weak_bc:
+            full_u, full_v = trace_u + trial[n + I], trace_v + test[n + I]
+            expected -= bd["lengths"][f] * (flux_v * full_u + test[n + I] * flux_u)
+            expected += bd["gam"][f] * full_u * full_v
+    assert test @ state["A"] @ trial == pytest.approx(expected, rel=1e-12, abs=1e-12)
+
+
+def test_sparse_dirichlet_solve_preserves_dense_gauge_and_boundary_lifting():
+    """The sparse constrained solve agrees with the original dense system."""
+    X, _, a = perturbed_2d(5, 5, delta=0.3, seed=7)
+    state = assemble_darcy(
+        X, 1.0, a, build_domains(X),
+        source=lambda x: np.sin(x[:, 0]), bc=lambda x: 1.0 + x[:, 0],
+    )
+    n = state["n"]
+    gauge = np.concatenate([state["V"], np.zeros(n)])
+    aug = np.zeros((2 * n + 1, 2 * n + 1))
+    aug[:-1, :-1] = state["A"].toarray()
+    aug[:-1, -1] = aug[-1, :-1] = gauge
+    reference = np.linalg.solve(aug, np.r_[state["b"], 0.0])[:-1]
+    c, o, p = solve_darcy(state)
+    np.testing.assert_allclose(np.r_[c, o], reference, rtol=1e-10, atol=1e-11)
+    np.testing.assert_allclose(p, state["S"] @ reference[:n] + reference[n:], rtol=1e-10, atol=1e-11)
+    assert abs(state["V"] @ c) < 1e-12
+    assert np.max(np.abs(state["A"] @ np.r_[c, o] - state["b"])) < 1e-11
+    assert np.max(np.abs(local_balance_residual(state, c, o))) < 1e-11
 
 
 def test_enrichment_row_matches_flux_balance():

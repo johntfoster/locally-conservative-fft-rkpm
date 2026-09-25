@@ -38,6 +38,8 @@ Consequences used as validation checks, not assumed:
 from __future__ import annotations
 
 import numpy as np
+from scipy.sparse import bmat, csr_matrix, diags
+from scipy.sparse.linalg import spsolve
 
 from .domains import boundary_facets, boundary_nodes
 from .kernel import shape_function_matrix
@@ -102,7 +104,7 @@ def assemble_darcy(
     Returns
     -------
     dict
-        ``A``      system matrix, shape ``(2n, 2n)`` for unknowns ``(c, o)``.
+        ``A``      CSR system matrix, shape ``(2n, 2n)`` for unknowns ``(c, o)``.
         ``b``      right-hand side, shape ``(2n,)``.
         ``S``      nodal shape-function values, shape ``(n, n)``.
         ``grad``   VC gradient, shape ``(n, n, d)``.
@@ -130,41 +132,34 @@ def assemble_darcy(
     grad = vc["grad"]
     S = vc["S"]
 
-    A = np.zeros((2 * n, 2 * n))
     # Volume term; the P0 component has zero cellwise gradient, so only the
-    # (c, c) block receives a contribution.
-    A[:n, :n] = np.einsum("j,j,jiq,jkq->ik", V, kappa, grad, grad)
+    # (c, c) block receives a contribution. Compact support is retained in
+    # sparse products rather than expanded into dense outer products.
+    G = [csr_matrix(grad[:, :, q]) for q in range(d)]
+    W = diags(V * kappa)
+    A_cc = sum((g.T @ W @ g for g in G), csr_matrix((n, n)))
 
     ii = np.asarray(domains["i"], dtype=int)
     jj = np.asarray(domains["j"], dtype=int)
     meas = np.asarray(domains["measure"], dtype=float)
     nvec = np.asarray(domains["normal"], dtype=float)
-    h_e = np.zeros(meas.size)
-
-    for e in range(meas.size):
-        I = int(ii[e])
-        J = int(jj[e])
-        m = float(meas[e])
-        nv = nvec[e]
-        he = 0.5 * (V[I] + V[J]) / m
-        h_e[e] = he
-        pen = eta / he * m
-
-        gI = kappa[I] * (grad[I] @ nv)
-        gJ = kappa[J] * (grad[J] @ nv)
-        avg = 0.5 * (gI + gJ)
-
-        jump_e = np.zeros(n)
-        jump_e[I] = 1.0
-        jump_e[J] = -1.0
-
-        # The RK component is continuous, so its trace is single valued and
-        # contributes no jump: [p] = [p_0] = o_I - o_J.  Only the discontinuous
-        # enrichment jumps, which is what leaves the (c, c) block as the pure
-        # VC nodal stiffness.
-        A[:n, n:] -= m * np.outer(avg, jump_e)
-        A[n:, :n] -= m * np.outer(jump_e, avg)
-        A[n:, n:] += pen * np.outer(jump_e, jump_e)
+    h_e = 0.5 * (V[ii] + V[jj]) / meas
+    edges = np.arange(meas.size)
+    jump = csr_matrix(
+        (np.tile([1.0, -1.0], meas.size),
+         (np.repeat(edges, 2), np.column_stack((ii, jj)).ravel())),
+        shape=(meas.size, n),
+    )
+    avg = sum(
+        (diags(0.5 * nvec[:, q]) @
+         (diags(kappa[ii]) @ G[q][ii] + diags(kappa[jj]) @ G[q][jj])
+         for q in range(d)),
+        csr_matrix((meas.size, n)),
+    )
+    # Only P0 jumps: the continuous RK trace is single valued.
+    A_co = -avg.T @ diags(meas) @ jump
+    A_oc = A_co.T
+    A_oo = jump.T @ diags(eta / h_e * meas) @ jump
 
     b = np.concatenate([V * fval, V * fval])
 
@@ -206,8 +201,13 @@ def assemble_darcy(
         S_b = shape_function_matrix(cen_b, X, V, radius, degree)
         flux_b = np.einsum("fq,fkq->fk", nrm_b, grad[own_b]) * kappa[own_b][:, None]
         h_b = V[own_b] / len_b
-        owner_map = np.zeros((len_b.size, n))
-        owner_map[np.arange(len_b.size), own_b] = 1.0
+        owner_map = csr_matrix(
+            (np.ones(len_b.size), (np.arange(len_b.size), own_b)),
+            shape=(len_b.size, n),
+        )
+        trace = csr_matrix(S_b)
+        flux = csr_matrix(flux_b)
+        face_weight = diags(len_b)
 
         boundary_state = {
             "centers": cen_b,
@@ -220,16 +220,17 @@ def assemble_darcy(
         }
 
         # N1, consistency.
-        A[:n, :n] -= (S_b * len_b[:, None]).T @ flux_b
+        A_cc -= trace.T @ face_weight @ flux
 
         if bc_fun is not None:
             gam = gamma / h_b * len_b
             # N2, symmetry (also couples the constant modes at the boundary).
-            A[:n, :n] -= (flux_b * len_b[:, None]).T @ S_b
-            A[:n, n:] -= (flux_b * len_b[:, None]).T @ owner_map
+            A_cc -= flux.T @ face_weight @ trace
+            A_co -= flux.T @ face_weight @ owner_map
             # N3, penalty.
-            A[:n, :n] += (S_b * gam[:, None]).T @ S_b
-            A[:n, n:] += (S_b * gam[:, None]).T @ owner_map
+            penalty = diags(gam)
+            A_cc += trace.T @ penalty @ trace
+            A_co += trace.T @ penalty @ owner_map
 
             g_f = bc_fun(cen_b)
             boundary_state["gam"] = gam
@@ -241,9 +242,9 @@ def assemble_darcy(
             # rows of cells touching dOmega need the same boundary terms.
             # Interior cells have no boundary facet and are untouched, which is
             # what keeps their balance statements exact.
-            A[n:, :n] -= owner_map.T @ (flux_b * len_b[:, None])
-            A[n:, :n] += owner_map.T @ (S_b * gam[:, None])
-            A[n:, n:] += (owner_map * gam[:, None]).T @ owner_map
+            A_oc -= owner_map.T @ face_weight @ flux
+            A_oc += owner_map.T @ penalty @ trace
+            A_oo += owner_map.T @ penalty @ owner_map
             # The lifting term int (gamma/h) p_D v enters the weak form with a
             # plus sign for *every* test function, including the constant mode.
             # Subtracting it here instead left the enrichment rows carrying
@@ -263,7 +264,7 @@ def assemble_darcy(
         bc_data = bc_fun(X[bc_idx]) if bc_idx.size else np.zeros(0)
 
     return {
-        "A": A,
+        "A": bmat([[A_cc, A_co], [A_oc, A_oo]], format="csr"),
         "b": b,
         "S": S,
         "grad": grad,
@@ -290,10 +291,10 @@ def assemble_darcy(
 def solve_darcy(state, bc=None):
     """Solve the assembled system and return ``(c, o, p_nodes)``.
 
-    When Dirichlet data were imposed weakly on the boundary facets the system is
-    non-singular and is solved directly.  A pure Neumann problem determines the
-    pressure only up to a constant, so that case is solved in the least-squares
-    sense.
+    Weak Dirichlet data remove the physical constant mode; the remaining
+    enrichment gauge is constrained with a Lagrange multiplier in a sparse
+    direct solve. A pure Neumann problem retains the existing dense
+    minimum-norm least-squares solve (including its constant-pressure freedom).
     """
     A = state["A"]
     b = state["b"]
@@ -315,15 +316,12 @@ def solve_darcy(state, bc=None):
         # direction -- its inner product with (1, -1) is |Omega| -- so the
         # augmented system is non-singular.
         V = state["V"]
-        gvec = np.concatenate([V, np.zeros(n)])
-        aug = np.zeros((2 * n + 1, 2 * n + 1))
-        aug[: 2 * n, : 2 * n] = A
-        aug[: 2 * n, 2 * n] = gvec
-        aug[2 * n, : 2 * n] = gvec
+        gvec = csr_matrix(np.concatenate([V, np.zeros(n)])[:, None])
+        aug = bmat([[A, gvec], [gvec.T, None]], format="csr")
         rhs = np.concatenate([b, [0.0]])
-        sol = np.linalg.solve(aug, rhs)[: 2 * n]
+        sol = spsolve(aug, rhs)[: 2 * n]
     else:
-        sol, *_ = np.linalg.lstsq(A, b, rcond=None)
+        sol, *_ = np.linalg.lstsq(A.toarray(), b, rcond=None)
     return sol[:n], sol[n:], _nodal_pressure(state, sol[:n], sol[n:])
 
 
