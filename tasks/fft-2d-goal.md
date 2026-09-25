@@ -396,3 +396,58 @@ Do not duplicate. Final independent review follows completion of this cycle.
   three fresh independent reviewers. No old vote carries across the prose changes.
 - GPU execution remains pending permitted Hamilton access. Author identities,
   failed evidence, immutable snapshots and unrelated workspace file are preserved.
+
+## Fresh final review candidate frozen
+
+- Post-Foster candidate recorded through normal hooks as `72f4fe8`; manuscript
+  commit freeze restored to true. A patch-report whitespace check initially
+  rejected standard blank context lines; zero-context reports preserve the same
+  cycle changes and pass checks. No hook bypass or numerical change occurred.
+- Supplement `.agent-runtime/delivery/fft-candidate-72f4fe8.tar`, SHA-256
+  `2a9598d04de2158976b3014b7f9c6c8db327cd9ea759cc20b5ef9e7f59b65ba1`.
+- Immutable snapshot `.agent-runtime/reviews/fft-final-01/snapshot`, 117 files;
+  manifest digest `01c21c860c3b7017a74e7a8a2cf0187600f9e991aa228214e9442616163e967c`.
+  PDF SHA-256 `68e1ce93ec7ddf7d2893bad51292604e94879ebc47c8f78363dba2955364dc8c`.
+- Three fresh reviewers active: `/root/fft_final_derivation`,
+  `/root/fft_final_evidence`, `/root/fft_final_exposition`. Reports will be under
+  `reviews/fft-final-01/`. Do not duplicate or count old votes.
+- Await all reports, resolve demonstrated defects, confirm at least two exact
+  ACCEPTs on this snapshot, then verify canonical PDF identity and deliver it.
+  Completion audit remains open for final review/delivery and GPU access.
+
+Hamilton access rechecked while final reviews run: `tailscale ssh
+jfoster@hamilton nvidia-smi ...` exits 255 with the same tailnet-policy denial.
+No account guessing, policy change, host-verification bypass or GPU claim.
+The requested permitted account/alias remains unanswered; editorial/final-review
+work continues independently.
+
+## Final independent acceptance complete; delivery prepared
+
+- All three final reports identify the same final manifest and end exact ACCEPT.
+  No required changes. Final response matrix disposes every substantive note;
+  no manuscript source changed afterward. Interim evidence progress typo (120
+  instead of 117 files) reconciled; all actual hashes and manifest identity pass.
+- All 115 canonical publication files match the frozen 117-entry snapshot.
+  PDF SHA-256 remains `68e1ce93ec7ddf7d2893bad51292604e94879ebc47c8f78363dba2955364dc8c`.
+  Four final audits pass. Three Foster cycles and fresh acceptance gates complete.
+- Delivery metadata prepared at `.agent-runtime/reviews/fft-final-01/delivery.json`.
+  Provide canonical PDF link to user, then recheck digest in next continuation
+  and record link-delivery status (download/receipt not independently observable).
+- Broader goal remains incomplete solely for GPU execution after delivery. The
+  user-designated Hamilton host rejects `jfoster` under Tailscale SSH policy;
+  permitted account/access remains unanswered. Do not fabricate GPU evidence.
+
+## Post-delivery audit and sole remaining blocker
+
+- Canonical PDF and supplement links supplied in the preceding final response.
+  Both post-delivery hashes match accepted artifacts. No user download receipt
+  is observable; see `reviews/fft-final-01/delivery.md` for exact scope/evidence.
+- All three final reviews and all Foster cycles complete; no scientific writer
+  remains. Every independent CPU/manuscript/reproduction/delivery gate is handled.
+- Hamilton SSH rechecked and again exits 255: tailnet policy denies `jfoster`.
+  This same missing-access condition has persisted for at least three consecutive
+  goal continuations. With independent work now finished, GPU testing cannot
+  proceed without a permitted account/alias or access-policy change by the user.
+- Record final review/handoff evidence through normal hooks, then mark the durable
+  goal blocked, not complete. Resume GPU verification when authorized access is
+  supplied. Do not reinterpret the accepted CPU evidence as a device run.
