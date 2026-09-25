@@ -1,8 +1,8 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "26a18d059ac4ba276cb033c9cc4648298290420d",
+  "git_revision": "56be81357b237219ff607ae5168493588f9bc4ff",
   "name": "patch_test",
-  "numpy": "2.2.6",
+  "numpy": "2.5.3",
   "results": {
     "cases": [
       {

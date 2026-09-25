@@ -19,6 +19,7 @@ ARTIFACTS = {
 }
 REQUIRED = (
     'README.md', 'CITATION.cff', 'LICENSE',
+    'provenance/conda-environment.yml', 'provenance/execution-environment.json',
     'Makefile', 'requirements.txt', 'environment.yml', 'research-project.yml',
     'paper/main.tex', 'paper/defs.tex', 'all.bib', 'docs/FORMULATION.md',
     'paper/generated/results_macros.tex', 'paper/generated/convergence_table.tex',

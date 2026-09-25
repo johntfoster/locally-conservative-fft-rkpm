@@ -1,0 +1,17 @@
+{
+  "python": "3.14.7 free-threading build | packaged by conda-forge | (main, Sep  2 2026, 21:11:49) [GCC 15.3.0]",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "matplotlib": "3.11.2",
+  "pytest": "9.1.1",
+  "system": "Linux",
+  "release": "6.8.0-138-generic",
+  "machine": "x86_64",
+  "float64_mantissa_bits": 52,
+  "longdouble_mantissa_bits": 63,
+  "longdouble_epsilon": "1.084202172485504434e-19",
+  "reproduction_command": "PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 make PYTHON=/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python reproduce",
+  "source_commit": "56be81357b237219ff607ae5168493588f9bc4ff",
+  "environment_manifest": "environment.yml",
+  "resolved_environment": "provenance/conda-environment.yml"
+}

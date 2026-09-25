@@ -69,7 +69,7 @@ not generally in $H^1(\Omega)$.
 count, $h$ the nominal spacing, and $r$ the adjacent-refinement rate of
 $e_{0,h}$. The first level has no rate.}
 \label{tab:convergence}
-\begin{tabular}{@{}lS[table-format=4.0]S[table-format=1.3]S[table-format=1.3e-1]S[table-format=1.3]@{}}
+\begin{tabular}{@{}lS[table-format=4.0,round-mode=none,drop-zero-decimal=true]S[table-format=1.4]S[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.3,round-mode=places,round-precision=3]@{}}
 \toprule
 Cloud & {$N$} & {$h$} & {$e_{0,h}$} & {$r$} \\
 \midrule
@@ -111,7 +111,7 @@ The source and flux magnitudes, not $Q_I$ alone, define the normalization in
 \eqref{eq:balance-normalization}. The penalty sweep checks balance rather
 than a stability threshold.}
 \label{tab:conservation}
-\begin{tabular}{@{}lS[table-format=2.2]S[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
+\begin{tabular}{@{}lS[table-format=2.2,round-mode=none,drop-zero-decimal=true]S[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.2e-2,exponent-mode=scientific]@{}}
 \toprule
 Cloud & {$\eta$} & {$\max_I|R_I|$} & {$\epsilon_{\mathrm{bal}}$} \\
 \midrule
@@ -164,7 +164,7 @@ than establishing an algorithm-independent crossover.
 $n$ is the lattice size per direction; $a/h$ specifies the support radius.
 Kernel transforms are cached, while field transforms are included.}
 \label{tab:fft-timing}
-\begin{tabular}{@{}S[table-format=1.0]S[table-format=3.0]S[table-format=2.3]S[table-format=2.3]@{}}
+\begin{tabular}{@{}S[table-format=1.0,round-mode=none,drop-zero-decimal=true]S[table-format=3.0,round-mode=none,drop-zero-decimal=true]S[table-format=2.3]S[table-format=2.3]@{}}
 \toprule
 {$a/h$} & {$n$} & {Interpolation ratio} & {$x$-derivative ratio} \\
 \midrule
@@ -207,7 +207,9 @@ path's cases. Trace is the largest strong-constraint error; the weak Nitsche
 baseline does not impose that constraint. The named balance maximum also
 includes its anisotropic cases.}
 \label{tab:formulation-comparison}
-\begin{tabular}{@{}lS[table-format=1.2e-1]S[table-format=1.3]S[table-format=1.3]S[table-format=1.2e-1]S[table-format=1.2e-1]@{}}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lS[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.3,round-mode=places,round-precision=3]S[table-format=1.3,round-mode=places,round-precision=3]S[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.2e-2,exponent-mode=scientific]@{}}
 \toprule
 Path & {Patch} & {$r_u$} & {$r_p$} & {Balance} & {Trace} \\
 \midrule
