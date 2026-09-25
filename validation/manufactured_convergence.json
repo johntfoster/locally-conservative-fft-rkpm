@@ -1,0 +1,103 @@
+{
+  "generated_by": "validation/scripts",
+  "git_revision": "26a18d059ac4ba276cb033c9cc4648298290420d",
+  "name": "manufactured_convergence",
+  "numpy": "2.2.6",
+  "results": {
+    "cases": [
+      {
+        "cloud": "uniform",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.46675109725476327,
+        "h": 0.125,
+        "h1_relative_error": 0.0876137408575387,
+        "l2_relative_error": 0.07631135770300312,
+        "n": 64,
+        "window_radius": 0.25
+      },
+      {
+        "cloud": "uniform",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.4203473646751273,
+        "h": 0.0625,
+        "h1_relative_error": 0.02021136629492713,
+        "l2_relative_error": 0.01860409058661481,
+        "n": 256,
+        "window_radius": 0.125
+      },
+      {
+        "cloud": "uniform",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.4090222913879923,
+        "h": 0.03125,
+        "h1_relative_error": 0.004829377362707819,
+        "l2_relative_error": 0.004620520549916922,
+        "n": 1024,
+        "window_radius": 0.0625
+      },
+      {
+        "cloud": "uniform",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.40621983095357095,
+        "h": 0.015625,
+        "h1_relative_error": 0.0011787240511895592,
+        "l2_relative_error": 0.0011531907241767458,
+        "n": 4096,
+        "window_radius": 0.03125
+      },
+      {
+        "cloud": "perturbed",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.47946122793868984,
+        "h": 0.125,
+        "h1_relative_error": 0.15009850126454588,
+        "l2_relative_error": 0.09564800946358086,
+        "n": 64,
+        "window_radius": 0.25
+      },
+      {
+        "cloud": "perturbed",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.423567599540653,
+        "h": 0.0625,
+        "h1_relative_error": 0.06966653744918094,
+        "l2_relative_error": 0.026873577362488032,
+        "n": 256,
+        "window_radius": 0.125
+      },
+      {
+        "cloud": "perturbed",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.4100342100340249,
+        "h": 0.03125,
+        "h1_relative_error": 0.03534440005790966,
+        "l2_relative_error": 0.0075191768074597135,
+        "n": 1024,
+        "window_radius": 0.0625
+      },
+      {
+        "cloud": "perturbed",
+        "dirichlet_nodes": 0,
+        "enrichment_max": 0.4065421125954448,
+        "h": 0.015625,
+        "h1_relative_error": 0.01761904450886373,
+        "l2_relative_error": 0.0019194164188758099,
+        "n": 4096,
+        "window_radius": 0.03125
+      }
+    ],
+    "conv_error_finest": 0.0019194164188758099,
+    "conv_rate_perturbed": 1.875452765376853,
+    "conv_rate_regular": 2.015407682540619,
+    "delta": 0.3,
+    "expected_rate": 2.0,
+    "seed": 7,
+    "sizes": [
+      8,
+      16,
+      32,
+      64
+    ]
+  },
+  "verification_category": "convergence"
+}

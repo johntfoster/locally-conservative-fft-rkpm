@@ -1,13 +1,13 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "a46faad25cee53a8602e0902a045a0242a953e97",
+  "git_revision": "26a18d059ac4ba276cb033c9cc4648298290420d",
   "name": "buckley_leverett",
   "numpy": "2.2.6",
   "results": {
     "bl_error_front_speed": 0.0038471193393942982,
     "bl_final_time": 1.0,
     "bl_grid_n": 200,
-    "bl_mass_balance_error": 6.026909176923235e-15,
+    "bl_mass_balance_error": 6.215250088702086e-15,
     "breakthrough_time": 0.4935000000542968,
     "cfl": 0.5,
     "discrete_front_speed": 2.0195844411772947,
@@ -25,8 +25,8 @@
     "steps": 1334,
     "swr": 0.2,
     "time_units": "pore volumes injected, t_D = u t / (phi L)",
-    "timestep": 0.00015000000001767625,
-    "unit_velocity": 0.9999999999921805,
+    "timestep": 0.00015000000001641096,
+    "unit_velocity": 1.000000000000616,
     "welge_saturation": 0.6242640686168516,
     "welge_speed": 2.011844634774995
   },

@@ -1,14 +1,14 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "a46faad25cee53a8602e0902a045a0242a953e97",
+  "git_revision": "26a18d059ac4ba276cb033c9cc4648298290420d",
   "name": "patch_test",
   "numpy": "2.2.6",
   "results": {
     "cases": [
       {
-        "assembled_enrichment_max": 3.50000000000001,
-        "assembled_node_error": 4.6629367034256575e-14,
-        "assembled_relative_residual": 5.551115123125767e-16,
+        "assembled_enrichment_max": 3.5000000000000164,
+        "assembled_node_error": 1.687538997430238e-14,
+        "assembled_relative_residual": 1.1419436824715841e-15,
         "cloud": "uniform",
         "dim": 2,
         "direct_full_error": 1.047568124787106,
@@ -19,9 +19,9 @@
         "window_radius": 0.25
       },
       {
-        "assembled_enrichment_max": 3.5006784257777066,
-        "assembled_node_error": 6.217248937900877e-14,
-        "assembled_relative_residual": 6.050322936804568e-16,
+        "assembled_enrichment_max": 3.500678425777707,
+        "assembled_node_error": 7.993605777301127e-15,
+        "assembled_relative_residual": 6.991484282529721e-16,
         "cloud": "perturbed",
         "dim": 2,
         "direct_full_error": 1.3740772601361524,
@@ -32,9 +32,9 @@
         "window_radius": 0.25
       },
       {
-        "assembled_enrichment_max": 3.5000000000000475,
-        "assembled_node_error": 1.3677947663381929e-13,
-        "assembled_relative_residual": 1.451220096474292e-15,
+        "assembled_enrichment_max": 3.5000000000000244,
+        "assembled_node_error": 1.8207657603852567e-14,
+        "assembled_relative_residual": 1.776356839400238e-15,
         "cloud": "uniform",
         "dim": 2,
         "direct_full_error": 0.5237840623935579,
@@ -45,9 +45,9 @@
         "window_radius": 0.125
       },
       {
-        "assembled_enrichment_max": 3.500100019551911,
-        "assembled_node_error": 2.9665159217984183e-13,
-        "assembled_relative_residual": 1.1579813054964076e-15,
+        "assembled_enrichment_max": 3.500100019551895,
+        "assembled_node_error": 1.0658141036401503e-14,
+        "assembled_relative_residual": 8.800657921772733e-16,
         "cloud": "perturbed",
         "dim": 2,
         "direct_full_error": 0.5172153586675852,
@@ -58,9 +58,9 @@
         "window_radius": 0.125
       },
       {
-        "assembled_enrichment_max": 3.5000000000000555,
-        "assembled_node_error": 4.3076653355456074e-13,
-        "assembled_relative_residual": 1.87151881293952e-15,
+        "assembled_enrichment_max": 3.500000000000041,
+        "assembled_node_error": 2.042810365310288e-14,
+        "assembled_relative_residual": 1.7129155237073643e-15,
         "cloud": "uniform",
         "dim": 2,
         "direct_full_error": 0.34918937492903357,
@@ -71,9 +71,9 @@
         "window_radius": 0.08333333333333333
       },
       {
-        "assembled_enrichment_max": 3.5000749610405375,
-        "assembled_node_error": 3.1086244689504383e-13,
-        "assembled_relative_residual": 1.6530321493190828e-15,
+        "assembled_enrichment_max": 3.500074961040467,
+        "assembled_node_error": 2.3092638912203256e-14,
+        "assembled_relative_residual": 1.3391453194388642e-15,
         "cloud": "perturbed",
         "dim": 2,
         "direct_full_error": 0.4416331749105553,
@@ -84,9 +84,9 @@
         "window_radius": 0.08333333333333333
       },
       {
-        "assembled_enrichment_max": 2.0000000000000275,
-        "assembled_node_error": 2.9753977059954195e-14,
-        "assembled_relative_residual": 1.6422793957637433e-16,
+        "assembled_enrichment_max": 2.0000000000000773,
+        "assembled_node_error": 5.440092820663267e-14,
+        "assembled_relative_residual": 8.211396978818513e-17,
         "cloud": "uniform",
         "dim": 1,
         "direct_full_error": 3.000000000000014,
@@ -97,9 +97,9 @@
         "window_radius": 0.125
       },
       {
-        "assembled_enrichment_max": 2.0004365585096955,
-        "assembled_node_error": 2.4202861936828413e-14,
-        "assembled_relative_residual": 1.715058984623912e-16,
+        "assembled_enrichment_max": 2.000436558509696,
+        "assembled_node_error": 1.354472090042691e-14,
+        "assembled_relative_residual": 1.7150589846239115e-16,
         "cloud": "perturbed",
         "dim": 1,
         "direct_full_error": 2.9494883900590345,
@@ -110,9 +110,9 @@
         "window_radius": 0.125
       },
       {
-        "assembled_enrichment_max": 2.000000000000073,
-        "assembled_node_error": 1.709743457922741e-13,
-        "assembled_relative_residual": 4.516268338350192e-16,
+        "assembled_enrichment_max": 2.0000000000001124,
+        "assembled_node_error": 1.2967404927621828e-13,
+        "assembled_relative_residual": 3.2845587915273476e-16,
         "cloud": "uniform",
         "dim": 1,
         "direct_full_error": 3.0000000000000284,
@@ -123,9 +123,9 @@
         "window_radius": 0.0625
       },
       {
-        "assembled_enrichment_max": 1.9999084475499458,
-        "assembled_node_error": 2.204902926905561e-13,
-        "assembled_relative_residual": 1.2788316669288063e-16,
+        "assembled_enrichment_max": 1.999908447550042,
+        "assembled_node_error": 9.769962616701378e-15,
+        "assembled_relative_residual": 6.394158334643723e-17,
         "cloud": "perturbed",
         "dim": 1,
         "direct_full_error": 3.569137288019135,
@@ -136,9 +136,9 @@
         "window_radius": 0.0625
       },
       {
-        "assembled_enrichment_max": 1.9999999999998104,
-        "assembled_node_error": 6.488143355909415e-13,
-        "assembled_relative_residual": 3.284558791527843e-16,
+        "assembled_enrichment_max": 2.0000000000003064,
+        "assembled_node_error": 3.423927807943983e-13,
+        "assembled_relative_residual": 1.2317095468226358e-16,
         "cloud": "uniform",
         "dim": 1,
         "direct_full_error": 3.000000000000057,
@@ -149,9 +149,9 @@
         "window_radius": 0.03125
       },
       {
-        "assembled_enrichment_max": 1.9999578276478642,
-        "assembled_node_error": 7.94031507211912e-13,
-        "assembled_relative_residual": 2.824855920572114e-16,
+        "assembled_enrichment_max": 1.9999578276478511,
+        "assembled_node_error": 3.4283687000424834e-13,
+        "assembled_relative_residual": 9.41618640190711e-17,
         "cloud": "perturbed",
         "dim": 1,
         "direct_full_error": 4.215231217615099,
@@ -162,9 +162,9 @@
         "window_radius": 0.03125
       },
       {
-        "assembled_enrichment_max": 1.9999999999994214,
-        "assembled_node_error": 4.1948666762436915e-12,
-        "assembled_relative_residual": 4.926838187292723e-16,
+        "assembled_enrichment_max": 2.0000000000006395,
+        "assembled_node_error": 7.58726415028832e-13,
+        "assembled_relative_residual": 8.211396978816205e-17,
         "cloud": "uniform",
         "dim": 1,
         "direct_full_error": 3.0000000000000853,
@@ -175,9 +175,9 @@
         "window_radius": 0.015625
       },
       {
-        "assembled_enrichment_max": 1.999999500898897,
-        "assembled_node_error": 6.461498003318411e-13,
-        "assembled_relative_residual": 4.466671857246484e-16,
+        "assembled_enrichment_max": 1.9999995008988796,
+        "assembled_node_error": 3.135269821541442e-13,
+        "assembled_relative_residual": 8.933343714493048e-17,
         "cloud": "perturbed",
         "dim": 1,
         "direct_full_error": 3.016340843001217,
@@ -189,7 +189,7 @@
       }
     ],
     "passes": true,
-    "patch_assembled_node_error": 4.1948666762436915e-12,
+    "patch_assembled_node_error": 7.58726415028832e-13,
     "patch_direct_interior_error": 0.5189891636874364,
     "patch_direct_over_vci": 4234274282956.6377,
     "patch_vci_interior_error": 1.2256862191861728e-13,
