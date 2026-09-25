@@ -2,9 +2,9 @@
 
 - [x] Preserve canonical-checkout local author/affiliation changes and old build outputs.
 - [x] Fast-forward canonical main to the completed scientific manuscript.
-- [ ] Commit title, author, editor configuration, and skill integration together.
-- [ ] Verify canonical editor-equivalent builds, skill routes, tests, and provenance.
-- [ ] Deliver canonical source/output paths and full change inventory.
+- [x] Commit title, author, editor configuration, and skill integration together.
+- [x] Verify canonical editor-equivalent builds, skill routes, tests, and provenance.
+- [x] Prepare canonical source/output paths and full change inventory for delivery.
 
 The historical milestone below records an intermediate baseline, not current
 scientific status. The finished implementation and review records are in the
@@ -46,3 +46,11 @@ Convergence verification: all eight manufactured cases completed (8x8 through 64
 - Tensor anisotropy is unsupported; conservation validation explicitly reports this gap.
 - Pure-Neumann minimum-norm solves and gradient/shape-function storage remain dense.
 - No manuscript review, manuscript build, push, or PR is included in this milestone.
+
+## VS Code handoff verification (2026-09-25)
+
+- Canonical main fast-forwarded from 2395fe8 to the completed manuscript and editor integration; local Michael C. Hillman / Karagozian & Case edits retained, with original stash and recovery copies preserved.
+- Root and paper-directory builds pass. Installed LaTeX Workshop 10.19.0 live log records BUILD_DONE at 11:14:16 and selects paper/build/main.pdf; no PDF viewer was open for that path. Preview interaction itself remains unverified.
+- 35 skills readable through each of four configured harness directories; all four profile checks pass. Repository-owned skill variants retained; see docs/VSCODE.md.
+- Canonical test suite: 72 passed. All four repository audits pass following a forced fresh PDF build; numerical source and recorded scientific measurements are unchanged.
+- Nothing pushed or deployed. Original frozen acceptance snapshots remain unchanged.
