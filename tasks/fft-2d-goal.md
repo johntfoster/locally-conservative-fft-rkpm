@@ -498,3 +498,14 @@ source changes were required. Generated table, provenance registration,
 reproduction documentation, and 51 passing integrity tests are ready for a
 new review snapshot. Prior CPU acceptance and three Foster cycles remain
 immutable; new hardware claims require fresh review before final delivery.
+
+### GPU acceptance and final editorial cycles
+
+Candidate 9d418a0 received three independent exact ACCEPTs on the same 135-file
+manifest. No required changes were found. Optional suggestions are dispositioned
+in reviews/fft-gpu-01/response-matrix.md. Three additional sequential Foster
+cycles are complete in reviews/fft-gpu-foster/. One bounded prose clarification
+introduces GPU execution before device-residency details; cycles two and three
+recommended no further edits. Per-cycle and cumulative invariant proofs pass,
+canonical builds are current, and pages 13, 20 and 21 were visually inspected.
+Fresh post-editorial independent review and updated delivery remain.

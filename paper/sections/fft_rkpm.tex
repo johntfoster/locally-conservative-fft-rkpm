@@ -150,8 +150,8 @@ step. It removes one coefficient from each constant nullspace before
 factorization and restores the zero-mean convention afterward. This avoids
 dense constraint columns while retaining the same pressure and flux solution.
 Setup, pressure solves, and complete transport runs are timed separately.
-The batched FFT implementation also keeps pressure and transport arrays on
-the device. Fixed operator symbols are prepared on the CPU during setup;
+For GPU execution, the batched FFT implementation keeps pressure and transport
+arrays on the device. Fixed operator symbols are prepared on the CPU during setup;
 subsequent transforms, material products, and vector updates use the device.
 Scalar convergence checks synchronize with the host. \Cref{tab:hamilton-timing}
 compares CPU and AMD GPU execution on the same machine.
