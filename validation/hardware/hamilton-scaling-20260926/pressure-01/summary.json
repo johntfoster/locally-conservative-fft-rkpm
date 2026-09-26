@@ -1,0 +1,726 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cpu",
+      "method": "cg",
+      "runtime_samples": [
+        0.022869064996484667,
+        0.02290797800378641,
+        0.022365744000126142
+      ],
+      "runtime_median": 0.022869064996484667,
+      "iterations": [
+        37,
+        37,
+        37
+      ],
+      "residuals": [
+        9.879525477209998e-11,
+        9.879525477209998e-11,
+        9.879525477209998e-11
+      ],
+      "balance_max": 8.357417188853411e-12,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 0.0,
+      "operator_samples": [
+        0.0004752000022563152,
+        0.00045696599408984184,
+        0.0004595100035658106
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.001299502000620123,
+      "peak_process_rss_kib": 735720,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cpu",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.13065754999843193,
+        0.12887327099451795,
+        0.12976905699906638
+      ],
+      "runtime_median": 0.12976905699906638,
+      "iterations": [
+        230,
+        230,
+        230
+      ],
+      "residuals": [
+        9.652203778090023e-11,
+        9.652203778090023e-11,
+        9.652203778090023e-11
+      ],
+      "balance_max": 3.5505886425424293e-12,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 1.0805534245150739e-10,
+      "operator_samples": [
+        0.0004752000022563152,
+        0.00045696599408984184,
+        0.0004595100035658106
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.001299502000620123,
+      "peak_process_rss_kib": 735976,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cuda",
+      "method": "cg",
+      "runtime_samples": [
+        0.06760210400534561,
+        0.06019156700494932,
+        0.061505625999416225
+      ],
+      "runtime_median": 0.061505625999416225,
+      "iterations": [
+        37,
+        37,
+        37
+      ],
+      "residuals": [
+        9.87956038005633e-11,
+        9.87956038005633e-11,
+        9.87956038005633e-11
+      ],
+      "balance_max": 8.35743453608817e-12,
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "pressure_difference_from_cpu_cg": 1.3322676295501878e-15,
+      "operator_samples": [
+        0.0014220509983715601,
+        0.0015755979984533042,
+        0.0009859650017460808
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.9600568860041676,
+      "peak_process_rss_kib": 855556,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cuda",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.2949526660013362,
+        0.27440637699328363,
+        0.2680668940010946
+      ],
+      "runtime_median": 0.27440637699328363,
+      "iterations": [
+        230,
+        230,
+        230
+      ],
+      "residuals": [
+        9.652208220203632e-11,
+        9.652208220203632e-11,
+        9.652208220203632e-11
+      ],
+      "balance_max": 3.550599050883285e-12,
+      "cpu_gpu_pressure_difference": 8.881784197001252e-16,
+      "pressure_difference_from_cpu_cg": 1.0805534245150739e-10,
+      "operator_samples": [
+        0.0014220509983715601,
+        0.0015755979984533042,
+        0.0009859650017460808
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.9600568860041676,
+      "peak_process_rss_kib": 855556,
+      "passed": true
+    },
+    {
+      "n": 128,
+      "nodes": 16384,
+      "pressure_coefficients": 32768,
+      "device": "cpu",
+      "method": "cg",
+      "runtime_samples": [
+        0.09823667100135935,
+        0.09714270399854286,
+        0.09685068700491684
+      ],
+      "runtime_median": 0.09714270399854286,
+      "iterations": [
+        37,
+        37,
+        37
+      ],
+      "residuals": [
+        9.378262435446307e-11,
+        9.378262435446307e-11,
+        9.378262435446307e-11
+      ],
+      "balance_max": 1.039287145926382e-12,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 0.0,
+      "operator_samples": [
+        0.0019282979992567562,
+        0.0019870379983331077,
+        0.001963914997759275
+      ],
+      "operator_relative_error": 7.460870696657596e-16,
+      "host_setup_seconds": 0.0030237890023272485,
+      "device_setup_and_warmup_seconds": 0.004420361998199951,
+      "peak_process_rss_kib": 866612,
+      "passed": true
+    },
+    {
+      "n": 128,
+      "nodes": 16384,
+      "pressure_coefficients": 32768,
+      "device": "cpu",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.5672108519938774,
+        0.5823110000055749,
+        0.5884582030048477
+      ],
+      "runtime_median": 0.5823110000055749,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.636050649772668e-11,
+        9.636050649772668e-11,
+        9.636050649772668e-11
+      ],
+      "balance_max": 8.816836150060681e-13,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 1.0052580989849957e-10,
+      "operator_samples": [
+        0.0019282979992567562,
+        0.0019870379983331077,
+        0.001963914997759275
+      ],
+      "operator_relative_error": 7.460870696657596e-16,
+      "host_setup_seconds": 0.0030237890023272485,
+      "device_setup_and_warmup_seconds": 0.004420361998199951,
+      "peak_process_rss_kib": 866612,
+      "passed": true
+    },
+    {
+      "n": 128,
+      "nodes": 16384,
+      "pressure_coefficients": 32768,
+      "device": "cuda",
+      "method": "cg",
+      "runtime_samples": [
+        0.0836628879987984,
+        0.08088314699853072,
+        0.07537987800606061
+      ],
+      "runtime_median": 0.08088314699853072,
+      "iterations": [
+        37,
+        37,
+        37
+      ],
+      "residuals": [
+        9.378203091746844e-11,
+        9.378203091746844e-11,
+        9.378203091746844e-11
+      ],
+      "balance_max": 1.0391418628352689e-12,
+      "cpu_gpu_pressure_difference": 1.7763568394002505e-15,
+      "pressure_difference_from_cpu_cg": 1.7763568394002505e-15,
+      "operator_samples": [
+        0.002031331001489889,
+        0.0025486989979981445,
+        0.0013991380037623458
+      ],
+      "operator_relative_error": 7.460870696657596e-16,
+      "host_setup_seconds": 0.0030237890023272485,
+      "device_setup_and_warmup_seconds": 1.27246737099631,
+      "peak_process_rss_kib": 936100,
+      "passed": true
+    },
+    {
+      "n": 128,
+      "nodes": 16384,
+      "pressure_coefficients": 32768,
+      "device": "cuda",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.3756314600032056,
+        0.3416567429958377,
+        0.4332474360053311
+      ],
+      "runtime_median": 0.3756314600032056,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.636020663290415e-11,
+        9.636020663290415e-11,
+        9.636020663290415e-11
+      ],
+      "balance_max": 8.81685349729544e-13,
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "pressure_difference_from_cpu_cg": 1.0052669807691927e-10,
+      "operator_samples": [
+        0.002031331001489889,
+        0.0025486989979981445,
+        0.0013991380037623458
+      ],
+      "operator_relative_error": 7.460870696657596e-16,
+      "host_setup_seconds": 0.0030237890023272485,
+      "device_setup_and_warmup_seconds": 1.27246737099631,
+      "peak_process_rss_kib": 936100,
+      "passed": true
+    },
+    {
+      "n": 256,
+      "nodes": 65536,
+      "pressure_coefficients": 131072,
+      "device": "cpu",
+      "method": "cg",
+      "runtime_samples": [
+        0.6668179370026337,
+        0.6783476730051916,
+        0.6694910499936668
+      ],
+      "runtime_median": 0.6694910499936668,
+      "iterations": [
+        38,
+        38,
+        38
+      ],
+      "residuals": [
+        8.67254750421821e-11,
+        8.67254750421821e-11,
+        8.67254750421821e-11
+      ],
+      "balance_max": 2.6442173103879973e-13,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 0.0,
+      "operator_samples": [
+        0.013545036003051791,
+        0.015062736994877923,
+        0.014658400999906007
+      ],
+      "operator_relative_error": 5.932865757677628e-16,
+      "host_setup_seconds": 0.009106351004447788,
+      "device_setup_and_warmup_seconds": 0.023676035001699347,
+      "peak_process_rss_kib": 983440,
+      "passed": true
+    },
+    {
+      "n": 256,
+      "nodes": 65536,
+      "pressure_coefficients": 131072,
+      "device": "cpu",
+      "method": "relaxation",
+      "runtime_samples": [
+        3.5343602349967114,
+        4.250217608998355,
+        4.193068737004069
+      ],
+      "runtime_median": 4.193068737004069,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.876142960697885e-11,
+        9.876142960697885e-11,
+        9.876142960697885e-11
+      ],
+      "balance_max": 2.2535987832805748e-13,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 1.0360157176592111e-10,
+      "operator_samples": [
+        0.013545036003051791,
+        0.015062736994877923,
+        0.014658400999906007
+      ],
+      "operator_relative_error": 5.932865757677628e-16,
+      "host_setup_seconds": 0.009106351004447788,
+      "device_setup_and_warmup_seconds": 0.023676035001699347,
+      "peak_process_rss_kib": 985004,
+      "passed": true
+    },
+    {
+      "n": 256,
+      "nodes": 65536,
+      "pressure_coefficients": 131072,
+      "device": "cuda",
+      "method": "cg",
+      "runtime_samples": [
+        0.1695269760020892,
+        0.16278785499889636,
+        0.16557317799743032
+      ],
+      "runtime_median": 0.16557317799743032,
+      "iterations": [
+        38,
+        38,
+        38
+      ],
+      "residuals": [
+        8.672211971540472e-11,
+        8.672211971540472e-11,
+        8.672211971540472e-11
+      ],
+      "balance_max": 2.645549794857982e-13,
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "pressure_difference_from_cpu_cg": 1.3322676295501878e-15,
+      "operator_samples": [
+        0.0029206549952505156,
+        0.003093548999459017,
+        0.002805830998113379
+      ],
+      "operator_relative_error": 5.932865757677628e-16,
+      "host_setup_seconds": 0.009106351004447788,
+      "device_setup_and_warmup_seconds": 1.1316413230015314,
+      "peak_process_rss_kib": 987756,
+      "passed": true
+    },
+    {
+      "n": 256,
+      "nodes": 65536,
+      "pressure_coefficients": 131072,
+      "device": "cuda",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.851060149994737,
+        0.7287404229937238,
+        0.5942023019961198
+      ],
+      "runtime_median": 0.7287404229937238,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.876163219219332e-11,
+        9.876163219219332e-11,
+        9.876163219219332e-11
+      ],
+      "balance_max": 2.2536768458369938e-13,
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "pressure_difference_from_cpu_cg": 1.0360201585513096e-10,
+      "operator_samples": [
+        0.0029206549952505156,
+        0.003093548999459017,
+        0.002805830998113379
+      ],
+      "operator_relative_error": 5.932865757677628e-16,
+      "host_setup_seconds": 0.009106351004447788,
+      "device_setup_and_warmup_seconds": 1.1316413230015314,
+      "peak_process_rss_kib": 987756,
+      "passed": true
+    },
+    {
+      "n": 512,
+      "nodes": 262144,
+      "pressure_coefficients": 524288,
+      "device": "cpu",
+      "method": "cg",
+      "runtime_samples": [
+        3.5914615190049517,
+        3.4752500519971363,
+        3.4165208420017734
+      ],
+      "runtime_median": 3.4752500519971363,
+      "iterations": [
+        39,
+        39,
+        39
+      ],
+      "residuals": [
+        5.4006070992036554e-11,
+        5.4006070992036554e-11,
+        5.4006070992036554e-11
+      ],
+      "balance_max": 4.1038868267215256e-14,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 0.0,
+      "operator_samples": [
+        0.07754292600293411,
+        0.07160316099907504,
+        0.06702296000003116
+      ],
+      "operator_relative_error": 9.405324207779502e-16,
+      "host_setup_seconds": 0.039715220002108254,
+      "device_setup_and_warmup_seconds": 0.11650340299820527,
+      "peak_process_rss_kib": 1194372,
+      "passed": true
+    },
+    {
+      "n": 512,
+      "nodes": 262144,
+      "pressure_coefficients": 524288,
+      "device": "cpu",
+      "method": "relaxation",
+      "runtime_samples": [
+        19.068543303001206,
+        19.78467960299895,
+        18.818455317996268
+      ],
+      "runtime_median": 19.068543303001206,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.93819605613883e-11,
+        9.93819605613883e-11,
+        9.93819605613883e-11
+      ],
+      "balance_max": 5.6682658783682727e-14,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 1.0497069879988885e-10,
+      "operator_samples": [
+        0.07754292600293411,
+        0.07160316099907504,
+        0.06702296000003116
+      ],
+      "operator_relative_error": 9.405324207779502e-16,
+      "host_setup_seconds": 0.039715220002108254,
+      "device_setup_and_warmup_seconds": 0.11650340299820527,
+      "peak_process_rss_kib": 1206288,
+      "passed": true
+    },
+    {
+      "n": 512,
+      "nodes": 262144,
+      "pressure_coefficients": 524288,
+      "device": "cuda",
+      "method": "cg",
+      "runtime_samples": [
+        0.504820121001103,
+        0.38212489199941047,
+        0.3374794459959958
+      ],
+      "runtime_median": 0.38212489199941047,
+      "iterations": [
+        39,
+        39,
+        39
+      ],
+      "residuals": [
+        5.400832728011021e-11,
+        5.400832728011021e-11,
+        5.400832728011021e-11
+      ],
+      "balance_max": 4.121442770399497e-14,
+      "cpu_gpu_pressure_difference": 1.7763568394002505e-15,
+      "pressure_difference_from_cpu_cg": 1.7763568394002505e-15,
+      "operator_samples": [
+        0.010724529005528893,
+        0.010415370001283009,
+        0.009809966999455355
+      ],
+      "operator_relative_error": 9.405324207779502e-16,
+      "host_setup_seconds": 0.039715220002108254,
+      "device_setup_and_warmup_seconds": 1.1463566099992022,
+      "peak_process_rss_kib": 1206288,
+      "passed": true
+    },
+    {
+      "n": 512,
+      "nodes": 262144,
+      "pressure_coefficients": 524288,
+      "device": "cuda",
+      "method": "relaxation",
+      "runtime_samples": [
+        1.8083487670010072,
+        2.9816784919967176,
+        2.7512263969983906
+      ],
+      "runtime_median": 2.7512263969983906,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.938258265874486e-11,
+        9.938258265874486e-11,
+        9.938258265874486e-11
+      ],
+      "balance_max": 5.6655120048501595e-14,
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "pressure_difference_from_cpu_cg": 1.0497069879988885e-10,
+      "operator_samples": [
+        0.010724529005528893,
+        0.010415370001283009,
+        0.009809966999455355
+      ],
+      "operator_relative_error": 9.405324207779502e-16,
+      "host_setup_seconds": 0.039715220002108254,
+      "device_setup_and_warmup_seconds": 1.1463566099992022,
+      "peak_process_rss_kib": 1206288,
+      "passed": true
+    },
+    {
+      "n": 1000,
+      "nodes": 1000000,
+      "pressure_coefficients": 2000000,
+      "device": "cpu",
+      "method": "cg",
+      "runtime_samples": [
+        11.663878785002453,
+        11.42037420500128,
+        11.5645885450067
+      ],
+      "runtime_median": 11.5645885450067,
+      "iterations": [
+        39,
+        39,
+        39
+      ],
+      "residuals": [
+        5.718498836653977e-11,
+        5.718498836653977e-11,
+        5.718498836653977e-11
+      ],
+      "balance_max": 1.1208285547511382e-14,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 0.0,
+      "operator_samples": [
+        0.22522539499914274,
+        0.22469880900462158,
+        0.21887812699424103
+      ],
+      "operator_relative_error": 9.544534809174647e-16,
+      "host_setup_seconds": 0.1305611889983993,
+      "device_setup_and_warmup_seconds": 0.37857746300142026,
+      "peak_process_rss_kib": 1862892,
+      "passed": true
+    },
+    {
+      "n": 1000,
+      "nodes": 1000000,
+      "pressure_coefficients": 2000000,
+      "device": "cpu",
+      "method": "relaxation",
+      "runtime_samples": [
+        63.66269867099618,
+        62.66093615299906,
+        63.36691357199743
+      ],
+      "runtime_median": 63.36691357199743,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.959426039511771e-11,
+        9.959426039511771e-11,
+        9.959426039511771e-11
+      ],
+      "balance_max": 1.4884022291571097e-14,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 1.0502798630795951e-10,
+      "operator_samples": [
+        0.22522539499914274,
+        0.22469880900462158,
+        0.21887812699424103
+      ],
+      "operator_relative_error": 9.544534809174647e-16,
+      "host_setup_seconds": 0.1305611889983993,
+      "device_setup_and_warmup_seconds": 0.37857746300142026,
+      "peak_process_rss_kib": 1895464,
+      "passed": true
+    },
+    {
+      "n": 1000,
+      "nodes": 1000000,
+      "pressure_coefficients": 2000000,
+      "device": "cuda",
+      "method": "cg",
+      "runtime_samples": [
+        2.2864325400005328,
+        1.941276227000344,
+        2.1012841209958424
+      ],
+      "runtime_median": 2.1012841209958424,
+      "iterations": [
+        39,
+        39,
+        39
+      ],
+      "residuals": [
+        5.7141855193133116e-11,
+        5.7141855193133116e-11,
+        5.7141855193133116e-11
+      ],
+      "balance_max": 1.1280683147579101e-14,
+      "cpu_gpu_pressure_difference": 2.220446049250313e-15,
+      "pressure_difference_from_cpu_cg": 2.220446049250313e-15,
+      "operator_samples": [
+        0.05917216899979394,
+        0.05622125700028846,
+        0.05555902799824253
+      ],
+      "operator_relative_error": 9.544534809174647e-16,
+      "host_setup_seconds": 0.1305611889983993,
+      "device_setup_and_warmup_seconds": 2.4071860359981656,
+      "peak_process_rss_kib": 1895464,
+      "passed": true
+    },
+    {
+      "n": 1000,
+      "nodes": 1000000,
+      "pressure_coefficients": 2000000,
+      "device": "cuda",
+      "method": "relaxation",
+      "runtime_samples": [
+        9.872249428000941,
+        9.733921044004092,
+        9.771489455997653
+      ],
+      "runtime_median": 9.771489455997653,
+      "iterations": [
+        231,
+        231,
+        231
+      ],
+      "residuals": [
+        9.958135046162192e-11,
+        9.958135046162192e-11,
+        9.958135046162192e-11
+      ],
+      "balance_max": 1.4884618602765964e-14,
+      "cpu_gpu_pressure_difference": 1.9984014443252818e-15,
+      "pressure_difference_from_cpu_cg": 1.0502754221874966e-10,
+      "operator_samples": [
+        0.05917216899979394,
+        0.05622125700028846,
+        0.05555902799824253
+      ],
+      "operator_relative_error": 9.544534809174647e-16,
+      "host_setup_seconds": 0.1305611889983993,
+      "device_setup_and_warmup_seconds": 2.4071860359981656,
+      "peak_process_rss_kib": 1895464,
+      "passed": true
+    }
+  ],
+  "verification_category": "implementation"
+}

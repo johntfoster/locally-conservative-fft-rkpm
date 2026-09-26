@@ -85,3 +85,21 @@ It asserts HIP execution, performs warmups, then calls the unchanged numerical
 driver. It refuses an existing `results/comparison-01` directory and preserves
 exceptions in a failed result. A new run needs new provenance and review; it
 must not silently replace this archive or its timing claims.
+
+## Large-grid pressure scaling
+
+The separate study in `experiments/hamilton_scaling/` uses the same recorded
+scientific source and hardware, with 64, 128, 256, 512 and 1000 nodes per side.
+It measures individual pressure solves at initial saturation 0.05, from zero
+initial guesses, at the same true residual tolerance. It does not execute the
+full displacement at these sizes. CPU execution uses one thread. All raw fields
+and timing samples are in `validation/hardware/hamilton-scaling-20260926/` and
+the offline supplement.
+
+Run `python scripts/check_scaling_evidence.py` for source/hash/field checks and
+`python experiments/hamilton_scaling/report.py` to regenerate the standalone
+table and plots. The manuscript emitter reads the same validated JSON. Default
+reproduction regenerates plots and audits archived hardware data; a fresh GPU
+run requires the isolated environment and `experiments/hamilton_scaling/run.py`.
+The large-grid GPU benefit applies to the measured pressure problems, while the
+small-grid coupled study retains its independently measured CPU advantage.

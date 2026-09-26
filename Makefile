@@ -38,6 +38,7 @@ figures: validate
 	mkdir -p "$(MPLCONFIGDIR)" figures
 	$(PYTHON) scripts/plot_validation.py
 	$(PYTHON) scripts/plot_periodic_flow.py
+	$(PYTHON) experiments/hamilton_scaling/report.py
 
 paper:
 	mkdir -p "$(TEXMFVAR)" "$(TEXMFCACHE)"

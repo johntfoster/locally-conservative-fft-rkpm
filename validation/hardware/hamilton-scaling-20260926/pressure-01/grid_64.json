@@ -1,0 +1,149 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cpu",
+      "method": "cg",
+      "runtime_samples": [
+        0.022869064996484667,
+        0.02290797800378641,
+        0.022365744000126142
+      ],
+      "runtime_median": 0.022869064996484667,
+      "iterations": [
+        37,
+        37,
+        37
+      ],
+      "residuals": [
+        9.879525477209998e-11,
+        9.879525477209998e-11,
+        9.879525477209998e-11
+      ],
+      "balance_max": 8.357417188853411e-12,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 0.0,
+      "operator_samples": [
+        0.0004752000022563152,
+        0.00045696599408984184,
+        0.0004595100035658106
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.001299502000620123,
+      "peak_process_rss_kib": 735720,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cpu",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.13065754999843193,
+        0.12887327099451795,
+        0.12976905699906638
+      ],
+      "runtime_median": 0.12976905699906638,
+      "iterations": [
+        230,
+        230,
+        230
+      ],
+      "residuals": [
+        9.652203778090023e-11,
+        9.652203778090023e-11,
+        9.652203778090023e-11
+      ],
+      "balance_max": 3.5505886425424293e-12,
+      "cpu_gpu_pressure_difference": null,
+      "pressure_difference_from_cpu_cg": 1.0805534245150739e-10,
+      "operator_samples": [
+        0.0004752000022563152,
+        0.00045696599408984184,
+        0.0004595100035658106
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.001299502000620123,
+      "peak_process_rss_kib": 735976,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cuda",
+      "method": "cg",
+      "runtime_samples": [
+        0.06760210400534561,
+        0.06019156700494932,
+        0.061505625999416225
+      ],
+      "runtime_median": 0.061505625999416225,
+      "iterations": [
+        37,
+        37,
+        37
+      ],
+      "residuals": [
+        9.87956038005633e-11,
+        9.87956038005633e-11,
+        9.87956038005633e-11
+      ],
+      "balance_max": 8.35743453608817e-12,
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "pressure_difference_from_cpu_cg": 1.3322676295501878e-15,
+      "operator_samples": [
+        0.0014220509983715601,
+        0.0015755979984533042,
+        0.0009859650017460808
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.9600568860041676,
+      "peak_process_rss_kib": 855556,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "nodes": 4096,
+      "pressure_coefficients": 8192,
+      "device": "cuda",
+      "method": "relaxation",
+      "runtime_samples": [
+        0.2949526660013362,
+        0.27440637699328363,
+        0.2680668940010946
+      ],
+      "runtime_median": 0.27440637699328363,
+      "iterations": [
+        230,
+        230,
+        230
+      ],
+      "residuals": [
+        9.652208220203632e-11,
+        9.652208220203632e-11,
+        9.652208220203632e-11
+      ],
+      "balance_max": 3.550599050883285e-12,
+      "cpu_gpu_pressure_difference": 8.881784197001252e-16,
+      "pressure_difference_from_cpu_cg": 1.0805534245150739e-10,
+      "operator_samples": [
+        0.0014220509983715601,
+        0.0015755979984533042,
+        0.0009859650017460808
+      ],
+      "operator_relative_error": 4.479691845756134e-16,
+      "host_setup_seconds": 0.0018146660004276782,
+      "device_setup_and_warmup_seconds": 0.9600568860041676,
+      "peak_process_rss_kib": 855556,
+      "passed": true
+    }
+  ]
+}

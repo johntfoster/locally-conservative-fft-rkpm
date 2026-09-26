@@ -1,0 +1,36 @@
+{
+  "n": 64,
+  "nodes": 4096,
+  "pressure_coefficients": 8192,
+  "device": "cuda",
+  "method": "cg",
+  "runtime_samples": [
+    0.06760210400534561,
+    0.06019156700494932,
+    0.061505625999416225
+  ],
+  "runtime_median": 0.061505625999416225,
+  "iterations": [
+    37,
+    37,
+    37
+  ],
+  "residuals": [
+    9.87956038005633e-11,
+    9.87956038005633e-11,
+    9.87956038005633e-11
+  ],
+  "balance_max": 8.35743453608817e-12,
+  "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+  "pressure_difference_from_cpu_cg": 1.3322676295501878e-15,
+  "operator_samples": [
+    0.0014220509983715601,
+    0.0015755979984533042,
+    0.0009859650017460808
+  ],
+  "operator_relative_error": 4.479691845756134e-16,
+  "host_setup_seconds": 0.0018146660004276782,
+  "device_setup_and_warmup_seconds": 0.9600568860041676,
+  "peak_process_rss_kib": 855556,
+  "passed": true
+}

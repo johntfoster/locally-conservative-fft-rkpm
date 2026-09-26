@@ -396,6 +396,47 @@ def emit_hamilton_results(path, root=None):
     return len(values)
 
 
+
+def emit_scaling_results(path, root=None):
+    """Generate all million-node manuscript quantities from validated JSON."""
+    from pathlib import Path
+    from scripts.check_scaling_evidence import check, ROOT
+    protocol, rows = check(ROOT if root is None else Path(root))
+    import json
+    inventory = json.loads((Path(ROOT if root is None else root)/
+        'validation/hardware/hamilton-scaling-20260926/cpu-inventory.json').read_text())
+    model = next(item['data'] for item in inventory['lscpu'] if item['field']=='Model name:')
+    finest = max(protocol['grids'])
+    values = {
+        'ScalingCPUModelNumber': model.split('MAX+ ')[1].split()[0],
+        'ScalingFinestN': finest, 'ScalingFinestNodes': finest**2,
+        'ScalingFinestUnknowns': 2*finest**2, 'ScalingRepeats': protocol['repeats'],
+        'ScalingTolerance': protocol['pressure_rtol'],
+        'ScalingMaxResidual': max(max(r['residuals']) for r in rows.values()),
+        'ScalingMaxBalance': max(r['balance_max'] for r in rows.values()),
+        'ScalingPressureDifference': max(r['cpu_gpu_pressure_difference'] for r in rows.values() if r['device']=='cuda'),
+        'ScalingGrids': ', '.join(str(n) for n in protocol['grids']),
+    }
+    for method, label in [('cg','CG'), ('relaxation','Relaxation')]:
+        c,g=[rows[finest,d,method] for d in ('cpu','cuda')]
+        values['Scaling'+label+'Speedup'] = c['runtime_median']/g['runtime_median']
+        values['Scaling'+label+'CPUTime'] = c['runtime_median']
+        values['Scaling'+label+'GPUTime'] = g['runtime_median']
+        values['Scaling'+label+'Iterations'] = c['iterations'][0]
+    table=[]
+    for n in protocol['grids']:
+        fields=[str(n*n)]
+        for method in ('cg','relaxation'):
+            fields.extend(r'\num{'+repr(rows[n,d,method]['runtime_median'])+'}' for d in ('cpu','cuda'))
+        table.append(' & '.join(fields)+r' \\')
+    with open(path,'a',encoding='utf-8') as stream:
+        stream.write('\n% Archived million-node CPU/HIP pressure scaling.\n')
+        for name,value in values.items():
+            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
+        stream.write('\\providecommand{\\ScalingTimingRows}{%\n'+'\n'.join(table)+'\n}\n')
+    return len(values)
+
+
 def main():
     payloads = load_all()
     out = os.path.join(artifacts.ROOT, "paper", "generated")
@@ -404,6 +445,7 @@ def main():
     n_macros = emit_scalars(payloads, os.path.join(out, "results_macros.tex"))
     n_macros += emit_periodic_results(os.path.join(out, "results_macros.tex"), payloads)
     n_macros += emit_hamilton_results(os.path.join(out, "results_macros.tex"))
+    n_macros += emit_scaling_results(os.path.join(out, "results_macros.tex"))
     n_conv = emit_convergence_table(payloads, os.path.join(out, "convergence_table.tex"))
     n_cons = emit_conservation_table(payloads, os.path.join(out, "conservation_table.tex"))
     n_fft = emit_fft_timing_table(payloads, os.path.join(out, "fft_timing_table.tex"))

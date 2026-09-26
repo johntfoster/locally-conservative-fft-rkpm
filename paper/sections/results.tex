@@ -448,7 +448,8 @@ relative to sparse LU does not establish a benefit from moving the FFT solve
 to this GPU. A single operator application is also slower on the GPU than
 the CPU sparse-stencil action in each recorded case. These measurements
 resolve the comparison for the tested problem sizes and implementation;
-they do not determine the crossover for larger grids.
+the larger-grid pressure study below assesses the device comparison at greater
+resolution.
 
 The largest CPU/GPU saturation difference for corresponding solvers is
 \num{\HamiltonCrossDeviceDifference}; the largest difference from either
@@ -459,6 +460,80 @@ The corresponding CPU and GPU solves use identical iteration counts and
 transport step counts. This provides an implementation check of the
 stabilized device operator and its use within IMPES. The archived protocol
 includes raw timing samples, setup costs, software versions, and source hashes.
+
+\subsubsection{Pressure-solve scaling to larger grids}
+
+To determine whether the small-grid GPU cost persists as the pressure problem
+grows, we solve the same initial displacement pressure problem on progressively
+finer periodic lattices. This study holds saturation at
+$\num{\PeriodicInitialSaturation}$, uses the permeability and wells defined above,
+and starts each pressure solve from zero. The grid sizes are \ScalingGrids{}
+nodes per direction. The largest has \num{\ScalingFinestNodes} nodes and
+\num{\ScalingFinestUnknowns} pressure coefficients before the mean constraints.
+These are individual pressure solves; the complete displacement is not advanced
+on these larger grids. Sparse factorization is not included in this study.
+
+Both devices evaluate the full stabilized enriched operator with double-precision
+arithmetic and use the same Fourier preconditioner and true residual tolerance,
+\num{\ScalingTolerance}. The CPU uses one thread on the AMD Ryzen AI MAX+ \ScalingCPUModelNumber{}
+host; the GPU is the same Radeon device used above. A preliminary small pressure
+solve exercises each solver on both devices. At every measured grid size, the
+operator and inverse transforms are warmed before \ScalingRepeats{} repetitions
+from the zero initial guess. CPU and GPU batches run sequentially. Timings
+include scalar convergence checks and device synchronization, and exclude setup,
+final pressure reconstruction, and field transfer. Display and other host
+activity remain enabled.
+
+\begin{table}[t]
+\centering
+\caption{Median individual pressure-solve time in seconds on the same CPU/GPU
+host. All solves use the initial displacement mobility and the full stabilized
+FFT operator. These timings exclude setup and do not represent complete IMPES
+trajectories.}
+\label{tab:scaling-timing}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Nodes & CPU CG & GPU CG & CPU relaxation & GPU relaxation\\
+\midrule
+\ScalingTimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:scaling-timing,fig:pressure-scaling} show that GPU execution becomes
+faster for the larger pressure problems in this sequence. At the largest size,
+CG takes \num{\ScalingCGCPUTime} seconds on CPU and
+\num{\ScalingCGGPUTime} seconds on GPU, a time ratio of
+\num{\ScalingCGSpeedup}. Relaxation takes
+\num{\ScalingRelaxationCPUTime} and \num{\ScalingRelaxationGPUTime} seconds,
+respectively, giving a ratio of \num{\ScalingRelaxationSpeedup}.
+The GPU benefit is not monotone with node count; the plot retains the measured
+sample ranges rather than implying a smooth scaling law.
+CG remains faster than relaxation on both devices. At the largest grid,
+the respective iteration counts are \ScalingCGIterations{} and
+\ScalingRelaxationIterations{} on both CPU and GPU.
+
+The maximum CPU/GPU pressure difference is
+\num{\ScalingPressureDifference}. The largest true relative residual is
+\num{\ScalingMaxResidual}, and the largest independently recomputed cell-balance
+residual is \num{\ScalingMaxBalance}. An independent unbatched CPU operator
+also checks the batched actions. These are implementation checks at larger
+problem sizes, not an additional transport-refinement or physical-validation
+study. They support using the GPU for the tested large pressure solves while
+leaving the cost of a complete large-grid displacement to a separate measurement.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{pressure_scaling.pdf}
+\caption{Individual pressure-solve scaling on the same CPU and AMD GPU.
+Symbols show medians and bars show the minimum and maximum of
+\ScalingRepeats{} repetitions. The right panel reports the CPU/GPU median
+ratio; values above unity favor the GPU. Grid size changes at fixed physical
+problem, support-to-spacing ratio, and pressure tolerance.}
+\label{fig:pressure-scaling}
+\end{figure}
+
+\subsubsection{Coupled transport refinement}
 
 We also refine the coupled saturation solution in space and time.
 \Cref{tab:periodic-refinement} uses a
@@ -491,3 +566,5 @@ Study & Resolution & Saturation $L^1$ error & Saturation $L^2$ error\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\FloatBarrier

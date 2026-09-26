@@ -1,0 +1,137 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "n": 64,
+      "method": "cg",
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "passed": true
+    },
+    {
+      "n": 64,
+      "method": "relaxation",
+      "cpu_gpu_pressure_difference": 8.881784197001252e-16,
+      "passed": true
+    },
+    {
+      "n": 128,
+      "method": "cg",
+      "cpu_gpu_pressure_difference": 1.7763568394002505e-15,
+      "passed": true
+    },
+    {
+      "n": 128,
+      "method": "relaxation",
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "passed": true
+    },
+    {
+      "n": 256,
+      "method": "cg",
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "passed": true
+    },
+    {
+      "n": 256,
+      "method": "relaxation",
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "passed": true
+    },
+    {
+      "n": 512,
+      "method": "cg",
+      "cpu_gpu_pressure_difference": 1.7763568394002505e-15,
+      "passed": true
+    },
+    {
+      "n": 512,
+      "method": "relaxation",
+      "cpu_gpu_pressure_difference": 1.3322676295501878e-15,
+      "passed": true
+    },
+    {
+      "n": 1000,
+      "method": "cg",
+      "cpu_gpu_pressure_difference": 2.220446049250313e-15,
+      "passed": true
+    },
+    {
+      "n": 1000,
+      "method": "relaxation",
+      "cpu_gpu_pressure_difference": 1.9984014443252818e-15,
+      "passed": true
+    }
+  ],
+  "sha256": {
+    "fields_1000_cpu_cg.npz": "f34e87b90e983d6568010e79c5f49493efa9156103072d9585ba08c964b4cc1d",
+    "fields_1000_cpu_relaxation.npz": "0ea0ee20337f14a19262ef04f46fc289d03ab91f39f513208705659c4de66704",
+    "fields_1000_cuda_cg.npz": "42890e11255f2d8c77edf83034385f097866b4201407bee550d7a189e1deb9ff",
+    "fields_1000_cuda_relaxation.npz": "4f6a625e0185b57c615f986184a40ff464660e7241d7e23f7990963e7385d7ad",
+    "fields_128_cpu_cg.npz": "eb02a73da3cd2d3e02fb4db18e559c1c513fc99525395e560674c30c5e24e1ca",
+    "fields_128_cpu_relaxation.npz": "01851e14f7b9b46e0c30acea8ecb3d6ec72de1bee6c6edb262200cd1c64e6476",
+    "fields_128_cuda_cg.npz": "606d9a8ed61f8b0eadfd9cb05603900877cc4859c242355d9a86a41bbc8373a0",
+    "fields_128_cuda_relaxation.npz": "1fec41dd2936738b182a9cd6b1406fe528c13f736e6b57c2b0abbcc4522c3bb4",
+    "fields_256_cpu_cg.npz": "3953e2f4b16d084aa5e9e93bbe70148097d4c728be79646829d57717ed8fcf0a",
+    "fields_256_cpu_relaxation.npz": "55193e4c68edee076ed60895ab6a47e9d54b80bea486da2ac9bdb2d0824242e6",
+    "fields_256_cuda_cg.npz": "9e27ea3e2f0522dfdaa0aca6d8dac72d293cd0a9111d4622dbf38ddff0334cdb",
+    "fields_256_cuda_relaxation.npz": "04e72160ad63c463b268773513975e0c6e24312db23d2d324f4f4ca50705d119",
+    "fields_512_cpu_cg.npz": "c3a21e02e3726d83c8142d5dcef62e9a0c77252884c10fcfc4ed41e520b1fbdd",
+    "fields_512_cpu_relaxation.npz": "05e719b43fcea1a12bd68d2ff3d5b35765e9b5a4b917960b5b24f36840b9d759",
+    "fields_512_cuda_cg.npz": "64293186419bfdad692fcad58a1e05fd5cbccd5e63687d227a5507d50ff8b843",
+    "fields_512_cuda_relaxation.npz": "befc91c5a30c55f3dfc8691a9993479ed23b0165e15db7fa167f193da587f879",
+    "fields_64_cpu_cg.npz": "aefcf98f149f11925dd49b85bc7c1a670aac4a63b3086c8d63d5932a8ab24d78",
+    "fields_64_cpu_relaxation.npz": "0654caed63c08e9025dc7f21ecbccca67df1f0ece889e8e48c3019b1a2f1bdca",
+    "fields_64_cuda_cg.npz": "01dbda69630e68534702ad56d2e2dec0094e0b12adb7ec153859aa24de02cadb",
+    "fields_64_cuda_relaxation.npz": "4f11d4615858224440041bb5ee897afb614a7409b246b8264c24c6913abe738e",
+    "grid_1000.json": "bb3da6e9b5b2b4a840e16f526e4f8c951ba2cd53ab6ce04322f76b603f09b95d",
+    "grid_128.json": "096f0abc7eab9bd2a073be93ae3d3f83de90dc6a65de6975f15be096d107e434",
+    "grid_256.json": "140aeb57b70e066d4c2db71a2080ca00f725cb54eef43a667672b7fa14977019",
+    "grid_512.json": "9b9aee212cd32b11d6e65a25efee06df9cf48249db483d29317d4290eb868d68",
+    "grid_64.json": "bd7aad44b82326fcf766198c155f177aa451546cc7bd6cad4dd768ea044c3c1e",
+    "partial_1000_cpu_cg.json": "fd4c1d02a18a24aa63eaee228458bcbcd25c962f2f05549593722b344054cc63",
+    "partial_1000_cpu_relaxation.json": "344dc92a8d17995b4159c46405ae56e883489cc075e0aa54dcf6d6f2605986eb",
+    "partial_1000_cuda_cg.json": "cc30c207f6bb98e434ad6843fb352a95004598b032f525c734aff4cea9cc29b5",
+    "partial_1000_cuda_relaxation.json": "0454b1f87d406fcd69d218d9d1523226a57065306b4b4fd17527b5f770eecf5a",
+    "partial_128_cpu_cg.json": "ee8e4278de82606d8c9bcfe0807ff138c63818bfbb241e5fffaae0ae820b6686",
+    "partial_128_cpu_relaxation.json": "73b074d2be0f9842337d1801c9fe811f45a295934d7906cfb69a8f6d394eea9a",
+    "partial_128_cuda_cg.json": "5c1cb5fbc49819d790c1e3b1ce3f866e1076e35ec0b611765540cfd8adff7025",
+    "partial_128_cuda_relaxation.json": "5708d9527cc375451bfa6c7f86928f1d13e305c8d62f19c340033adab08f2ab5",
+    "partial_256_cpu_cg.json": "8ee46515f6afaf350e95c66acc825a972343f90cd10516233a0306e604786a6d",
+    "partial_256_cpu_relaxation.json": "25f942e7bdfd1eb1383d249e1a6165a73ea3b19daaf126061e39ac75c1f211e1",
+    "partial_256_cuda_cg.json": "a4fbf2436d727d04796b6a9695cb489db42e5fe3cd9870a8ad533caa8ba2b00f",
+    "partial_256_cuda_relaxation.json": "dc52b882879c19f4d6277563323e9c9fbe0afe178175ff88e1beee1b100e1cdb",
+    "partial_512_cpu_cg.json": "b83fedd467dfb1a061c015adf9729e8a4a1a44eb58f3c4a15805fc0d775353de",
+    "partial_512_cpu_relaxation.json": "54f1df6bcc0cf515b76fdf8a33441c2959c2ed586ec988a810ab5da2831de463",
+    "partial_512_cuda_cg.json": "869939176098be6223409232606100803abad4479acab6bae4104cae1d48a8f7",
+    "partial_512_cuda_relaxation.json": "ad6e2e82d360d114843938c39d6baf10fdb20304f6378be3d2ca552af584f155",
+    "partial_64_cpu_cg.json": "09c5e4ee90afb30ec99147a05ef0eaa83b010e7ac0f8529026640e7180157515",
+    "partial_64_cpu_relaxation.json": "51829f4756f77ba7440dd2d8dada1bf86808ed3679a0dae896776efbc374f172",
+    "partial_64_cuda_cg.json": "e9825218d1675eb411fd0b37c1bf8d719d3b6905e937f15d5144ed5b153ada8b",
+    "partial_64_cuda_relaxation.json": "07c52f4383716a8c2eb7efdf4c9c8818c8716e7f3a340cd267d6e4a785f8e8c7",
+    "protocol.json": "32f6966a0a766cbb4b666f75fe67ab489da86b539416d362e09c83f572c1ce77",
+    "result_1000_cpu_cg.json": "d478a15d75846f59916f882c36eadbeacd66c41040df36492856ae92be2f7060",
+    "result_1000_cpu_relaxation.json": "9548aa0750f59a25862d06351b946b0cea431f9a1ccd4c3fba98663b58e3f6bd",
+    "result_1000_cuda_cg.json": "4d0a4dac19660dd5521272c2558e40b686098eb99f0a57f604ea28c28e294c86",
+    "result_1000_cuda_relaxation.json": "26decf53664bb645720adcb8b89700f028e0fad65ce18a85ce1f84bbab6e394a",
+    "result_128_cpu_cg.json": "463cf3cf0fca308612001c8d5c920fabe661850386dc705249bbbaebccd523cf",
+    "result_128_cpu_relaxation.json": "1177fdc670ac8c8d71590674a31f39c317f05186ee0d8f577f0d58dabd90f1bf",
+    "result_128_cuda_cg.json": "94545afed63b3eeeb772a05e93732e0b4e3698e46744047e8049f59872e88a92",
+    "result_128_cuda_relaxation.json": "39354bcf3507a12be0e9a847e5f4130dc497ad53413b792f3cca36e7f4b9f06f",
+    "result_256_cpu_cg.json": "82769475ae59ccc844743a969662df3e0aaca311590bc44f86ba860ccbe4760c",
+    "result_256_cpu_relaxation.json": "01691623c08d5be39ef4adfba4abc495ad1f188be7e39577e5aada87d3a6b8fe",
+    "result_256_cuda_cg.json": "24f020c101d88623e2d7df4ab5ae153c3371b7fdbe25f4e03655512a225fffb5",
+    "result_256_cuda_relaxation.json": "fba3bd5a8017ccf25e1351c79676def0bf129ed4ceb6290861d37982772d6135",
+    "result_512_cpu_cg.json": "0b45fb59f3b91ac9a76a3d3c523dba423d258c98192cb9cb5d0cfaac22c08f20",
+    "result_512_cpu_relaxation.json": "c64ca1731168a3a9f474fdf56bb8bea11de2f36d6291c5f7cad9a95e81bb8dff",
+    "result_512_cuda_cg.json": "2d494477d886fee30dec6a3867f0cd6dccb79f3107242f8cd20e10111bb7a73c",
+    "result_512_cuda_relaxation.json": "1e515b9cf4bfbc4eccddf508441ed4dea5d7e1d4de1aed7147e1e46aa644f5b6",
+    "result_64_cpu_cg.json": "52b74e25447add0fda909eabf0e34cd7d67d3f382df96a0d7d89ceca8576bf20",
+    "result_64_cpu_relaxation.json": "a969443fff3bba14914d084a4bb7d6b8ae33aceb3739c8faa38a540fdbd27a10",
+    "result_64_cuda_cg.json": "8b84c0599bbb0c51ee46ca9854522d1f27b5f8c6deace489fd0fbc4a50a03405",
+    "result_64_cuda_relaxation.json": "3b3903459b32b07e5508d2e4415864b0ad5d3bb48665750243a97f9a7d4f827e",
+    "summary.json": "62340111a6dd7deeca168e7a651508c0e16a1098f427d62850a89a9a0d2fc3c3"
+  },
+  "audit_source_sha256": "0554488d11a72a3a8ab5f2d335621b1aca1c371ae6a4feda5d4302be85f3a75f",
+  "raw_directory": "/home/john/.local/share/fft-rkpm-gpu/scaling-20260926/pressure-01",
+  "verification_category": "implementation"
+}

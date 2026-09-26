@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import shutil
+import os
 import subprocess
 import sys
 import pytest
@@ -39,7 +40,24 @@ def evidence(tmp_path):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SCRIPTS.parent / name, target)
-    git(root, 'add', '.')
+    # Preserve actual archived large-grid evidence; hard-link only immutable binary fields.
+    scaling = Path('validation/hardware/hamilton-scaling-20260926')
+    def copy_scaling(source, destination):
+        if str(source).endswith('.npz'):
+            return os.link(source, destination)
+        return shutil.copy2(source, destination)
+    shutil.copytree(SCRIPTS.parent / scaling, root / scaling, copy_function=copy_scaling)
+    experiment = Path('experiments/hamilton_scaling')
+    for name in ('run.py', 'audit_fields.py'):
+        target = root / experiment / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SCRIPTS.parent / experiment / name, target)
+    recorded = json.loads((root / scaling / 'pressure-01/protocol.json').read_text())
+    for name in recorded['source_sha256']:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SCRIPTS.parent / name, target)
+    git(root, 'add', '.', ':(glob,exclude)**/*.npz')
     git(root, 'commit', '-m', 'fixture source')
     revision = git(root, 'rev-parse', 'HEAD')
     for name, category in provenance.ARTIFACTS.items():

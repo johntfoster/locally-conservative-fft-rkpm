@@ -1,0 +1,48 @@
+{
+  "verification_category": "implementation",
+  "scope": "Single heterogeneous pressure solve at initial saturation of the periodic displacement; not a complete IMPES trajectory.",
+  "grids": [
+    64,
+    128,
+    256,
+    512,
+    1000
+  ],
+  "repeats": 3,
+  "pressure_rtol": 1e-10,
+  "field_tolerance": 1e-07,
+  "balance_tolerance": 1e-09,
+  "operator_relative_tolerance": 1e-11,
+  "nodes": "n*n",
+  "pressure_coefficients": "2*n*n",
+  "runtime": "HIP/ROCm",
+  "python": "3.12.14 (main, Sep  2 2026, 23:27:36) [GCC 15.3.0]",
+  "numpy": "2.5.3",
+  "cupy": "14.2.0",
+  "platform": "Linux-7.0.0-31-generic-x86_64-with-glibc2.39",
+  "device_name": "AMD Radeon 8060S Graphics",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "wrapper_sha256": "8227977ca87379e690c0e725c1439e7fa8d5c7765ed1dd1b15f4b63bfe241dbd",
+  "source_sha256": {
+    "rkpm/__init__.py": "f8a2d53c49f6aecfe5b3209a19a9cc71f557c39aa57cb4c46b3ea250814d8fee",
+    "rkpm/artifacts.py": "c40cc3e2f3be6d0ac7d5fa75adaeb408459db463edf318d3d559d7574a350ffc",
+    "rkpm/cloud.py": "7408ceec8939093d71431a4b85252f39d2b242695b0c4f2a5092a0e48de02f6c",
+    "rkpm/cwf.py": "ad5ef77f92a4803e90906f559cacc1e303fda2ee8836dfc0fd0316e45d6781ba",
+    "rkpm/domains.py": "d4c13a66353df2eea5496cf97bdad5a4ed60fd53b91ed2ac37975a0f596b2c8d",
+    "rkpm/eg.py": "35a8b6c4d40cb1e3233822ab010dde33a60d85ae86213a7fac09c1e9ae0b6418",
+    "rkpm/fft.py": "a01a754a2f666039500eb994abdcd3af584df6e665a07b535d02a5e7bcc280aa",
+    "rkpm/kernel.py": "54e940c73598c31dd967fdd33b915bfaa7edf4ae474333250e428f1a3f0b782e",
+    "rkpm/nsni.py": "875df356b12a8545f6fdb817d140e2e04a8f0918c235c85aa7f89e1b3642b545",
+    "rkpm/periodic_flow.py": "eb196c501aaf09a5b413c590dd5c6ed653ad917e42596bad12879958634a4d91",
+    "rkpm/periodic_transport.py": "eed91f6bdd7e3c12ddbfb5515c234f064fe0175e6627bbf307fff68ea6efe612",
+    "rkpm/spectral_pressure.py": "b88635368a107dc08e1fe187698bd318b4d91688ce15304cc281c19ee5854037",
+    "rkpm/transfer.py": "251977716b28b2083efd6442ff599afc75b23a633432fd0ca753ca0b2737720c",
+    "rkpm/vci.py": "94dbbdb85f7df6d7eccfd27a670308ec274ee87afdb1482a56e864cc267d68d4",
+    "rkpm/window.py": "4f2f24bddffaea40eca3c3406f6e0cef48e89a5067fa6d3ab217e8ee82f8acc6"
+  },
+  "timing": "Sequential same-host runs, one CPU thread; synchronized warmed solves from zero initial guess. Setup, final field transfer and validation excluded and recorded separately. Other host/display activity not disabled."
+}

@@ -63,7 +63,10 @@ See [the periodic flow formulation](docs/PERIODIC_FFT_FLOW.md) for scope,
 parameters and the CPU/GPU implementation distinction. The archived
 [Hamilton CPU/HIP experiment](docs/HAMILTON_GPU.md) verifies AMD GPU execution
 and compares it with CPU FFT and sparse LU on the same host. CPU FFT--CG
-is fastest on these tested grids; a GPU speedup over CPU FFT is not claimed.
+is fastest on those small coupled grids. A separate
+[million-node pressure study](experiments/hamilton_scaling/REPORT.md) measures
+a GPU benefit at larger sizes, for individual pressure solves at initial
+saturation. Complete large-grid displacement timings are not inferred.
 
 ## Manuscript acceptance
 

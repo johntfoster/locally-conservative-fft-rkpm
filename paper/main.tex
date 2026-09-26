@@ -73,7 +73,9 @@ solve. A heterogeneous two-dimensional water-displacement example compares
 this approach with sparse factorization and FFT pressure relaxation within
 the same IMPES update. The solvers produce matching pressure and saturation
 fields; the recorded CPU timings favor the implicit FFT solve on the larger
-tested grids. Patch tests, manufactured pressure solutions, a Buckley--Leverett
+tested grids. Separate pressure solves through a million nodes show a GPU
+benefit at larger sizes, while retaining the same discrete solution and
+residual tolerance. Patch tests, manufactured pressure solutions, a Buckley--Leverett
 benchmark, and coupled spatial and temporal refinement distinguish local
 conservation from pressure and transport accuracy. The results demonstrate
 how a conservative RK pressure approximation can support two-phase transport

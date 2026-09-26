@@ -80,3 +80,9 @@ Numerical parameters and algorithms are in `docs/FORMULATION.md`,
 measurements are in `validation/`; failed historical prototype evidence is
 explicitly separated under `validation/failed/`. Generated figures and manuscript
 numbers must be regenerated, never edited by hand.
+
+The supplement also includes the raw arrays and timing records for the optional
+Hamilton pressure-scaling experiment. Default CPU reproduction audits these
+archived hardware observations; it does not re-execute a GPU experiment. See
+`docs/HAMILTON_GPU.md` and `experiments/hamilton_scaling/README.md` for the
+separate hardware protocol and local field verification.
