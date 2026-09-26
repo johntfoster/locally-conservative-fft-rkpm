@@ -509,3 +509,19 @@ introduces GPU execution before device-residency details; cycles two and three
 recommended no further edits. Per-cycle and cumulative invariant proofs pass,
 canonical builds are current, and pages 13, 20 and 21 were visually inspected.
 Fresh post-editorial independent review and updated delivery remain.
+
+### Final GPU candidate accepted
+
+Post-editorial candidate 7bf2cfa received three fresh exact ACCEPTs on manifest
+31f333bd25b8cbf8938a3c9f9a48ce2edb54940b30f3f968f408b614257a0008.
+All 135 files were verified independently before and after review; no required
+changes. Reports and dispositions are in reviews/fft-gpu-final-01/. The evidence
+review restored 521 supplement files and passed all four audits and 34 tests;
+the derivation review passed 37 tests and independent operator diagnostics.
+The canonical 133 publication files match the frozen candidate. Final PDF and
+supplement links are prepared; receipt/hash verification follows. No scientific
+or editorial work remains, and no separate watcher needs removal.
+
+Final PDF and supplement links were supplied to the user and their SHA-256
+digests reverified afterward. Receipt: reviews/fft-gpu-final-01/delivery.md.
+All requested work and delivery gates are satisfied; the goal can be completed.
