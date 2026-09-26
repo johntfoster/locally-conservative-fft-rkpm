@@ -1,0 +1,4 @@
+{
+  "passed": true,
+  "scope": "CPU/HIP implementation and matched-accuracy timings; not physical validation"
+}

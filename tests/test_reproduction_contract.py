@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import pytest
@@ -30,6 +31,14 @@ def evidence(tmp_path):
     (root / 'rkpm').mkdir()
     (root / 'rkpm/solver.py').write_text('source = 1\n')
     (root / 'validation/scripts/setup_metadata.py').write_text('support_factor = 2.0\n')
+    # Include the separately archived hardware evidence now required for publication.
+    archive = Path('validation/hardware/hamilton-20260926')
+    shutil.copytree(SCRIPTS.parent / archive, root / archive)
+    hardware = json.loads((root / archive / 'results/comparison-01/periodic_flow_cpu.json').read_text())
+    for name in hardware['source_sha256']:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SCRIPTS.parent / name, target)
     git(root, 'add', '.')
     git(root, 'commit', '-m', 'fixture source')
     revision = git(root, 'rev-parse', 'HEAD')

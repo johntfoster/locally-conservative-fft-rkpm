@@ -21,6 +21,7 @@ ARTIFACTS = {
 }
 REQUIRED = (
     'README.md', 'CITATION.cff', 'LICENSE', 'docs/SUPPLEMENT.md',
+    'scripts/check_hamilton_evidence.py', 'docs/HAMILTON_GPU.md',
     'scripts/package_supplement.py',
     'provenance/conda-environment.yml', 'provenance/execution-environment.json',
     'Makefile', 'requirements.txt', 'environment.yml', 'research-project.yml',
@@ -51,6 +52,7 @@ def numerical_inputs(root):
 
 def publication_inputs(root):
     names = set(REQUIRED)
+    names.update(p.relative_to(root).as_posix() for p in (root / 'validation/hardware/hamilton-20260926').rglob('*') if p.is_file())
     if (root / 'LICENSES.md').is_file():
         names.add('LICENSES.md')
     names.update(f'validation/{name}.{ext}' for name in ARTIFACTS for ext in ('json', 'csv'))
@@ -103,6 +105,8 @@ def load_evidence(root):
 
 def create_record(root, check_staged=False):
     records = load_evidence(root)
+    from check_hamilton_evidence import check
+    check(root)
     names = publication_inputs(root)
     for name in names:
         if not (root / name).is_file():

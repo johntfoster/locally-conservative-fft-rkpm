@@ -60,8 +60,10 @@ resolves pressure at every IMPES step. The full FFT operator includes NSNI
 stabilization and both enrichment couplings; its implicit and relaxation
 solvers are compared against the same explicitly assembled sparse equations.
 See [the periodic flow formulation](docs/PERIODIC_FFT_FLOW.md) for scope,
-parameters and the CPU/GPU implementation distinction. GPU execution remains
-unverified until measured on working hardware.
+parameters and the CPU/GPU implementation distinction. The archived
+[Hamilton CPU/HIP experiment](docs/HAMILTON_GPU.md) verifies AMD GPU execution
+and compares it with CPU FFT and sparse LU on the same host. CPU FFT--CG
+is fastest on these tested grids; a GPU speedup over CPU FFT is not claimed.
 
 ## Manuscript acceptance
 

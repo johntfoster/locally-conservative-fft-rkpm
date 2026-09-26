@@ -451,3 +451,50 @@ work continues independently.
 - Record final review/handoff evidence through normal hooks, then mark the durable
   goal blocked, not complete. Resume GPU verification when authorized access is
   supplied. Do not reinterpret the accepted CPU evidence as a device run.
+
+## Hamilton access resumed as john (2026-09-26)
+
+- User supplied `john`, completed Tailscale identity check, and granted requested
+  temporary `/dev/kfd` ACL. SSH and both compute/render device access now work.
+  No GPU-access blocker remains from the prior jfoster account.
+- Hardware: AMD Ryzen AI MAX+ 395, Radeon 8060S (gfx1151); use ROCm/HIP.
+  Existing Miniforge environments had no CuPy/Torch/JAX. Created isolated
+  `/home/john/.local/share/fft-rkpm-gpu/20260926/venv`, Python 3.12.14.
+- Official CuPy ROCm 14.2.0 installed with NumPy 2.5.3 and SciPy 1.18.1. Initial
+  import failed because libamdhip64.so.7 was absent; no numerical test ran.
+  AMD ROCm7.14 libraries/device-gfx1151 installation now running in session28529;
+  remote log `logs/rocm-install.log`. Do not duplicate the install.
+- Exact numerical source1b1493a restored from checksummed Git bundle to remote
+  `checkout/`; all eight recorded source hashes match accepted CPU artifacts.
+- Local preparation/checkpoint: `.agent-runtime/gpu-transfer/hamilton-john-20260926/`.
+  Next: poll existing install, identify library paths, run actual FP64 FFT smoke
+  test, then operator/solver/transport checks and same-host CPU/GPU timings.
+  Preserve all failures and accepted CPU manuscript. Do not call AMD runs CUDA
+  measurements merely because the legacy driver option is named `cuda`.
+
+## First actual AMD GPU solver execution passed
+
+- Completed ROCm7.14 runtime and development-header installation in the isolated
+  user environment. Preserved initial import and missing-Thrust-header failures.
+  CuPy reports AMD ROCm, Radeon8060S/gfx1151, HIP runtime71460850.
+- FP64 GPU FFT round-trip passed. Unchanged source1b1493a then passed a complete
+  n12 coupled pressure/transport smoke at t=.002 with sparse LU, GPU FFT-CG and
+  GPU relaxation. All operator, residual, balance and solution gates passed.
+- Full warmed same-host comparison now RUNNING in exec session25513; remote log
+  `/home/john/.local/share/fft-rkpm-gpu/20260926/logs/comparison-01.log`.
+  Wrapper runs CPU and HIP sequentially at12,24,48, t=.02, three repetitions,
+  after warming both iterative solvers on each grid. Do not duplicate or launch
+  competing numerical work. Wrapper/protocol/hardware/dependency records retained.
+- The legacy source option is `cuda` but actual runtime is AMD HIP; preserve raw
+  source provenance and label evidence correctly. Initial smoke timings include
+  compilation and are not publication speed measurements. Formal comparison pending.
+
+### Hamilton results integrated, 2026-09-26
+
+Completed session 25513 and retrieved all raw CPU/HIP evidence. The same-host
+comparison preserves the negative GPU-versus-CPU FFT performance result and
+the positive GPU-versus-sparse comparison on the largest grid. No numerical
+source changes were required. Generated table, provenance registration,
+reproduction documentation, and 51 passing integrity tests are ready for a
+new review snapshot. Prior CPU acceptance and three Foster cycles remain
+immutable; new hardware claims require fresh review before final delivery.

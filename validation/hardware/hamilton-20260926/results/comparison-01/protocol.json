@@ -1,0 +1,15 @@
+{
+  "runtime": "HIP/ROCm",
+  "legacy_driver_option": "cuda",
+  "warmup_final_time": 0.002,
+  "grids": [
+    12,
+    24,
+    48
+  ],
+  "repeats": 3,
+  "final_time": 0.02,
+  "wrapper_sha256": "356d5b8fab1f7b5bc506ec87f75136ca89d26d8d9331026c12310c6035e83501",
+  "verification_category": "implementation",
+  "timing_scope": "Sequential warmed CPU and AMD GPU runs on the same host; scalar checks synchronize. GPU display/other-system activity is not disabled."
+}

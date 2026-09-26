@@ -363,6 +363,39 @@ def emit_periodic_results(path, payloads=None):
     return len(values)
 
 
+
+def emit_hamilton_results(path, root=None):
+    """Append only validated, archived same-host CPU/HIP observations."""
+    from pathlib import Path
+    from scripts.check_hamilton_evidence import check, ROOT
+    protocol, hardware, rows, difference = check(ROOT if root is None else Path(root))
+    all_rows = list(rows['cpu'].values()) + list(rows['cuda'].values())
+    values = {
+        'HamiltonRepeats': protocol['repeats'],
+        'HamiltonWarmupTime': protocol['warmup_final_time'],
+        'HamiltonDevice': hardware['device_properties']['name'],
+        'HamiltonCuPy': hardware['cupy'],
+        'HamiltonCrossDeviceDifference': difference,
+        'HamiltonMaxSaturationDifference': max(r['saturation_difference_from_sparse'] for r in all_rows),
+        'HamiltonMaxBalance': max(r['max_cell_balance'] for r in all_rows),
+        'HamiltonMaxMassError': max(r['max_water_mass_error'] for r in all_rows),
+    }
+    table=[]
+    for n in protocol['grids']:
+        # Preserve both independent sparse-reference batches as a range.
+        sparse = [rows[d][n,'sparse-lu']['runtime_median'] for d in ('cpu','cuda')]
+        fields = [str(n), r'\num{'+repr(min(sparse))+r'}--\num{'+repr(max(sparse))+'}']
+        for device, solver in [('cpu','fft-cg'),('cuda','fft-cg'),('cpu','fft-relaxation'),('cuda','fft-relaxation')]:
+            fields.append(r'\num{'+repr(rows[device][n,solver]['runtime_median'])+'}')
+        table.append(' & '.join(fields)+r' \\')
+    with open(path, 'a', encoding='utf-8') as stream:
+        stream.write('\n% Same-host CPU/HIP experiment, archived with its execution protocol.\n')
+        for name,value in values.items():
+            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
+        stream.write('\\providecommand{\\HamiltonTimingRows}{%\n'+'\n'.join(table)+'\n}\n')
+    return len(values)
+
+
 def main():
     payloads = load_all()
     out = os.path.join(artifacts.ROOT, "paper", "generated")
@@ -370,6 +403,7 @@ def main():
 
     n_macros = emit_scalars(payloads, os.path.join(out, "results_macros.tex"))
     n_macros += emit_periodic_results(os.path.join(out, "results_macros.tex"), payloads)
+    n_macros += emit_hamilton_results(os.path.join(out, "results_macros.tex"))
     n_conv = emit_convergence_table(payloads, os.path.join(out, "convergence_table.tex"))
     n_cons = emit_conservation_table(payloads, os.path.join(out, "conservation_table.tex"))
     n_fft = emit_fft_timing_table(payloads, os.path.join(out, "fft_timing_table.tex"))

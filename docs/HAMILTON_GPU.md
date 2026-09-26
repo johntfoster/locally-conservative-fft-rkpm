@@ -1,0 +1,87 @@
+# Same-host CPU and AMD GPU comparison
+
+This optional experiment extends the default CPU reproduction with actual HIP
+execution on Hamilton, an AMD Ryzen AI MAX+ 395 host with Radeon 8060S integrated
+graphics (gfx1151). It is implementation verification and a timing measurement,
+not physical validation. It does not establish an NVIDIA CUDA result.
+
+The authoritative archive is `validation/hardware/hamilton-20260926/`.
+`results/comparison-01/` contains unmodified driver JSON/CSV, the warmup protocol,
+completion flag, hardware/software metadata, and dependency lock. The exact
+wrapper is `run_comparison.py`; its digest is recorded in `protocol.json`.
+`cpu-inventory.json` records the host CPU. The setup logs retain the initial
+missing-library and missing-header failures and their successful retries.
+The short smoke run is retained separately and is not used for timing claims.
+
+## Recorded experiment
+
+The numerical checkout was detached at
+`1b1493a880621f83b1dac4b8dc2e7d516112ebf1`. The driver and all its recorded
+scientific source hashes match the main CPU study. No solver code was changed
+to obtain device execution. Python 3.12.14, NumPy 2.5.3, SciPy 1.18.1,
+CuPy ROCm 14.2.0, and the ROCm 7.14.0 SDK were installed in an isolated user
+virtual environment. `hardware-environment.json` records the actual HIP runtime
+and device properties; CuPy retains CUDA names in some API/configuration fields.
+
+For grids 12, 24, and 48 cells per side, both iterative solvers were warmed on
+CPU and GPU with a displacement to time 0.002. Sequential CPU and HIP batches
+then ran three repetitions of each sparse LU, FFT--CG, and FFT-relaxation
+calculation to time 0.02. BLAS/OpenMP thread environment variables were fixed
+at one. No other host services or display activity were stopped. Runs were not
+randomized or interleaved; the evidence is a limited same-host comparison.
+
+Time stepping includes pressure and saturation work, device scalar checks and
+synchronization. Initial setup and final field reconstruction are excluded
+from these runtimes and setup samples are recorded separately. The GPU path
+retains field arrays on the device. The sparse reference runs on CPU in both
+batches. The manuscript preserves both sparse batch medians as a range rather
+than selecting the more favorable denominator. Full samples, pressure times,
+setup samples, errors, histories, and final fields remain available in JSON.
+
+CPU FFT--CG is faster than GPU FFT--CG on every tested grid. GPU CG and
+relaxation both beat sparse LU on the largest grid. Relaxation is slower than
+CG on both devices. A single GPU operator action is slower than the CPU sparse
+stencil action in all recorded cases. These results establish neither a GPU
+advantage over CPU FFT nor a universal grid-size crossover.
+
+## Audit without a GPU
+
+Run from the repository root:
+
+```sh
+python3 scripts/check_hamilton_evidence.py
+python3 validation/scripts/emit_paper_macros.py
+make paper
+make provenance validate-repository
+```
+
+The audit checks source hashes, protocol identity, actual HIP metadata,
+completion flags, residual/conservation gates, median calculations, and
+matched CPU/GPU final fields and iteration counts. Macro generation fails
+if this archived evidence is missing, stale, or fails these checks. The
+archive is included in publication provenance and the reproduction supplement.
+Default `make reproduce` audits these recorded hardware results; it does not
+claim to rerun a GPU measurement on a CPU-only machine.
+
+## Repeat on compatible AMD hardware
+
+Create a new isolated experiment directory with an environment variable
+`RKPM_GPU_ROOT`. Place a checkout of the recorded numerical revision in its
+`checkout` subdirectory. Do not run in the canonical checkout: the driver
+writes `validation/periodic_flow_cpu.*` and `periodic_flow_cuda.*`.
+Use a Python 3.12 virtual environment and the archived dependency lock as the
+version specification. The AMD SDK packages come from the official index
+<https://repo.amd.com/rocm/whl-multi-arch/>; install
+`rocm[devel,libraries,device-gfx1151]==7.14.0` and initialize it with
+`python -m rocm_sdk init`. CuPy is the `cupy-rocm-7-0==14.2.0` distribution.
+The archived `env.sh` shows the SDK library and PATH settings; replace its
+experiment root with the new directory. The account needs compute and render
+device access. Do not overwrite another experiment or alter system services.
+
+Capture the new hardware/software metadata and freeze the environment into
+`hardware-environment.json` and `requirements-lock.txt` at that experiment
+root. Copy the archived wrapper there and execute it with the isolated Python.
+It asserts HIP execution, performs warmups, then calls the unchanged numerical
+driver. It refuses an existing `results/comparison-01` directory and preserves
+exceptions in a failed result. A new run needs new provenance and review; it
+must not silently replace this archive or its timing claims.

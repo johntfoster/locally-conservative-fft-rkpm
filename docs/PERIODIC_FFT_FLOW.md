@@ -2,7 +2,8 @@
 
 This document records the extension under development for the 2026-09-25 goal.
 It is not an acceptance report. The canonical manuscript incorporates the
-extension; independent review and device verification are still pending.
+extension. The CPU manuscript completed independent review; newly added AMD
+GPU evidence is documented in `HAMILTON_GPU.md` and requires fresh manuscript review.
 
 ## Physical problem and discrete equations
 
@@ -71,8 +72,9 @@ manufactured pressure refinement, and pressure/flux/transport agreement.
 material products, Krylov vectors, relaxation, and transport. Fixed symbols are
 constructed on the CPU and transferred once during setup. Scalar convergence
 checks synchronize; no iteration transfers the pressure vector to the CPU.
-Timing synchronizes the stream. CUDA execution is unverified until run on actual
-hardware; passing the NumPy path does not establish GPU correctness or speed.
+Timing synchronizes the stream. The legacy option name also selects HIP when
+CuPy is built for ROCm. AMD GPU execution passed the archived Hamilton
+comparison in `HAMILTON_GPU.md`; NVIDIA CUDA execution has not been measured.
 CuPy's timing guidance is at
 <https://docs.cupy.dev/en/stable/user_guide/performance.html>.
 
@@ -106,7 +108,7 @@ numerical solution rather than an exact or experimental solution. No experimenta
     python3 tools/run_project_python.py validation/scripts/check_periodic_flow.py
     python3 tools/run_project_python.py validation/scripts/check_periodic_flow.py --device cuda
 
-The last command requires a functioning CUDA device and CuPy in the selected
+The last command requires a functioning supported GPU and matching CuPy in the selected
 Python environment. Failed validation writes a separate timestamped JSON artifact.
 Every successful comparison records source-file hashes, including uncommitted
 implementation files, and thread settings. Exploratory results are retained
@@ -118,8 +120,7 @@ and repository/provenance audit stages have passed against numerical source
 a new single-command `make reproduce` run. Spatial/time refinement and the
 artifact-derived manuscript figures and tables are included.
 
-The revised candidate passed three independent simulated peer reviews. All
-three subsequent Foster cycles are complete. Fresh review of the edited
-manuscript and final artifact delivery remain required. GPU execution remains unverified:
-Hamilton is reachable through Tailscale, but the attempted SSH account is not
-permitted by its policy. See `tasks/fft-2d-completion-audit.md` for remaining gates.
+The CPU candidate completed three independent simulated peer reviews, three
+Foster cycles, and fresh independent acceptance. Its immutable snapshot remains
+unchanged. Hamilton CPU/HIP measurements now extend the evidence; see
+`HAMILTON_GPU.md` and `tasks/fft-2d-completion-audit.md` for the new review gates.

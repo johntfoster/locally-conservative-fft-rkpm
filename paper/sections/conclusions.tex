@@ -33,7 +33,9 @@ to explicit upwind saturation transport. Sparse factorization, FFT--CG,
 and FFT relaxation produce matching solutions at the stated pressure
 tolerance. On the larger tested CPU grids, FFT--CG reduces the total
 computational cost; relaxation spends more iterations converging the same
-pressure equations. The comparison therefore supports retaining IMPES
+pressure equations. The same-host AMD GPU calculation reproduces these
+solutions, although CPU FFT--CG remains faster on the tested grids.
+The comparison therefore supports retaining IMPES
 with an implicit FFT pressure solve for this problem. Spatial and temporal
 refinement of the coupled displacement, together with the analytical
 Buckley--Leverett benchmark, provide separate evidence for transport
@@ -41,8 +43,8 @@ accuracy and conservative water inventory.
 
 The present acceleration relies on a uniform periodic lattice. Extending
 the same benefit to physical boundaries or irregular particle clouds
-requires additional operator treatment. GPU execution also requires
-verification and timing on the target hardware. Gravity, capillarity, and
+requires additional operator treatment. Larger grids and other devices require
+further measurements to establish when GPU execution reduces cost. Gravity, capillarity, and
 experimental comparisons remain further steps toward application-specific
 flow models. The formulation and reproducible examples establish a basis
 for those developments: a shared conservative flux, the actual stabilized

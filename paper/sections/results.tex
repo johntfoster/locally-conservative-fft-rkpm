@@ -411,6 +411,55 @@ repetitions. Each pressure method uses the same stabilized spatial operator.}
 \label{fig:periodic-timing}
 \end{figure}
 
+For comparison on the same machine, we repeat the displacement calculation
+with CPU and GPU FFT pressure solvers. The device is an
+\HamiltonDevice{}, accessed through CuPy \HamiltonCuPy{} and the HIP/ROCm
+runtime. Each grid and iterative solver receives a warmup displacement to
+$t=\num{\HamiltonWarmupTime}$ before the measured batches. CPU thread settings
+are fixed at one. Both batches use the same spatial operators, pressure
+tolerance, and transport parameters as above. The GPU calculation retains
+pressure and transport arrays on the device; scalar stopping checks synchronize
+with the host.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Same-host CPU and AMD GPU IMPES time-stepping cost in seconds.
+Each entry is the median of \HamiltonRepeats{} repetitions, excluding initial
+setup and final field reconstruction. Sparse LU was repeated in each batch;
+the range shows the two batch medians. CG and relaxation use FFT operators.
+The GPU also serves the host display; other system activity was not disabled.}
+\label{tab:hamilton-timing}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Cells per side & Sparse LU & CPU CG & GPU CG & CPU relaxation & GPU relaxation\\
+\midrule
+\HamiltonTimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+On these grids, CPU FFT--CG is faster than GPU FFT--CG, and relaxation takes
+longer than conjugate gradients on both devices
+(\cref{tab:hamilton-timing}). Both FFT solvers on the GPU are faster than the
+sparse factorization on the largest tested grid. Thus the reduction in cost
+relative to sparse LU does not establish a benefit from moving the FFT solve
+to this GPU. A single operator application is also slower on the GPU than
+the CPU sparse-stencil action in each recorded case. These measurements
+resolve the comparison for the tested problem sizes and implementation;
+they do not determine the crossover for larger grids.
+
+The largest CPU/GPU saturation difference for corresponding solvers is
+\num{\HamiltonCrossDeviceDifference}; the largest difference from either
+batch's sparse reference is \num{\HamiltonMaxSaturationDifference}.
+The largest absolute cell-balance residual is \num{\HamiltonMaxBalance},
+and the largest water-inventory discrepancy is \num{\HamiltonMaxMassError}.
+The corresponding CPU and GPU solves use identical iteration counts and
+transport step counts. This provides an implementation check of the
+stabilized device operator and its use within IMPES. The archived protocol
+includes raw timing samples, setup costs, software versions, and source hashes.
+
 We also refine the coupled saturation solution in space and time.
 \Cref{tab:periodic-refinement} uses a
 $\PeriodicSpatialReferenceN\times\PeriodicSpatialReferenceN$ numerical

@@ -1,0 +1,74 @@
+[
+  {
+    "n": 12,
+    "device": "cpu",
+    "solver": "fft-cg",
+    "steps": 3
+  },
+  {
+    "n": 12,
+    "device": "cpu",
+    "solver": "fft-relaxation",
+    "steps": 3
+  },
+  {
+    "n": 12,
+    "device": "cuda",
+    "solver": "fft-cg",
+    "steps": 3
+  },
+  {
+    "n": 12,
+    "device": "cuda",
+    "solver": "fft-relaxation",
+    "steps": 3
+  },
+  {
+    "n": 24,
+    "device": "cpu",
+    "solver": "fft-cg",
+    "steps": 3
+  },
+  {
+    "n": 24,
+    "device": "cpu",
+    "solver": "fft-relaxation",
+    "steps": 3
+  },
+  {
+    "n": 24,
+    "device": "cuda",
+    "solver": "fft-cg",
+    "steps": 3
+  },
+  {
+    "n": 24,
+    "device": "cuda",
+    "solver": "fft-relaxation",
+    "steps": 3
+  },
+  {
+    "n": 48,
+    "device": "cpu",
+    "solver": "fft-cg",
+    "steps": 6
+  },
+  {
+    "n": 48,
+    "device": "cpu",
+    "solver": "fft-relaxation",
+    "steps": 6
+  },
+  {
+    "n": 48,
+    "device": "cuda",
+    "solver": "fft-cg",
+    "steps": 6
+  },
+  {
+    "n": 48,
+    "device": "cuda",
+    "solver": "fft-relaxation",
+    "steps": 6
+  }
+]

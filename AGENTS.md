@@ -63,6 +63,7 @@ manuscript root; `research-project.yml` is the project manifest.
 
 - Python 3.10+ with NumPy and SciPy; see `environment.yml`.
 - LaTeX via `latexmk`; see the `Makefile`.
-- No GPU is required or used by this repository. The FFT-RKPM results are
-  CPU-based operator-equivalence results; a device-resident implementation is
-  stated as future work and is not claimed as run.
+- Default reproduction requires no GPU. Archived same-host CPU/HIP comparisons
+  on AMD Radeon 8060S are implementation evidence; see docs/HAMILTON_GPU.md.
+  GPU re-execution is an optional hardware experiment. Do not call the legacy
+  `--device cuda` option an NVIDIA measurement when the runtime is HIP.
