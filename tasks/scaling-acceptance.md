@@ -108,3 +108,17 @@ cycles 2 and 3 found no further justified change. Every cycle passed structural
 invariants, manuscript build and rendered-page inspection. The final baseline
 comparison confirms unchanged equations, numbers, citations and scientific
 artifacts across all three cycles. Post-edit independent review remains pending.
+
+## Final independent review
+
+Post-Foster candidate `a3495284bb9fd671be77790d6d753b401f08a2fd` received
+three exact ACCEPT verdicts in `reviews/full-impes-final-01/`, all tied to
+manifest `a242ea4425304f44de1e6fedf8f54f78418fef04e19f72cf5171f465c8d124df`.
+All reviewers verified the 260 entries before and after review. Independent
+checks include 37 derivation/implementation tests, a separate 110-test run,
+669-file offline restoration, raw-field reconstruction, generated text
+agreement, PDF build and repository audits. No required findings remain.
+Optional documentation suggestions have explicit dispositions; publication
+bytes remain unchanged. This is simulated AI peer review, not journal acceptance.
+PDF and self-contained supplement delivery hashes are recorded under
+`.agent-runtime/reviews/full-impes-final-01/delivery.json`.
