@@ -103,3 +103,37 @@ reproduction regenerates plots and audits archived hardware data; a fresh GPU
 run requires the isolated environment and `experiments/hamilton_scaling/run.py`.
 The large-grid GPU benefit applies to the measured pressure problems, while the
 small-grid coupled study retains its independently measured CPU advantage.
+
+## Complete million-node IMPES trajectories
+
+`experiments/hamilton_full_impes/REPORT.md` reports the complete 1000 by 1000
+periodic displacement to time 0.02. All four combinations (CPU/GPU, FFT–CG/FFT
+relaxation) completed 1073 transport steps with evolving mobility. The user
+requested one measured trajectory per combination. Cases ran sequentially on
+the same host, with one CPU thread, the unchanged stabilized operator and
+pressure tolerance, and a separate one-step warmup for each case. Relaxation
+is an iterative solver of the implicit pressure equation within IMPES.
+
+Raw histories, final fields, protocol, environment records and the compressed
+run log are archived in `validation/hardware/hamilton-full-impes-20260928/`.
+The interrupted September 26 attempt is preserved in its `interrupted-20260926/`
+subdirectory. It supplies no completed trajectory timing. The September 28
+batch restarted the complete protocol using the same wrapper and solver source.
+The CG artifacts were retrieved while GPU relaxation ran, and GPU relaxation
+artifacts were retrieved while CPU relaxation ran; these read-only transfers
+are disclosed in the archived field-audit records. Display and other host
+activity remained enabled. Single-run ratios do not estimate timing variability.
+
+Run `python scripts/check_full_impes_evidence.py` to audit hashes, source,
+parameters, all step histories and final fields. Run
+`python experiments/hamilton_full_impes/report.py` to regenerate the report,
+CSV and figure. Default reproduction audits the archive without requiring a
+GPU or repeating the long hardware experiment. The experiment README gives
+optional re-execution instructions and the exact timing scope.
+
+The measured interval includes pressure solves, flux evaluation, explicit
+transport, conservation diagnostics, synchronization and progress logging.
+Setup and final reconstruction/transfer are excluded. The saved pressure is
+used in the last IMPES update; the saved saturation is after that update.
+Agreement across implementations is not a new convergence or physical
+validation result.

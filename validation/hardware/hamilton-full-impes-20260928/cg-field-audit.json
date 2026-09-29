@@ -1,0 +1,24 @@
+{
+  "verification_category": "implementation",
+  "scope": "Completed CG trajectories only; relaxation cases pending",
+  "observed_at": "2026-09-28T18:21:33.020654+00:00",
+  "passed": true,
+  "sha256": {
+    "run.py": "00d3f74fff10b1e80e0fc8b3c7695f0e49bba6b5dfc4206867381f7d1e1cda0e",
+    "run-01/protocol.json": "9d5fc07f5c36d04d74a336953383906ff979389e75051ffa6ceb9c1236a720e5",
+    "run-01/result_cpu_fft-cg.json": "2747bb0b8554af4c2063719861742c94299c37da79be0bd7c5ef28f5e60a34ec",
+    "run-01/result_cuda_fft-cg.json": "607baf734e1c8f7c11d213f801621c737b795bd46ca438a5afac726f3a59309e",
+    "run-01/fields_cpu_fft-cg.npz": "5c18ac928d0d9217424d77289a4bcdd5ee33b2f6c473c68beb2614659262f5b8",
+    "run-01/fields_cuda_fft-cg.npz": "fc017d72e6c03b47e0fc39d52f01037f3c5037d263b5adf227013dc962b514fc",
+    "run-01/warmup_cpu_fft-cg.json": "9054e17c875019c1918948bb73e42e9e7f128d3be189781a57272b8935cfbfc5",
+    "run-01/warmup_cuda_fft-cg.json": "308541a39916a4ce59e3af7922002a71c54518ef9409fb186235c1809ac44cd8"
+  },
+  "field_max_abs_differences": {
+    "saturation": 5.939693181744587e-14,
+    "permeability": 8.881784197001252e-16,
+    "source": 4.263256414560601e-14,
+    "pressure": 1.3322676295501878e-15
+  },
+  "cpu_gpu_single_run_time_ratio": 5.205922522660078,
+  "transfer_note": "Immutable completed CG artifacts retrieved while GPU relaxation was running; no additional numerical solve started on Hamilton. Host/display activity remained enabled."
+}

@@ -86,3 +86,12 @@ Hamilton pressure-scaling experiment. Default CPU reproduction audits these
 archived hardware observations; it does not re-execute a GPU experiment. See
 `docs/HAMILTON_GPU.md` and `experiments/hamilton_scaling/README.md` for the
 separate hardware protocol and local field verification.
+
+The complete million-node IMPES archive is also included under
+`validation/hardware/hamilton-full-impes-20260928/`, with all four final field
+arrays, full step histories, environment records, failed/interrupted evidence,
+and checksums. `experiments/hamilton_full_impes/README.md` describes the single-run
+protocol; its report and figure are regenerated from these records. The default
+CPU workflow verifies this evidence without rerunning the optional Hamilton
+experiment. Full-run timings and initial-state pressure-solve medians are
+separate measurements and must not be pooled.

@@ -437,6 +437,45 @@ def emit_scaling_results(path, root=None):
     return len(values)
 
 
+
+def emit_full_impes_results(path, root=None):
+    """Append single-run full-trajectory quantities only after archive checks."""
+    from pathlib import Path
+    from scripts.check_full_impes_evidence import check, ROOT
+    protocol, rows, comparisons = check(ROOT if root is None else Path(root))
+    values = {
+        'FullIMPESNodes': protocol['nodes'],
+        'FullIMPESN': protocol['n'],
+        'FullIMPESUnknowns': protocol['pressure_coefficients'],
+        'FullIMPESFinalTime': protocol['final_time'],
+        'FullIMPESRepeats': protocol['repeats'],
+        'FullIMPESMaxResidual': max(r['max_pressure_residual'] for r in rows.values()),
+        'FullIMPESMaxBalance': max(r['max_cell_balance'] for r in rows.values()),
+        'FullIMPESMaxMassError': max(r['max_water_mass_error'] for r in rows.values()),
+        'FullIMPESSaturationDifference': max(r['saturation_difference'] for r in comparisons.values()),
+        'FullIMPESPressureDifference': max(r['pressure_difference'] for r in comparisons.values()),
+    }
+    table = []
+    for solver, label, macro in [('fft-cg', 'FFT--CG', 'CG'),
+                                 ('fft-relaxation', 'FFT relaxation', 'Relaxation')]:
+        c, g = [rows[d, solver] for d in ('cpu', 'cuda')]
+        values['FullIMPES'+macro+'Speedup'] = c['runtime_seconds']/g['runtime_seconds']
+        for device, device_label in [('cpu', 'CPU'), ('cuda', 'GPU')]:
+            row = rows[device, solver]
+            values['FullIMPES'+macro+device_label+'Time'] = row['runtime_seconds']
+            values['FullIMPES'+macro+device_label+'Steps'] = row['steps']
+            table.append(' & '.join([label, device_label,
+                r'\num{'+repr(row['runtime_seconds'])+'}',
+                r'\num{'+repr(row['pressure_seconds'])+'}',
+                str(row['steps']), str(row['pressure_iterations'])])+r' \\')
+    with open(path, 'a', encoding='utf-8') as stream:
+        stream.write('\n% Full million-node IMPES single-run CPU/HIP comparison.\n')
+        for name, value in values.items():
+            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
+        stream.write('\\providecommand{\\FullIMPESTimingRows}{%\n'+'\n'.join(table)+'\n}\n')
+    return len(values)
+
+
 def main():
     payloads = load_all()
     out = os.path.join(artifacts.ROOT, "paper", "generated")
@@ -446,6 +485,7 @@ def main():
     n_macros += emit_periodic_results(os.path.join(out, "results_macros.tex"), payloads)
     n_macros += emit_hamilton_results(os.path.join(out, "results_macros.tex"))
     n_macros += emit_scaling_results(os.path.join(out, "results_macros.tex"))
+    n_macros += emit_full_impes_results(os.path.join(out, "results_macros.tex"))
     n_conv = emit_convergence_table(payloads, os.path.join(out, "convergence_table.tex"))
     n_cons = emit_conservation_table(payloads, os.path.join(out, "conservation_table.tex"))
     n_fft = emit_fft_timing_table(payloads, os.path.join(out, "fft_timing_table.tex"))

@@ -30,7 +30,6 @@ def evidence(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('fixture\n')
     (root / 'rkpm').mkdir()
-    (root / 'rkpm/solver.py').write_text('source = 1\n')
     (root / 'validation/scripts/setup_metadata.py').write_text('support_factor = 2.0\n')
     # Include the separately archived hardware evidence now required for publication.
     archive = Path('validation/hardware/hamilton-20260926')
@@ -57,6 +56,11 @@ def evidence(tmp_path):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SCRIPTS.parent / name, target)
+    full = Path('validation/hardware/hamilton-full-impes-20260928')
+    shutil.copytree(SCRIPTS.parent / full, root / full, copy_function=copy_scaling)
+    wrapper = Path('experiments/hamilton_full_impes/run.py')
+    (root / wrapper).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SCRIPTS.parent / wrapper, root / wrapper)
     git(root, 'add', '.', ':(glob,exclude)**/*.npz')
     git(root, 'commit', '-m', 'fixture source')
     revision = git(root, 'rev-parse', 'HEAD')
@@ -76,7 +80,8 @@ def test_measurements_not_promoted_to_passes(evidence):
 
 
 def test_changed_numerical_source_rejected(evidence):
-    (evidence / 'rkpm/solver.py').write_text('source = 2\n')
+    source = evidence / 'rkpm/spectral_pressure.py'
+    source.write_text(source.read_text() + '\n# Deliberate provenance corruption.\n')
     with pytest.raises(ValueError, match='stale numerical evidence'):
         provenance.load_evidence(evidence)
 
@@ -171,7 +176,7 @@ def test_emitter_does_not_invent_measurement_thresholds(monkeypatch):
 
 
 def test_deleted_numerical_source_rejected(evidence):
-    (evidence / 'rkpm/solver.py').unlink()
+    (evidence / 'rkpm/spectral_pressure.py').unlink()
     with pytest.raises(ValueError, match='source inventory changed'):
         provenance.load_evidence(evidence)
 

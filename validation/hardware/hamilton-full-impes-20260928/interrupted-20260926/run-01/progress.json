@@ -1,0 +1,11 @@
+{
+  "device": "cuda",
+  "solver": "fft-cg",
+  "phase": "measured",
+  "start_wall": 56742.102449242,
+  "pressure_steps": 730,
+  "physical_time_before_update": 0.013595335361826182,
+  "last_iterations": 22,
+  "last_residual": 7.667627862030977e-11,
+  "elapsed_wall": 947.6223524120069
+}

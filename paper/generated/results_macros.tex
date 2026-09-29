@@ -179,3 +179,31 @@ Temporal & \num{0.0001} & \num{0.0001981518089894963} & \num{0.00034279502796174
 262144 & \num{3.4752500519971363} & \num{0.38212489199941047} & \num{19.068543303001206} & \num{2.7512263969983906} \\
 1000000 & \num{11.5645885450067} & \num{2.1012841209958424} & \num{63.36691357199743} & \num{9.771489455997653} \\
 }
+
+% Full million-node IMPES single-run CPU/HIP comparison.
+\providecommand{\FullIMPESNodes}{1000000}
+\providecommand{\FullIMPESN}{1000}
+\providecommand{\FullIMPESUnknowns}{2000000}
+\providecommand{\FullIMPESFinalTime}{0.02}
+\providecommand{\FullIMPESRepeats}{1}
+\providecommand{\FullIMPESMaxResidual}{9.999644768863816e-11}
+\providecommand{\FullIMPESMaxBalance}{3.155331096506792e-14}
+\providecommand{\FullIMPESMaxMassError}{1.5265566588595902e-15}
+\providecommand{\FullIMPESSaturationDifference}{1.7749432479341465e-10}
+\providecommand{\FullIMPESPressureDifference}{5.383390955238099e-11}
+\providecommand{\FullIMPESCGSpeedup}{5.205922522660078}
+\providecommand{\FullIMPESCGCPUTime}{6066.746399176999}
+\providecommand{\FullIMPESCGCPUSteps}{1073}
+\providecommand{\FullIMPESCGGPUTime}{1165.3547229660007}
+\providecommand{\FullIMPESCGGPUSteps}{1073}
+\providecommand{\FullIMPESRelaxationSpeedup}{5.645218407293657}
+\providecommand{\FullIMPESRelaxationCPUTime}{28960.567943640996}
+\providecommand{\FullIMPESRelaxationCPUSteps}{1073}
+\providecommand{\FullIMPESRelaxationGPUTime}{5130.105844305999}
+\providecommand{\FullIMPESRelaxationGPUSteps}{1073}
+\providecommand{\FullIMPESTimingRows}{%
+FFT--CG & CPU & \num{6066.746399176999} & \num{6014.443797750055} & 1073 & 23314 \\
+FFT--CG & GPU & \num{1165.3547229660007} & \num{1148.9695377630178} & 1073 & 23314 \\
+FFT relaxation & CPU & \num{28960.567943640996} & \num{28908.097721403003} & 1073 & 121986 \\
+FFT relaxation & GPU & \num{5130.105844305999} & \num{5113.438522764012} & 1073 & 121985 \\
+}

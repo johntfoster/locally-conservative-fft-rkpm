@@ -66,7 +66,11 @@ and compares it with CPU FFT and sparse LU on the same host. CPU FFT--CG
 is fastest on those small coupled grids. A separate
 [million-node pressure study](experiments/hamilton_scaling/REPORT.md) measures
 a GPU benefit at larger sizes, for individual pressure solves at initial
-saturation. Complete large-grid displacement timings are not inferred.
+saturation. The [full million-node IMPES comparison](experiments/hamilton_full_impes/REPORT.md)
+then measures complete evolving-mobility trajectories on both devices, with one
+run per solver/device combination. All four final fields and step histories
+are independently audited. These are implementation/performance observations;
+the separate refinement studies assess discretization accuracy.
 
 ## Manuscript acceptance
 

@@ -470,8 +470,8 @@ $\num{\PeriodicInitialSaturation}$, uses the permeability and wells defined abov
 and starts each pressure solve from zero. The grid sizes are \ScalingGrids{}
 nodes per direction. The largest has \num{\ScalingFinestNodes} nodes and
 \num{\ScalingFinestUnknowns} pressure coefficients before the mean constraints.
-These are individual pressure solves; the complete displacement is not advanced
-on these larger grids. Sparse factorization is not included in this study.
+These measurements concern individual pressure solves. The complete
+million-node displacement is measured separately in \Cref{sec:full-impes}. Sparse factorization is not included in this study.
 
 Both devices evaluate the full stabilized enriched operator with double-precision
 arithmetic and use the same Fourier preconditioner and true residual tolerance,
@@ -503,7 +503,7 @@ Nodes & CPU CG & GPU CG & CPU relaxation & GPU relaxation\\
 \Cref{tab:scaling-timing,fig:pressure-scaling} show that GPU execution becomes
 faster for the larger pressure problems in this sequence. At the largest size,
 CG takes \num{\ScalingCGCPUTime} seconds on CPU and
-\num{\ScalingCGGPUTime} seconds on GPU, a time ratio of
+\num{\ScalingCGGPUTime} seconds on GPU, a CPU/GPU time ratio of
 \num{\ScalingCGSpeedup}. Relaxation takes
 \num{\ScalingRelaxationCPUTime} and \num{\ScalingRelaxationGPUTime} seconds,
 respectively, giving a ratio of \num{\ScalingRelaxationSpeedup}.
@@ -519,8 +519,8 @@ The maximum CPU/GPU pressure difference is
 residual is \num{\ScalingMaxBalance}. An independent unbatched CPU operator
 also checks the batched actions. These are implementation checks at larger
 problem sizes, not an additional transport-refinement or physical-validation
-study. They support using the GPU for the tested large pressure solves while
-leaving the cost of a complete large-grid displacement to a separate measurement.
+study. They support using the GPU for the tested large pressure solves and
+the following study measures the cost of a complete large-grid displacement.
 
 \begin{figure}[t]
 \centering
@@ -531,6 +531,75 @@ Symbols show medians and bars show the minimum and maximum of
 ratio; values above unity favor the GPU. Grid size changes at fixed physical
 problem, support-to-spacing ratio, and pressure tolerance.}
 \label{fig:pressure-scaling}
+\end{figure}
+
+\subsubsection{Complete million-node displacement}
+\label{sec:full-impes}
+
+An initial-state pressure solve does not determine the cost of a displacement:
+the advancing water changes the mobility, and the pressure must be solved again
+before the next transport update. We therefore advance the same problem to
+$t=\num{\FullIMPESFinalTime}$ on a
+$\FullIMPESN\times\FullIMPESN$ lattice using each pressure solver on both
+devices. The grid contains \num{\FullIMPESNodes} nodes and
+\num{\FullIMPESUnknowns} pressure coefficients before the mean constraints.
+The material, source, initial saturation, pressure tolerance, and CFL restriction
+are unchanged. Each pressure solve starts from the preceding pressure solution.
+Relaxation solves the same implicit pressure equations within IMPES.
+
+\Cref{tab:full-impes-timing} reports one complete measured trajectory per
+solver/device combination after a separate one-step warmup. The cases run
+sequentially on the same Hamilton host with one CPU thread. The reported total
+includes pressure solves, flux evaluation, explicit saturation updates,
+conservation checks, device synchronization, and progress logging. Setup and
+final pressure reconstruction and host transfer lie outside that interval.
+These are single-run measurements; they do not quantify timing variability.
+
+\begin{table}[t]
+\centering
+\caption{Complete million-node IMPES time stepping to
+$t=\num{\FullIMPESFinalTime}$. Times are in seconds. Each row is a single
+measured trajectory; pressure iterations are accumulated over all transport
+steps. Pressure time is included in the total time.}
+\label{tab:full-impes-timing}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Pressure solver & Device & Total time & Pressure time & Steps & Iterations\\
+\midrule
+\FullIMPESTimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The CPU/GPU total-time ratio is \num{\FullIMPESCGSpeedup} for FFT--CG and
+\num{\FullIMPESRelaxationSpeedup} for relaxation.
+Pressure solves dominate the cost on both devices. GPU execution reduces the
+full stepping time for both solvers, while CG remains faster than relaxation.
+Thus the measured benefit persists as mobility evolves through the displacement,
+with the same explicit transport restriction and pressure tolerance.
+\Cref{fig:full-impes} shows the final saturation and the distribution of
+measured cost between pressure solves and the remaining time-stepping work.
+
+Across the complete trajectories, the largest true pressure residual is
+\num{\FullIMPESMaxResidual}, the largest absolute cell-balance residual is
+\num{\FullIMPESMaxBalance}, and the largest water-inventory discrepancy is
+\num{\FullIMPESMaxMassError}. Relative to CPU FFT--CG, the largest final
+saturation and pressure differences are
+\num{\FullIMPESSaturationDifference} and \num{\FullIMPESPressureDifference},
+respectively. The saved pressure is the pressure used in the last IMPES update;
+the saved saturation is the result of that update. These comparisons check
+implementation agreement and conservation at the larger grid size. The
+separate refinement study below assesses discretization accuracy.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{full_impes.pdf}
+\caption{Complete million-node displacement. Left: water saturation at
+$t=\num{\FullIMPESFinalTime}$ from GPU FFT--CG; the markers identify the
+injection and production centers. Right: single-run time stepping for each
+solver/device combination, with pressure solves separated from the remaining
+work. Setup and final field reconstruction and transfer are excluded.}
+\label{fig:full-impes}
 \end{figure}
 
 \subsubsection{Coupled transport refinement}

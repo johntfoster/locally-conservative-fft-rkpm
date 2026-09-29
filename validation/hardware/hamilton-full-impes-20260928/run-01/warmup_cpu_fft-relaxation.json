@@ -1,0 +1,45 @@
+{
+  "n": 1000,
+  "solver": "fft-relaxation",
+  "device": "cpu",
+  "final_time": 1e-06,
+  "parameters": {
+    "porosity": 0.2,
+    "viscosity_ratio": 5.0,
+    "initial_saturation": 0.05,
+    "permeability_amplitude": 3.0,
+    "well_width": 0.07,
+    "injection_center": [
+      0.25,
+      0.5
+    ],
+    "production_center": [
+      0.75,
+      0.5
+    ],
+    "support_radius_in_spacings": 2.5,
+    "penalty": 20.0,
+    "cfl": 0.5,
+    "dt_max": 0.001,
+    "pressure_rtol": 1e-10
+  },
+  "pore_volumes_injected": 4.996448782717843e-06,
+  "setup_seconds": 0.247964910002338,
+  "runtime_seconds": 55.36522301399964,
+  "pressure_seconds": 55.30677683000249,
+  "pressure_iterations": 231,
+  "max_pressure_residual": 9.959426039511771e-11,
+  "max_cell_balance": 1.4884022291571097e-14,
+  "max_water_mass_error": 6.348511939670981e-19,
+  "steps": 1,
+  "history": [
+    {
+      "time": 1e-06,
+      "dt": 1e-06,
+      "water_mass_error": -6.348511939670981e-19,
+      "saturation_min": 0.04999999999999999,
+      "saturation_max": 0.05016018438289329,
+      "pressure_iterations": 231
+    }
+  ]
+}

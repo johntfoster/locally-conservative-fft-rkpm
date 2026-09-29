@@ -34,11 +34,13 @@ and FFT relaxation produce matching solutions at the stated pressure
 tolerance. On the larger tested CPU grids, FFT--CG reduces the total
 computational cost; relaxation spends more iterations converging the same
 pressure equations. The same-host AMD GPU calculation reproduces these
-solutions, although CPU FFT--CG remains faster on the small grids used for
-complete displacement. Separate initial-state pressure solves extend the
-comparison to a million nodes, where GPU execution reduces cost for both
-CG and relaxation. These measurements establish a benefit for the large
-pressure solve without predicting the runtime of a full displacement.
+solutions, although CPU FFT--CG remains faster on the small grids in the initial displacement comparison. The complete million-node
+trajectories establish a GPU benefit for both CG and relaxation as mobility
+evolves. Their CPU/GPU stepping-time ratios are
+\num{\FullIMPESCGSpeedup} and \num{\FullIMPESRelaxationSpeedup},
+respectively. CG remains faster than relaxation on both devices, and all four
+trajectories preserve the same conservative update and agree in their final
+fields. These are single-run measurements on one host.
 The comparison therefore supports retaining IMPES
 with an implicit FFT pressure solve for this problem. Spatial and temporal
 refinement of the coupled displacement, together with the analytical
@@ -47,8 +49,8 @@ accuracy and conservative water inventory.
 
 The present acceleration relies on a uniform periodic lattice. Extending
 the same benefit to physical boundaries or irregular particle clouds
-requires additional operator treatment. Complete large-grid transport runs and other devices require
-further measurements to extend the observed pressure-solve benefit. Gravity, capillarity, and
+requires additional operator treatment. Repeated full-run measurements and execution on other devices are needed
+to assess timing variability and the extent of the observed benefit. Gravity, capillarity, and
 experimental comparisons remain further steps toward application-specific
 flow models. The formulation and reproducible examples establish a basis
 for those developments: a shared conservative flux, the actual stabilized

@@ -7,8 +7,8 @@ verify the evidence, run the manuscript-acceptance-cycle skill, complete three
 Foster cycles, fresh review if edited, and deliver the matching PDF.
 
 Prior reviewed CPU/GPU snapshots remain immutable. Author metadata and the
-untracked workspace file are preserved. The prior durable goal is complete;
-this is a new explicitly authorized manuscript task, not a new durable goal.
+untracked workspace file are preserved. The original isolated-pressure goal is complete. A new durable goal is active
+for the full million-node IMPES runs, paper update and renewed acceptance cycle.
 
 ## Evidence and implementation
 
@@ -33,3 +33,57 @@ now makes this distinction explicit.
 field rejection. The original numerical source inventory and byte identity
 remain checked by the repository audit. Builds and raw-field checks are recorded
 under `.agent-runtime/reviews/scaling-01/`. Independent snapshot review pending.
+
+## Expanded scope: full million-node IMPES
+
+The user requested complete million-node IMPES trajectories and chose one run
+per solver/device combination. The isolated-pressure snapshot received three
+ACCEPT verdicts; its first Foster cycle made two prose clarifications. That
+review remains historical and does not cover the new scientific content.
+
+The sequential Hamilton batch runs GPU FFT--CG, CPU FFT--CG, GPU relaxation,
+and CPU relaxation to physical time 0.02 with the unchanged numerical source
+`1b1493a880621f83b1dac4b8dc2e7d516112ebf1`. Remote PID: 929987.
+Remote root: `/home/john/.local/share/fft-rkpm-gpu/full-impes-20260926`.
+The durable job uses `nohup`; progress and partial results survive client
+disconnection. Local wrapper: `experiments/hamilton_full_impes/run.py`.
+One warmup precedes each measured run. Single-run results will not be presented
+as medians or used to infer timing variability. Numerical tolerances remain
+unchanged. After integration, freeze a new candidate and repeat the acceptance
+workflow including three Foster cycles and post-edit review.
+
+Hamilton subsequently became unreachable (Tailscale offline, repeated SSH
+timeouts across three goal turns). Last confirmed process was PID 929987,
+GPU FFT--CG at step 670 and physical time 0.012476085593157544. The remote
+job is not confirmed terminated. Goal blocked pending connectivity. On resume,
+inspect the existing process and saved outputs before any restart. Prepared
+checker, report, macro emitter and corruption tests await the complete archive.
+
+## Recovery on 2026-09-28
+
+Hamilton reconnected after a reboot. The original process was absent and had
+completed no full trajectory; its last log was step 730 at time
+0.013595335361826182. Original wrapper, log, protocol and warmup are preserved
+under `validation/hardware/hamilton-full-impes-20260928/interrupted-20260926`.
+The user restored the temporary /dev/kfd ACL. A HIP smoke check passed.
+The unchanged wrapper was restarted at
+`/home/john/.local/share/fft-rkpm-gpu/full-impes-20260928/run-01`, PID 97557.
+A requested temporary sleep inhibitor was denied by the host; none is active.
+No solver parameter or numerical tolerance changed. One completed measured
+run per combination is still the publication protocol.
+
+## Complete million-node trajectory evidence
+
+All four September 28 trajectories completed to time 0.02 with 1073 transport
+steps. The archive and final fields passed `scripts/check_full_impes_evidence.py`;
+16 archive tests and the combined 35 archive/reproduction tests passed.
+`make test` passed all 110 repository tests. An unrestricted pytest collection
+also visited shared-workflow tools tests with absent external fixtures; its
+failure log is retained under `.agent-runtime/full-impes/pytest.log`.
+
+The full-run report, CSV, figure, generated macros, results subsection, abstract,
+conclusions and reproduction documentation now include the recorded comparison.
+No scientific solver source or tolerance changed. The canonical PDF builds to
+31 pages; new table and figure pages were visually inspected. Publication
+provenance and generated-data audits pass. Fresh independent review, three
+Foster cycles, post-edit review and artifact delivery remain required.

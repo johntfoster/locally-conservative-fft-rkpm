@@ -39,6 +39,7 @@ figures: validate
 	$(PYTHON) scripts/plot_validation.py
 	$(PYTHON) scripts/plot_periodic_flow.py
 	$(PYTHON) experiments/hamilton_scaling/report.py
+	$(PYTHON) experiments/hamilton_full_impes/report.py
 
 paper:
 	mkdir -p "$(TEXMFVAR)" "$(TEXMFCACHE)"

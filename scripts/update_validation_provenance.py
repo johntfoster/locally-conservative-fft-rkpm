@@ -23,6 +23,7 @@ REQUIRED = (
     'README.md', 'CITATION.cff', 'LICENSE', 'docs/SUPPLEMENT.md',
     'scripts/check_hamilton_evidence.py', 'docs/HAMILTON_GPU.md',
     'scripts/check_scaling_evidence.py', 'figures/pressure_scaling.pdf',
+    'scripts/check_full_impes_evidence.py', 'figures/full_impes.pdf',
     'scripts/package_supplement.py',
     'provenance/conda-environment.yml', 'provenance/execution-environment.json',
     'Makefile', 'requirements.txt', 'environment.yml', 'research-project.yml',
@@ -54,7 +55,8 @@ def numerical_inputs(root):
 def publication_inputs(root):
     names = set(REQUIRED)
     names.update(p.relative_to(root).as_posix() for p in (root / 'validation/hardware/hamilton-20260926').rglob('*') if p.is_file())
-    for directory in ('validation/hardware/hamilton-scaling-20260926', 'experiments/hamilton_scaling'):
+    for directory in ('validation/hardware/hamilton-scaling-20260926', 'experiments/hamilton_scaling',
+                      'validation/hardware/hamilton-full-impes-20260928', 'experiments/hamilton_full_impes'):
         names.update(p.relative_to(root).as_posix() for p in (root/directory).rglob('*')
                      if p.is_file() and '__pycache__' not in p.parts)
     if (root / 'LICENSES.md').is_file():
@@ -113,6 +115,8 @@ def create_record(root, check_staged=False):
     check(root)
     from check_scaling_evidence import check as check_scaling
     check_scaling(root)
+    from check_full_impes_evidence import check as check_full_impes
+    check_full_impes(root)
     names = publication_inputs(root)
     for name in names:
         if not (root / name).is_file():

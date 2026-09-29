@@ -1,0 +1,20 @@
+{
+  "status": "interrupted",
+  "verification_category": "infrastructure",
+  "observed_at": "2026-09-28T16:16:44.906353+00:00",
+  "evidence": "PID absent and no matching full IMPES process; host uptime confirms reboot; no completed-case or summary files",
+  "last_progress": {
+    "device": "cuda",
+    "solver": "fft-cg",
+    "phase": "measured",
+    "start_wall": 56742.102449242,
+    "pressure_steps": 730,
+    "physical_time_before_update": 0.013595335361826182,
+    "last_iterations": 22,
+    "last_residual": 7.667627862030977e-11,
+    "elapsed_wall": 947.6223524120069
+  },
+  "completed_trajectories": 0,
+  "archive_sha256": "cbc898020909ae0a21882ee2a9f004a32c94941eeeb94af1732b1965e2737706",
+  "disposition": "Preserve partial data; rerun full trajectories from initial conditions with unchanged solver and tolerances after restoring GPU permission."
+}

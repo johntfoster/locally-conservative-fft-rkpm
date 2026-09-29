@@ -1,0 +1,18 @@
+{
+  "verification_category": "implementation",
+  "scope": "Completed GPU FFT-relaxation trajectory compared with completed CPU FFT-CG; CPU relaxation pending",
+  "observed_at": "2026-09-28T19:47:21.225068+00:00",
+  "passed": true,
+  "sha256": {
+    "run-01/result_cuda_fft-relaxation.json": "ed3a2980884d19fb57c9857c58d0fea064776583b2680f3e425051b7a6656f5a",
+    "run-01/fields_cuda_fft-relaxation.npz": "0f01ebd7eadd947002ab49c72c42ff024c9b70f2f6098faf5da606c3702875d9",
+    "run-01/warmup_cuda_fft-relaxation.json": "391d8e20ba789e03285434042dc7425f1da86d6eed13596ac8eae2b0d9684186"
+  },
+  "field_max_abs_differences": {
+    "saturation": 1.7749432479341465e-10,
+    "permeability": 8.881784197001252e-16,
+    "source": 4.263256414560601e-14,
+    "pressure": 5.383390955238099e-11
+  },
+  "transfer_note": "Immutable completed GPU relaxation artifacts retrieved while CPU relaxation was running; no additional numerical solve started on Hamilton. Host/display activity remained enabled."
+}
