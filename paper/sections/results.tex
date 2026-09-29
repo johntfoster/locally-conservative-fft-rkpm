@@ -583,8 +583,8 @@ measured cost between pressure solves and the remaining time-stepping work.
 Across the complete trajectories, the largest true pressure residual is
 \num{\FullIMPESMaxResidual}, the largest absolute cell-balance residual is
 \num{\FullIMPESMaxBalance}, and the largest water-inventory discrepancy is
-\num{\FullIMPESMaxMassError}. Relative to CPU FFT--CG, the largest final
-saturation and pressure differences are
+\num{\FullIMPESMaxMassError}. Relative to CPU FFT--CG, the maximum absolute differences in final
+saturation and pressure are
 \num{\FullIMPESSaturationDifference} and \num{\FullIMPESPressureDifference},
 respectively. The saved pressure is the pressure used in the last IMPES update;
 the saved saturation is the result of that update. These comparisons check

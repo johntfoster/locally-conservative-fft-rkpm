@@ -87,3 +87,24 @@ No scientific solver source or tolerance changed. The canonical PDF builds to
 31 pages; new table and figure pages were visually inspected. Publication
 provenance and generated-data audits pass. Fresh independent review, three
 Foster cycles, post-edit review and artifact delivery remain required.
+
+## Full trajectory review round
+
+Candidate `6ac1cb0f553920b8fcb4ab0a2d71db312811be87` received three exact
+ACCEPT verdicts in `reviews/full-impes-01/`, all tied to manifest digest
+`a120e5e163da9bfa2beb1a936827cad73ca50f3de1f1109b4e006568ed04a463`.
+Every reviewer verified all 260 snapshot entries before and after review.
+The evidence reviewer restored 662 supplement payload files, passed 110 tests,
+and completed `make reproduce` in an isolated checkout. The fresh timings
+remain verification observations and do not replace the Hamilton measurements.
+No required findings remain; optional comments and dispositions are recorded
+in the response matrix. Three Foster cycles and fresh post-edit review follow.
+Hamilton connectivity was reconfirmed with Tailscale SSH; all requested hardware
+runs are complete, with no duplicate launch needed.
+
+All three Foster cycles are complete in `reviews/full-impes-foster/`. Cycle 1
+clarified the maximum absolute field differences and plural acknowledgement;
+cycles 2 and 3 found no further justified change. Every cycle passed structural
+invariants, manuscript build and rendered-page inspection. The final baseline
+comparison confirms unchanged equations, numbers, citations and scientific
+artifacts across all three cycles. Post-edit independent review remains pending.
