@@ -497,6 +497,7 @@ def emit_fc_results(path, payloads):
     values["FCDarcyEquivalenceSupports"] = sorted({c["support_radius_in_spacings"] for c in eq["cases"]})
     values["FCDarcyMaxIterationsEquivalence"] = max(c["fc_iterations"] for c in eq["cases"])
     values["FCDarcyEquivalenceMaxResidual"] = max(c["fc_residual"] for c in eq["cases"])
+    values["FCDarcyEquivalenceCount"] = len(eq["cases"])
     sens = artifacts.fetch(payloads["perturbed_sensitivity"], "results")
     sens_rows = []
     labels = {"scni_nitsche": "SCNI--Nitsche", "vc_nsni_cwf2": "VC--NSNI/CWF--II"}

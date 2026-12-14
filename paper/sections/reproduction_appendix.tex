@@ -54,8 +54,7 @@ sources. A single emitter, \texttt{validation/scripts/emit\_paper\_macros.py},
 reads the artifacts and writes the macros and table rows used in the
 manuscript. It refuses a missing artifact or field, or a failed required gate,
 instead of substituting a value. Figures are drawn from the same artifacts
-and typeset as PGF in the manuscript's fonts. Failed runs are kept under
-\texttt{validation/failed/} and are never overwritten by later passing runs.
+and typeset as PGF in the manuscript's fonts. Failed runs are kept under \texttt{validation/failed/}. The formulation-comparison, periodic-flow and transport-refinement drivers copy a failed result there automatically; the other drivers overwrite their artifact on the next run, so the failed records of those drivers cited in this paper were archived there by hand, with their recorded values unchanged.
 
 Particle perturbations are seeded, and numerical comparisons use stated
 tolerances, because library implementations and the order of floating-point

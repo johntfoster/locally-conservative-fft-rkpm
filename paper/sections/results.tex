@@ -245,8 +245,7 @@ LU factorization.
 
 \paragraph{Equivalence.}
 With heterogeneous mobility $k=\exp[\sin(2\pi x)\cos(2\pi y)]$ and the
-manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceSizes{}
-particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
+manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceCount{} combinations of \FCDarcyEquivalenceSizes{} particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
 largest relative difference between the two operator actions on a random
 vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
 most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution, with true relative residual at most \num{\FCDarcyEquivalenceMaxResidual} in these cases and \num{\FCDarcyMaxResidual} in the refinement study (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
@@ -263,16 +262,13 @@ pressures agree to \num{\FCDarcyConvergencePressureDifference} wherever both
 exist. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}, but the preconditioner setup, dominated by the constraint Schur complement, grows faster: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
 $n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
 seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
-for direct assembly and factorization (implementation timing). One application of the full enriched
-operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
+for direct assembly and factorization (implementation timing). At $n=\FCDarcyCompareN$, one application of the full enriched operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
 \num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
 The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself; at the larger sizes the factorization, together with its extended-precision refinement, dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
 
 \begin{table}[t]
 \centering
-\caption{Bounded manufactured problem with unit mobility. FC: fast-convolving
-operator with right-preconditioned GMRES; setup includes the box
-preconditioner and constraint Schur complement. Direct: sparse assembly and
+\caption{Bounded manufactured problem with unit mobility. FC: fast-convolving operator with right-preconditioned GMRES; FC setup is operator construction plus the preconditioner setup (box symbols and constraint Schur complement) quoted in the text. Direct: sparse assembly and
 LU with extended-precision refinement. Times in seconds on one thread.}
 \label{tab:fc-darcy}
 \begin{tabular}{@{}rcrcccc@{}}
