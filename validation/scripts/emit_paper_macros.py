@@ -39,7 +39,7 @@ REQUIRED_ARTIFACTS = (
 #: ``(artifact, dotted field path, macro name)``.
 SCALARS = (
     ("patch_test", "results.setup.support_radius_in_spacings", "SetupRadius"),
-    ("patch_test", "results.setup.geometry_refinement", "SetupRefinement"),
+    ("patch_test", "results.setup.edge_quadrature_subdivisions_per_spacing", "SetupEdgeQuadrature"),
     ("patch_test", "results.setup.baseline_eta", "SetupEta"),
     ("patch_test", "results.setup.baseline_gamma", "SetupGamma"),
     ("patch_test", "results.setup.delta", "SetupDelta"),

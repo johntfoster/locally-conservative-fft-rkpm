@@ -51,50 +51,52 @@ retaining uniform weights. The artifact specifies size, perturbation and seed.
 ## 4. Geometry
 
 In 1D, midpoint faces define exact disjoint intervals with unit face counting
-measure. In 2D, a fine Cartesian lattice is assigned to nearest particles by
-cKDTree. Each nodal domain is a union of those fine cells; it is a raster
-approximation to a Voronoi cell, not a scipy.spatial.Voronoi polygon.
-`domains.DEFAULT_REFINE` defines the fine-cell resolution. Facet centers,
-lengths and owning outward normals are retained for smoothing and boundaries.
+measure. In 2D, nodal domains are Voronoi polygons clipped to the rectangular
+physical domain. Tensor-product sites use Cartesian cells directly, with
+midpoint faces and boundary clipping. For irregular clouds, SciPy Voronoi
+neighbors define perpendicular-bisector half-planes; clipping the domain
+rectangle by these half-planes produces each polygon without rasterization.
 
-For an internal owner pair, collapse fine edges via their oriented vector
+Cell areas and centroids are calculated from polygon vertices. Each pair of
+neighbors has a single straight shared edge, whose actual length and normal
+enter the flux and interior penalty. The two owners use the same edge
+quadrature points with opposite outward normals.
 
-    m_IJ = sum_f |f| n_If
-    measure = ||m_IJ||, normal = m_IJ / measure.
-
-The measure is not staircase arclength. Keeping measure*normal equal to the
-oriented vector is essential to the discrete divergence identity. The baseline
-penalty uses this same effective measure. Geometry error remains part of the
-reported pressure refinement experiment.
+The legacy `refine` argument and `domains.DEFAULT_REFINE` now control edge
+quadrature only: an edge of length L has ceil(refine*L/sqrt(area/N))
+subdivisions, each with two-point Gauss quadrature. Geometry does not depend on
+this setting. `face_center` and `face_length` store quadrature points and
+weights. This rule integrates the cubic boundary formula for diagonal cell
+second moments exactly, including on oblique edges.
 
 ## 5. Enriched baseline assembly
 
-    p_h(x in I) = sum_J Psi_J(x)c_J + o_I
+    p_h(x in I) = sum_J Psi_J(x)p_J + c_I
 
 Both component spaces contain constants. Work with their sum/quotient, not an
-ungauged direct sum. The gauge (c,o)->(c+alpha,o-alpha) leaves p unchanged;
-Dirichlet conditions alone do not remove it. The baseline imposes V^T c=0.
+ungauged direct sum. The gauge (p,c)->(p+alpha,c-alpha) leaves p unchanged;
+Dirichlet conditions alone do not remove it. The baseline imposes V^T p=0.
 
 Let D be the cellwise smoothed gradient, S the nodal shape matrix, J the oriented
 P0 jump matrix and B the averaged normal-flux matrix. The interior blocks are
 
-    A_cc = sum_q D_q^T diag(V*k) D_q
-    A_co = -B^T diag(measure) J
-    A_oc = A_co^T
-    A_oo = J^T diag(measure*eta/h_e) J
-    b_c = S^T (V*q), b_o = V*q.
+    A_pp = sum_q D_q^T diag(V*k) D_q
+    A_pc = -B^T diag(measure) J
+    A_cp = A_pc^T
+    A_cc = J^T diag(measure*eta/h_e) J
+    b_p = S^T (V*q), b_c = V*q.
 
 The smooth source must include the shape functions; V*q is not the correct RK
 load merely because quadrature points coincide with particles. The smooth
-rows retain the adjoint lifting A_co; they do not decouple from enrichment.
+rows retain the adjoint lifting A_pc; they do not decouple from enrichment.
 The tested baseline uses scalar k and zero gravity.
 
     h_e = (V_I+V_J)/(2*measure)
     F_IJ = -measure * 0.5*(k_I D_Ip + k_J D_Jp).n_IJ
-           + measure*(eta/h_e)*(o_I-o_J).
+           + measure*(eta/h_e)*(c_I-c_J).
 
 There is no harmonic average or permeability factor in this baseline penalty.
-For a boundary facet owned by I, trace p_f=S_f c+o_I, h_f=V_I/|f| and
+For a boundary facet owned by I, trace p_f=S_f p+c_I, h_f=V_I/|f| and
 beta_f=gamma/h_f. Full Nitsche terms are
 
     -<k Dp.n,v> - <k Dv.n,p> + <beta p,v>
@@ -145,7 +147,7 @@ separate comparison specification and gates.
   pressure error with nonhomogeneous Dirichlet data. Symmetric uniform direct
   stencils can pass; perturbed clouds expose the integration defect.
 - Manufactured: p*=sin(pi x)sin(pi y), source 2*pi^2*p*, both cloud types.
-  Compare total nodal pressure S*c+o, not smooth pressure alone. Volume-weighted
+  Compare total nodal pressure S*p+c, not smooth pressure alone. Volume-weighted
   discrete L2 and broken-gradient seminorm are not continuum integrated norms.
   Fit rates from the complete recorded sequence; preserve each adjacent rate.
 - Conservation: heterogeneous scalar mobility contrast and penalty sweep,

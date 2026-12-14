@@ -1,4 +1,4 @@
-"""Variationally consistent (VC) gradients on nodal domains.
+"""Cell-boundary-smoothed (SCNI-type) gradients on nodal domains.
 
 Implements Section 5 of ``docs/FORMULATION.md``.  Direct differentiation of the
 reproducing-kernel shape functions and subsequent nodal integration breaks
@@ -21,8 +21,10 @@ as validation checks rather than assumed:
   ``sum_I x_I \\otimes \\nabla^{VC}\\Psi_I(x_J) = I``.
 
 Both hold to machine precision wherever the moment matrix is well conditioned,
-because the facet centres lie inside the support of the constant and linear
-reproduction conditions.
+when boundary quadrature resolves the reproduced affine moments and the local
+moment matrices remain well conditioned. The shape-function integrals themselves
+are approximated by quadrature, not assumed exact. This smoothed-gradient path
+is distinct from the explicit nodal test-gradient correction in ``rkpm.nsni``.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from .kernel import shape_functions, shape_function_matrix
 
 
 def vci_gradient(X, domains, radius, degree=1):
-    """Variationally consistent shape-function gradients at the particles.
+    """Cell-averaged smoothed shape gradients; legacy name retained for API compatibility.
 
     Parameters
     ----------
@@ -49,7 +51,8 @@ def vci_gradient(X, domains, radius, degree=1):
     Returns
     -------
     dict
-        ``grad``  ``D[J, I, q] = d Psi_I / d x_q`` evaluated at ``x_J``,
+        ``grad``  ``D[J, I, q]`` is the boundary-integrated cell-average
+                  of ``d Psi_I / d x_q`` for cell ``J``,
                   shape ``(n, n, d)``;
         ``S``     nodal shape-function values ``S[J, K] = Psi_K(x_J)``,
                   shape ``(n, n)``.
@@ -63,8 +66,7 @@ def vci_gradient(X, domains, radius, degree=1):
     lengths = np.asarray(domains["face_length"], dtype=float)
     owner = np.asarray(domains["face_owner"], dtype=int)
 
-    # Shape functions sampled at the facet centres; their supports are the
-    # particles that can contribute to the facet integral.
+    # Sample shape functions at the supplied boundary quadrature points.
     sf = shape_functions(centers, X, V, radius, degree)
     psi = sf["psi"]
     idx = sf["idx"]

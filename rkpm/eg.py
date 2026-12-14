@@ -107,7 +107,7 @@ def assemble_darcy(
     Returns
     -------
     dict
-        ``A``      CSR system matrix, shape ``(2n, 2n)`` for unknowns ``(c, o)``.
+        ``A``      CSR system matrix, shape ``(2n, 2n)`` for unknowns ``(p, c)`` (stored internally as ``c, o``).
         ``b``      right-hand side, shape ``(2n,)``.
         ``S``      nodal shape-function values, shape ``(n, n)``.
         ``grad``   VC gradient, shape ``(n, n, d)``.
@@ -136,7 +136,7 @@ def assemble_darcy(
     S = vc["S"]
 
     # Volume term; the P0 component has zero cellwise gradient, so only the
-    # (c, c) block receives a contribution. Compact support is retained in
+    # (p, p) block receives a contribution. Compact support is retained in
     # sparse products rather than expanded into dense outer products.
     G = [csr_matrix(grad[:, :, q]) for q in range(d)]
     W = diags(V * kappa)
@@ -203,7 +203,15 @@ def assemble_darcy(
 
         S_b = shape_function_matrix(cen_b, X, V, radius, degree)
         flux_b = np.einsum("fq,fkq->fk", nrm_b, grad[own_b]) * kappa[own_b][:, None]
-        h_b = V[own_b] / len_b
+        # The boundary length scale must use each owner's *geometric* share
+        # of a physical side, not an individual quadrature weight. Using the
+        # latter makes the Nitsche penalty vanish as quadrature is refined.
+        axis = np.argmax(np.abs(nrm_b), axis=1)
+        side_sign = np.sign(nrm_b[np.arange(len(axis)), axis]).astype(int)
+        _, boundary_group = np.unique(
+            np.column_stack((own_b, axis, side_sign)), axis=0, return_inverse=True)
+        side_measure = np.bincount(boundary_group, weights=len_b)
+        h_b = V[own_b] / side_measure[boundary_group]
         owner_map = csr_matrix(
             (np.ones(len_b.size), (np.arange(len_b.size), own_b)),
             shape=(len_b.size, n),
@@ -292,7 +300,7 @@ def assemble_darcy(
 
 
 def solve_darcy(state, bc=None):
-    """Solve the assembled system and return ``(c, o, p_nodes)``.
+    """Solve the assembled system and return ``(p, c, p_nodes)`` (internally ``(c, o, p_nodes)``).
 
     Weak Dirichlet data remove the physical constant mode; the remaining
     enrichment gauge is constrained with a Lagrange multiplier in a sparse
@@ -307,14 +315,14 @@ def solve_darcy(state, bc=None):
         # The enrichment carries a one-parameter gauge freedom.  Because the
         # shape functions form a partition of unity, the shift
         #
-        #     (c, o) -> (c + alpha, o - alpha)
+        #     (p, c) -> (p + alpha, c - alpha)
         #
-        # leaves p = sum_K Psi_K c_K + o_owner unchanged, so the matrix is
+        # leaves p = sum_K Psi_K p_K + c_owner unchanged, so the matrix is
         # singular even after the Dirichlet data remove the physical constant
         # mode.  Left alone, non-zero boundary data excite that null direction
-        # into arbitrary large values of c and o.
+        # into arbitrary large values of p and c.
         #
-        # The freedom is removed with the gauge sum_I V_I c_I = 0, imposed by a
+        # The freedom is removed with the gauge sum_I V_I p_I = 0, imposed by a
         # Lagrange multiplier.  The gauge vector is not orthogonal to the null
         # direction -- its inner product with (1, -1) is |Omega| -- so the
         # augmented system is non-singular.
@@ -329,7 +337,7 @@ def solve_darcy(state, bc=None):
 
 
 def _nodal_pressure(state, c, o):
-    """Nodal pressure values ``p(x_J) = sum_K Psi_K(x_J) c_K + o_J``."""
+    """Nodal pressure values ``p(x_J) = sum_K Psi_K(x_J) p_K + c_J``."""
     return state["S"] @ c + o
 
 
@@ -377,7 +385,7 @@ def boundary_fluxes(state, c, o):
         Phi_f = |f| (kappa grad p . n)_I - (gamma / h_f) |f| (p_f - p_D)
 
     i.e. the consistency flux minus the penalty/lifting combination, with
-    ``p_f = S_b c + o_I`` the facet pressure including the enrichment.
+    ``p_f = S_b p + c_I`` the facet pressure including the enrichment.
     Returns an empty array when no boundary facets carry data.
     """
     bd = state.get("boundary") or {}

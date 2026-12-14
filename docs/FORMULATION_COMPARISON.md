@@ -22,7 +22,12 @@ not by this design document.
 
 The baseline uses cell-boundary-smoothed gradients on both sides of its volume
 bilinear form, symmetric interior-penalty enrichment couplings, and weak Nitsche
-Dirichlet conditions. The separate gradient-difference spectrum experiment is
+Dirichlet conditions. The boundary penalty length is the owner-cell volume divided
+by the total physical-side measure belonging to that cell, not divided by an
+individual boundary quadrature weight; the latter would make the penalty
+depend on subdivision of the same edge. The `vci_gradient` function is a
+legacy name for this boundary-smoothed construction, not the support-wise
+VC test correction used by the distinct VC-NSNI path. The separate gradient-difference spectrum experiment is
 not the stabilization of this Darcy solve. Its smooth body-force vector must be
 `S.T @ (V*f)`; its P0 vector is `V*f`.
 
@@ -61,14 +66,14 @@ Section 4.4 still requires strong boundary constraints: setting a penalty to
 zero without a boundary transformation is not this method.
 
 Off-node total-trace degrees of freedom are collocated at physical boundary
-points, distinct from the fine-facet boundary quadrature. The trace map is
+points, distinct from the Voronoi-edge boundary quadrature. The trace map is
 `T=[S_boundary,P_boundary]`, including the owner P0 contribution. Enforcing
-`T(c,o)=g` by reactions retains all P0 equations. The transpose of the P0
+`T(p,c)=g` by reactions retains all P0 equations. The transpose of the P0
 trace block transfers those reactions into the boundary-cell balance; omitting
 this transfer would destroy boundary conservation.
 
 The smooth constant overlaps the enrichment constants. A mean-zero smooth
-trial and test quotient (`V.T*c=0`) selects a unique representative without
+trial and test quotient (`V.T*p=0`) selects a unique representative without
 removing any P0 test. A smooth-only bordered constraint is its algebraic
 realization. Because support-local VC changes test gradients, its multiplier
 need not vanish; projected smooth residuals and every raw P0 residual are the
@@ -85,19 +90,19 @@ results must remain recorded and must cause a nonzero validation exit.
 
 ## Exact assembled block system
 
-Write `J o` for oriented interior jumps and `F c` for the average direct
+Write `J c` for oriented interior jumps and `F p` for the average direct
 normal mobility-gradient. `W_e` contains interface measures, `P` contains
-`eta * mean(n.T K n) / h_e`, and `N c` is the direct boundary normal
+`eta * mean(n.T K n) / h_e`, and `N p` is the direct boundary normal
 mobility-gradient. At fine boundary quadrature points the total trace is
-`B y = S_b c + P_b o`, with `y=(c,o)`. The assembled blocks are
+`B y = S_b p + P_b c`, with `y=(p,c)`. The assembled blocks are
 
 ```
-A_cc = K_VCNSNI - S_b.T W_b N - N.T W_b S_b
-A_co = -F.T W_e J - N.T W_b P_b
-A_oc = -J.T W_e F - P_b.T W_b N
-A_oo = J.T W_e P J
-b_c  = S.T diag(V) f - N.T W_b g_boundary
-b_o  = diag(V) f
+A_pp = K_VCNSNI - S_b.T W_b N - N.T W_b S_b
+A_pc = -F.T W_e J - N.T W_b P_b
+A_cp = -J.T W_e F - P_b.T W_b N
+A_cc = J.T W_e P J
+b_p  = S.T diag(V) f - N.T W_b g_boundary
+b_c  = diag(V) f
 ```
 
 The CWF-II and interior adjoint terms use analytic direct boundary/interior
@@ -118,7 +123,7 @@ The last multiplier is the smooth quotient reaction; it never enters a P0
 row. The remaining multipliers are total-trace reactions. Cell balance is
 
 ```
-J.T W_e (-F c + P J o) - P_b.T W_b N c + P_t.T lambda_trace = V f.
+J.T W_e (-F p + P J c) - P_b.T W_b N p + P_t.T lambda_trace = V f.
 ```
 
 This identity, evaluated from flux primitives rather than read from the

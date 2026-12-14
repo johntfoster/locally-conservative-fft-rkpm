@@ -24,20 +24,20 @@ VC correction vanishes because each gradient column sums to zero and there
 is no external boundary integral. The direct gradients remain in both interior
 consistency couplings. No ordinary RK Hessian replaces H.
 
-Let J_q o = o_I - o_(I+e_q), B_q average adjacent cell values, and
+Let J_q c = c_I - c_(I+e_q), B_q average adjacent cell values, and
 T_q = diag(eta B_q k / h). For each positive coordinate face the outgoing
 integrated flux is
 
-    f_q = h (-B_q diag(k) G_q c + T_q J_q o).
+    f_q = h (-B_q diag(k) G_q p + T_q J_q c).
 
 The full pressure matrix has blocks
 
-    A_cc = K
-    A_co = -h sum_q G_q^T diag(k) B_q^T J_q
-    A_oc = A_co^T
-    A_oo = h sum_q J_q^T T_q J_q.
+    A_pp = K
+    A_pc = -h sum_q G_q^T diag(k) B_q^T J_q
+    A_cp = A_pc^T
+    A_cc = h sum_q J_q^T T_q J_q.
 
-The source vector is h² [S^T q, q]. P0 rows are exactly sum_q J_q^T f_q = h² q.
+The source vector is h² [S^T q, q] for unknowns [p, c]. P0 rows are exactly sum_q J_q^T f_q = h² q.
 The balance check scatters the computed face fluxes independently, so it can
 catch sign or indexing defects in the operator action.
 

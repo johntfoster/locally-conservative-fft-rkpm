@@ -1,0 +1,13 @@
+wrote /home/jfoster/projects/research/locally-conservative-fft-rkpm/validation/candidates/20261104T113439Z/source/validation/cellwise_conservation.json
+  contrast                    = 1e+03
+  worst |R_I|                 = 2.783644e-11
+  worst relative balance err  = 3.072366e-13
+  passes                      = True
+    uniform   eta=0.01     |R|=1.210e-12 bd=1.210e-12 int=5.169e-13
+    uniform   eta=0.1      |R|=1.201e-12 bd=7.008e-13 int=1.201e-12
+    uniform   eta=1        |R|=7.594e-13 bd=7.594e-13 int=5.613e-13
+    uniform   eta=10       |R|=7.603e-13 bd=4.925e-13 int=7.603e-13
+    perturbed eta=0.01     |R|=1.218e-12 bd=8.086e-13 int=1.218e-12
+    perturbed eta=0.1      |R|=8.083e-12 bd=7.483e-12 int=8.083e-12
+    perturbed eta=1        |R|=2.784e-11 bd=2.715e-11 int=2.784e-11
+    perturbed eta=10       |R|=5.338e-13 bd=3.475e-13 int=5.338e-13

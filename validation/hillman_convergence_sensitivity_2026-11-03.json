@@ -1,0 +1,180 @@
+{
+  "category": "exploratory numerical convergence, not physical validation",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 validation/scripts/hillman_convergence_sensitivity.py",
+  "head": "df55a8b493be6a9ded29c951ba15bc12e603ef9c",
+  "source_sha256": {
+    "rkpm/cloud.py": "7408ceec8939093d71431a4b85252f39d2b242695b0c4f2a5092a0e48de02f6c",
+    "rkpm/domains.py": "e58c6ba227cd551ba254012916ef4b65d84a150099b8af7c47bb31ce45e8b3dc",
+    "rkpm/kernel.py": "54e940c73598c31dd967fdd33b915bfaa7edf4ae474333250e428f1a3f0b782e",
+    "rkpm/window.py": "4f2f24bddffaea40eca3c3406f6e0cef48e89a5067fa6d3ab217e8ee82f8acc6",
+    "rkpm/vci.py": "ca7780145a18c049bcf009abe372bbe43c0ccbbbd4ae7c573e0030cf0d5d4a2b",
+    "rkpm/nsni.py": "b5c1597d6d50ef7cb094d46cd50295fec83d2efe074a8be49a1e9bdf340b7466",
+    "rkpm/cwf.py": "ad5ef77f92a4803e90906f559cacc1e303fda2ee8836dfc0fd0316e45d6781ba",
+    "rkpm/eg.py": "ddd92b3a0807cea9629e3bb85f68a48636417d257fe1e7d8350224c59a1d465e",
+    "validation/scripts/check_formulation_comparison.py": "a65449ea3a0339139af87c680e12351419e2c3ea1c1697b3abcbe9edf2bc23b7",
+    "validation/scripts/hillman_convergence_sensitivity.py": "dc95fcd110b2f6b5832168ba24cef2cd8e346247f05a278bad9ee4123fdd0c4e"
+  },
+  "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "notes": "Separate random, nonnested clouds at each grid; exploratory sensitivity, not an asymptotic proof. Existing predefined seed-7 gate remains unchanged.",
+  "rows": [
+    {
+      "seed": 7,
+      "n": 8,
+      "path": "scni_nitsche",
+      "error": 0.01151917049966644,
+      "balance": 1.5341077050039563e-13
+    },
+    {
+      "seed": 7,
+      "n": 8,
+      "path": "vc_nsni_cwf2",
+      "error": 0.007223174169628415,
+      "balance": 1.6150777054375572e-18
+    },
+    {
+      "seed": 7,
+      "n": 16,
+      "path": "scni_nitsche",
+      "error": 0.0048943549307678075,
+      "balance": 4.460548425413857e-13
+    },
+    {
+      "seed": 7,
+      "n": 16,
+      "path": "vc_nsni_cwf2",
+      "error": 0.0024320370304789975,
+      "balance": 5.181661874337265e-18
+    },
+    {
+      "seed": 7,
+      "n": 32,
+      "path": "scni_nitsche",
+      "error": 0.0016818393524700573,
+      "balance": 2.830973398464518e-12
+    },
+    {
+      "seed": 7,
+      "n": 32,
+      "path": "vc_nsni_cwf2",
+      "error": 0.00023078061936964694,
+      "balance": 2.2309169150101014e-17
+    },
+    {
+      "seed": 19,
+      "n": 8,
+      "path": "scni_nitsche",
+      "error": 0.01653757804179747,
+      "balance": 1.314060150629004e-13
+    },
+    {
+      "seed": 19,
+      "n": 8,
+      "path": "vc_nsni_cwf2",
+      "error": 0.007992659873162585,
+      "balance": 2.033144367272433e-18
+    },
+    {
+      "seed": 19,
+      "n": 16,
+      "path": "scni_nitsche",
+      "error": 0.005692008222344302,
+      "balance": 5.852085737941406e-13
+    },
+    {
+      "seed": 19,
+      "n": 16,
+      "path": "vc_nsni_cwf2",
+      "error": 0.0014073525725648401,
+      "balance": 7.387636151478297e-18
+    },
+    {
+      "seed": 19,
+      "n": 32,
+      "path": "scni_nitsche",
+      "error": 0.0013919076917358326,
+      "balance": 1.3863309981004294e-12
+    },
+    {
+      "seed": 19,
+      "n": 32,
+      "path": "vc_nsni_cwf2",
+      "error": 0.00042927786335439166,
+      "balance": 5.095183479479289e-17
+    },
+    {
+      "seed": 41,
+      "n": 8,
+      "path": "scni_nitsche",
+      "error": 0.013705430136178916,
+      "balance": 6.47592450187289e-14
+    },
+    {
+      "seed": 41,
+      "n": 8,
+      "path": "vc_nsni_cwf2",
+      "error": 0.02109181547473152,
+      "balance": 2.120881435876603e-18
+    },
+    {
+      "seed": 41,
+      "n": 16,
+      "path": "scni_nitsche",
+      "error": 0.004673210520390948,
+      "balance": 3.0232264787158223e-13
+    },
+    {
+      "seed": 41,
+      "n": 16,
+      "path": "vc_nsni_cwf2",
+      "error": 0.010063919388052851,
+      "balance": 5.3814527748897616e-18
+    },
+    {
+      "seed": 41,
+      "n": 32,
+      "path": "scni_nitsche",
+      "error": 0.0013443723455108518,
+      "balance": 2.1640828988485447e-12
+    },
+    {
+      "seed": 41,
+      "n": 32,
+      "path": "vc_nsni_cwf2",
+      "error": 0.000575631415739009,
+      "balance": 3.6676005091836497e-17
+    }
+  ],
+  "rates": [
+    {
+      "seed": 7,
+      "path": "scni_nitsche",
+      "rate": 1.3879625094353971
+    },
+    {
+      "seed": 7,
+      "path": "vc_nsni_cwf2",
+      "rate": 2.4840194896294494
+    },
+    {
+      "seed": 19,
+      "path": "scni_nitsche",
+      "rate": 1.785306260790158
+    },
+    {
+      "seed": 19,
+      "path": "vc_nsni_cwf2",
+      "rate": 2.1093460063432254
+    },
+    {
+      "seed": 41,
+      "path": "scni_nitsche",
+      "rate": 1.674871465401431
+    },
+    {
+      "seed": 41,
+      "path": "vc_nsni_cwf2",
+      "rate": 2.597697069526431
+    }
+  ]
+}

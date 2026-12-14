@@ -9,21 +9,32 @@ one particle to the next. We use this structure to evaluate the complete
 enriched pressure operator with FFTs, including the implicit-gradient
 stabilization. The periodic square provides a controlled setting in which
 the direct and Fourier implementations solve the same discrete flow problem.
+Fast-convolving RKPM has previously expressed direct nodal integration on a
+uniform embedding grid as convolution sums, including bounded geometries
+through an indicator function \cite{jafarzadeh2024fastconvolving}. That work
+leaves other quadrature rules and convolutional stabilizers to future work.
+Here the setting is narrower---a periodic square without a physical boundary---
+but the evaluated pressure operator includes the implicit-gradient
+stabilization and the cell-enrichment couplings. No FFT implementation of the
+nonperiodic CWF boundary treatment is claimed.
 
-\subsection{Convolutional structure}
+\subsection{Repeated neighbor sums and Fourier evaluation}
 
 Consider a uniform particle lattice on a periodic domain in one dimension,
-$\mbf x_{I}=I\Delta x$, $I=0,\dots,N-1$, with periodic identification. Because
+$\mbf x_{I}=I\Delta x$, $I=0,\dots,N-1$, with indexing that wraps around the
+domain. Because
 the moment matrix \eqref{eq:moment} and the correction
 \eqref{eq:correction} depend only on the difference $\mbf x-\mbf x_{J}$ and on
 the local particle arrangement, which is identical at every particle, the shape
-functions inherit translational invariance,
+functions have the same weights after shifting both particle indices by
+the same amount:
 \begin{equation}
 \RKal_{J+k}(\mbf x_{I+k}) \;=\; \RKal_{J}(\mbf x_{I}).
 \label{eq:translation}
 \end{equation}
-Write $G_{I-J}=\RKal_{J}(\mbf x_{I})$ for the translation-invariant kernel
-value. Then the interpolation operator is a discrete convolution,
+Write $G_{I-J}=\RKal_{J}(\mbf x_{I})$ for the kernel weight at a given
+particle offset. Interpolation then
+uses the same weighted sum at every particle, a discrete convolution:
 \begin{equation}
 u_{h}(\mbf x_{I})
 \;=\;\sum_{J}\RKal_{J}(\mbf x_{I})\,u_{J}
@@ -31,27 +42,29 @@ u_{h}(\mbf x_{I})
 \;=\;(G\conv u)_{I},
 \label{eq:convolution}
 \end{equation}
-and the same holds for every derivative of the approximation,
+and its gradient uses a vector-valued derivative stencil,
 \begin{equation}
-(\mc D u_{h})(\mbf x_{I})
-\;=\;\sum_{J}\mc D\RKal_{J}(\mbf x_{I})\,u_{J}
-\;=\;\sum_{J}D_{I-J}\,u_{J}
-\;=\;(D\conv u)_{I},
+\nabla u_{h}(\mbf x_{I})
+\;=\;\sum_{J}\nabla\RKal_{J}(\mbf x_{I})\,u_{J}
+\;=\;\sum_{J}\mbf D_{I-J}\,u_{J}
+\;=\;(\mbf D\conv u)_{I},
 \label{eq:derivative-convolution}
 \end{equation}
-with $D_{I-J}=\mc D\RKal_{J}(\mbf x_{I})$. Both operators are diagonalized by
-the discrete Fourier transform on the lattice. With $\Fop$ the forward
+with $\mbf D_{I-J}=\nabla\RKal_{J}(\mbf x_{I})$. The discrete Fourier transform
+turns each weighted sum into a separate
+multiplication at each Fourier frequency. With $\Fop$ the forward
 transform,
 \begin{equation}
 \widehat{u_{h}} \;=\; \widehat{G}\odot\widehat{u},
 \qquad
-\widehat{\mc D u_{h}} \;=\; \widehat{D}\odot\widehat{u},
+\widehat{\nabla u_{h}} \;=\; \widehat{\mbf D}\odot\widehat{u},
 \qquad
 u_{h}=\Finv\big[\widehat{G}\odot\widehat{u}\big],
 \label{eq:fft-operators}
 \end{equation}
 where $\odot$ denotes a pointwise product. These identities apply to a
-translation-invariant derivative stencil as well as interpolation, and both
+derivative stencil with the same weights at every particle as well as
+interpolation, and both
 interpolation and first-derivative stencils are implemented in the FFT
 experiment. Derivative construction includes differentiation of the RK
 correction coefficients, not just differentiation of the window. The kernel
@@ -69,50 +82,65 @@ The periodic gradient columns sum to zero, so the consistency correction in
 \eqref{eq:nsni-test-correction} vanishes. There is no physical-boundary term
 on this domain.
 
-Let $S$ map smooth coefficients to particle pressures, $D_q$ evaluate their
-direct gradients in coordinate direction $q$, and $H_{tq}$ evaluate the
-implicit derivative defined in \eqref{eq:nsni-implicit}. Write
-$W_k=\operatorname{diag}(k_I)$ for the current scalar mobility. The smooth
-volume matrix is
+Let $S$ map nodal pressures to particle pressures. The vector-valued
+operator $\mbf D$ evaluates their direct gradients, with
+$(\mbf Dp)_I=\sum_J\mbf G_{IJ}p_J$. The tensor-valued operator
+$\mbf H$ evaluates the implicit-gradient derivative from
+\eqref{eq:nsni-implicit}, with
+$(\mbf Hp)_I=\sum_J\mbf H_{IJ}p_J$.
+Write $W=\operatorname{diag}(k_I)$ for the current scalar mobility,
+using the same symbol for its action on every component of a vector or
+tensor field. The transposes of $\mbf D$ and $\mbf H$ denote adjoints
+under the sums of vector dot products and tensor Frobenius products,
+respectively. Since $\mbf M_I=(h^4/12)\mbf I$, the smooth volume matrix is
 \begin{equation}
-K=h^2\sum_q D_q^{\mathsf T}W_kD_q
- +\frac{h^4}{12}\sum_{t,q}H_{tq}^{\mathsf T}W_kH_{tq}.
+K=h^2\mbf D^{\mathsf T}W\mbf D
+ +\frac{h^4}{12}\mbf H^{\mathsf T}W\mbf H.
 \label{eq:fft-full-volume}
 \end{equation}
 The second term is the NSNI stabilization itself. It is evaluated through
 its implicit-derivative stencils, including derivatives of the RK moment
-correction, rather than replaced by a spectral filter or an ordinary Hessian.
+correction, rather than replaced by a filter of Fourier components or ordinary
+second derivatives of the RK shape functions.
 
-For faces normal to coordinate direction $q$, define the difference and
-average operators by $(J_qo)_I=o_I-o_{I+e_q}$ and
-$(B_qv)_I=(v_I+v_{I+e_q})/2$, with periodic indexing. The penalty matrix is
-$T_q=\operatorname{diag}(\eta B_qk/h)$. The integrated outward flux on each
-positive coordinate face is
+Collect the positive coordinate faces at each cell into a vector.
+For each Cartesian unit vector $\mbf e$, the difference operator
+$\mbf J$ satisfies $(\mbf Jc)_I\cdot\mbf e=c_I-c_{I+\mbf e}$,
+with periodic indexing. The averaging operator $\mbf B$ acts on a vector
+field $\mbf v$ by
+$(\mbf B\mbf v)_I\cdot\mbf e=
+(\mbf v_I+\mbf v_{I+\mbf e})\cdot\mbf e/2$.
+The diagonal face-penalty operator $\mbf T$ multiplies the entry for
+the face between $I$ and $I+\mbf e$ by
+$\eta(k_I+k_{I+\mbf e})/(2h)$.
+The vector of integrated outward fluxes on the positive coordinate faces is
 \begin{equation}
-f_q=h\left(-B_qW_kD_qc+T_qJ_qo\right).
+\mbf f=h\left(-\mbf BW\mbf Dp+\mbf T\mbf Jc\right).
 \label{eq:fft-face-flux}
 \end{equation}
-Using this flux and its adjoint coupling gives the pressure system
+Combining this flux with the pressure-jump contribution to the smooth
+equations gives the pressure system
 \begin{equation}
 \begin{bmatrix}
- K & -h\sum_qD_q^{\mathsf T}W_kB_q^{\mathsf T}J_q\\
- -h\sum_qJ_q^{\mathsf T}B_qW_kD_q & h\sum_qJ_q^{\mathsf T}T_qJ_q
+ K & -h\mbf D^{\mathsf T}W\mbf B^{\mathsf T}\mbf J\\
+ -h\mbf J^{\mathsf T}\mbf BW\mbf D & h\mbf J^{\mathsf T}\mbf T\mbf J
 \end{bmatrix}
-\begin{bmatrix}c\\o\end{bmatrix}
+\begin{bmatrix}p\\c\end{bmatrix}
 =h^2\begin{bmatrix}S^{\mathsf T}q\\q\end{bmatrix}.
 \label{eq:fft-full-system}
 \end{equation}
 The second block row states the cell balance
-$\sum_qJ_q^{\mathsf T}f_q=h^2q$. We verify it by independently scattering
-the face fluxes into their adjacent cells. Periodicity requires zero net
-source. We also set the means of $c$ and $o$ to zero: one condition removes
+$\mbf J^{\mathsf T}\mbf f=h^2q$. We verify it by independently adding each
+face flux to one adjacent
+cell and subtracting it from the other. Periodicity requires zero net
+source. We also set the means of $p$ and $c$ to zero: one condition removes
 the redundant constant representation, and the other chooses the physical
-pressure datum.
+reference pressure level.
 
 All fixed RK operators in \eqref{eq:fft-full-system} are circular
 convolutions. Their transposes use the complex conjugates of the same
-Fourier symbols. Mobility, however, varies from cell to cell as the
-saturation evolves. Products such as $D_q^{\mathsf T}W_kD_qc$ are evaluated
+transformed stencil weights. Mobility, however, varies from cell to cell as the
+saturation evolves. Products such as $\mbf D^{\mathsf T}W\mbf Dp$ are evaluated
 by transforming the derivative, multiplying by mobility in physical space,
 and applying the transpose derivative. Thus, the transforms accelerate the
 full heterogeneous operator without treating the mobility as uniform.
@@ -132,7 +160,7 @@ For comparison, we also solve pressure by damped relaxation. With $A$ the
 full matrix, $b$ its load, and $P$ the constant-mobility reference operator,
 the iteration is
 \begin{equation}
-z^{m+1}=z^m+\omega P^{-1}(b-Az^m),\qquad z=(c,o),\qquad
+z^{m+1}=z^m+\omega P^{-1}(b-Az^m),\qquad z=(p,c),\qquad
 \omega=0.8\,\frac{\overline{k}}{\max_I k_I}.
 \label{eq:fft-relaxation}
 \end{equation}
@@ -146,12 +174,14 @@ mixing a solver change with a change in the physical model.
 
 The serial reference explicitly assembles the sparse blocks in
 \eqref{eq:fft-full-system} and factors the resulting matrix at each pressure
-step. It removes one coefficient from each constant nullspace before
-factorization and restores the zero-mean convention afterward. This avoids
+step. It temporarily fixes one coefficient in each pressure component
+to remove the two undetermined uniform offsets before factorization,
+then restores the zero-mean convention afterward. This avoids
 dense constraint columns while retaining the same pressure and flux solution.
 Setup, pressure solves, and complete transport runs are timed separately.
 For GPU execution, the batched FFT implementation keeps pressure and transport
-arrays on the device. Fixed operator symbols are prepared on the CPU during setup;
+arrays on the device. Fixed transformed stencil weights are prepared on the
+CPU during setup;
 subsequent transforms, material products, and vector updates use the device.
 Scalar convergence checks synchronize with the host. \Cref{tab:hamilton-timing}
 compares CPU and AMD GPU execution on the same machine.

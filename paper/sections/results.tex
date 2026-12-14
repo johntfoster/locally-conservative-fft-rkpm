@@ -6,144 +6,103 @@ approximation recover the expected flow as the discretization is refined?
 Does that flow conserve fluid in every control volume and during phase
 transport? How much work is required to obtain the same solution with direct
 and FFT pressure operators? We begin with controlled pressure checks, then
-consider phase displacement and complete solver cost. The boundary-smoothed
-baseline and the VC--NSNI extension are identified separately throughout.
+consider phase displacement and complete solver cost. The pressure checks
+use the enriched VC--NSNI formulation.
 Reproduction commands and parameter definitions are given in
 \cref{sec:appendix:reproduction}; all tables are generated from the recorded
 artifacts. The evidence comprises implementation checks, analytical
-comparisons, and convergence studies. No experimental validation is claimed.
+comparisons, and convergence studies. No experimental validation is claimed. The current numerical source has changed since some
+recorded artifacts were produced. The archived CPU/GPU results in particular
+use numerical revision \texttt{1b1493a}; they have not been rerun for the
+current source. The tables and source-consistency checks must be regenerated
+or reconciled before these results are attributed to the current implementation.
+An additional matched comparison of the smoothed Nitsche baseline and
+VC--NSNI/CWF-II on perturbed clouds shows that the baseline can preserve the
+linear patch and cell balances while missing the prescribed finite-sequence
+convergence-rate threshold. The constrained VC--NSNI sequence passes that
+particular gate. This difference is not an isolated measure of integration
+alone, because the compared formulations also use different boundary
+enforcement. Further cloud-sensitivity studies are needed before drawing a
+general stability or convergence conclusion.
 
-\subsection{Linear exactness and the integration constraint}
+\subsection{Linear exactness and constrained pressure equations}
 \label{sec:results-patch}
 
 A uniform pressure gradient should produce the prescribed constant Darcy
-velocity in a uniform medium. We test this limiting case with
-$p=1+2x+3y$ and its one-dimensional analogue. First, we check the volume
-operator at particles whose supports lie entirely inside the domain. The
-maximum direct-gradient residual across the tested clouds is
-\num{\PatchTestDirectError}; the corresponding smoothed-gradient maximum is
-\num{\PatchTestVCIError}. The discrepancy is exposed by perturbed clouds.
-Symmetry can also make the direct-gradient residual vanish on a uniform
-lattice. Perturbing the particles therefore provides a more discriminating
-integration check. Boundary cells are assessed with the assembled equations,
-which include the physical trace contribution in \eqref{eq:app-linear-exact}.
-
-The assembled patch test solves with nonhomogeneous Dirichlet data from the
-linear field and compares the total nodal pressure against that field.
-Its worst absolute error is \num{\PatchTestAssembledError}.
-\begin{table}[t]
-\centering
-\caption{Distinct linear-exactness checks, with maxima over the recorded
-uniform and perturbed one- and two-dimensional clouds. The interior residual
-and assembled solution error are different quantities.}
-\label{tab:patch}
-\begin{tabular}{@{}lr@{}}
-\toprule
-Quantity & Maximum error \\
-\midrule
-Direct-gradient interior residual & \num{\PatchTestDirectError} \\
-Smoothed-gradient interior residual & \num{\PatchTestVCIError} \\
-Assembled total nodal pressure error & \num{\PatchTestAssembledError} \\
-\bottomrule
-\end{tabular}
-\end{table}
+velocity in a uniform medium. We test the enriched VC--NSNI formulation with
+$p=1+2x+3y$ and its one-dimensional analogue, using nonzero prescribed
+boundary pressures on uniform and perturbed clouds. The largest total nodal
+pressure error is \num{\NamedComparisonPatchError}. Across the recorded
+pressure cases, the largest error at constrained boundary points is
+\num{\NamedComparisonTraceError}, and the largest normalized residual of
+the full constrained equations is \num{\NamedComparisonProjectedResidual}.
+The patch and constrained-equation errors must remain below
+\num{\ComparisonPatchTolerance}. These are analytical and implementation
+checks of the enriched formulation, including its boundary treatment.
 
 \subsection{Manufactured Darcy convergence}
 \label{sec:results-convergence}
 
-To measure pressure accuracy beyond a uniform gradient, we prescribe a
-smooth spatially varying solution on a unit square with unit mobility.
-Its pressure and corresponding source are
+We measure pressure accuracy on the unit square with unit mobility using
 \begin{equation}
-p^\star(x,y)=\sin(\pi x)\sin(\pi y),\qquad q=2\pi^2p^\star.
+p^\star=1+x+\sin(\pi x)\sin(\pi y),\qquad
+q=2\pi^2\sin(\pi x)\sin(\pi y).
 \label{eq:manufactured}
 \end{equation}
-Dirichlet data are taken from $p^\star$. The error is computed for the total
-pressure $p_h(\mbf x_I)=\sum_J\RKal_J(\mbf x_I)c_J+o_I$,
+The exact pressure supplies nonzero data on the physical boundary. With
+\ComparisonSizes{} particles per direction, the relative error in total
+nodal pressure is
 \begin{equation}
 e_{0,h}=\left[\frac{\sum_I V_I|p_h(\mbf x_I)-p^\star(\mbf x_I)|^2}
 {\sum_I V_I|p^\star(\mbf x_I)|^2}\right]^{1/2}.
 \label{eq:nodal-pressure-error}
 \end{equation}
-The error includes both the smooth reconstruction and cell correction.
-It is evaluated at particles and weighted by their control volumes, giving
-a discrete $L^2$ measure. The separately recorded gradient diagnostic uses
-gradients within cells; it does not include the pressure jumps and is therefore
-a broken-gradient seminorm.
-
-\begin{table}[t]
-\centering
-\caption{Total enriched nodal pressure convergence. $N$ is the total particle
-count, $h$ the nominal spacing, and $r$ the adjacent-refinement rate of
-$e_{0,h}$. The first level has no rate.}
-\label{tab:convergence}
-\begin{tabular}{@{}lS[table-format=4.0,round-mode=none,drop-zero-decimal=true]S[table-format=1.4]S[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.3,round-mode=places,round-precision=3]@{}}
-\toprule
-Cloud & {$N$} & {$h$} & {$e_{0,h}$} & {$r$} \\
-\midrule
-\ConvergenceTableRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-Least-squares fits over the recorded refinement sequence give
-\num{\ConvRateRegular} for the uniform cloud and \num{\ConvRatePerturbed} for
-the perturbed cloud. The larger of the two finest-level errors is
-\num{\ConvErrorFinest}. These measured rates describe this manufactured
-problem; local conservation alone does not imply them.
+This includes the RK reconstruction and the cell correction. The
+volume-weighted error measures pressure at particles, rather than a
+continuous-domain norm. Least-squares fits over the recorded sequence give
+rates \num{\NamedComparisonRateUniform} and
+\num{\NamedComparisonRatePerturbed} on uniform and perturbed clouds,
+respectively. The declared convergence gate requires decreasing errors and
+a fitted rate of at least \num{\ComparisonMinRate}. This finite-sequence
+check detects clear loss of convergence; it does not establish a universal
+asymptotic order.
 
 \subsection{Boundary-inclusive cellwise conservation}
 \label{sec:results-conservation}
 
-A sharp mobility contrast provides a demanding check of flux transfer
-between neighboring cells. We impose a scalar mobility jump of contrast
-\num{\ConservationContrast}, together with a nonzero source and boundary
-pressures that drive flow through the domain. Uniform and perturbed clouds
-are tested over the penalty sweep. For each solution, we recompute
-\eqref{eq:residual} directly from interior and physical-boundary fluxes.
-To compare cells with different flow rates, we use
+Scalar mobility jumps and a rotated positive-definite tensor provide
+implementation checks of local flux balance. The tensor case combines
+material contrast \num{\NamedComparisonContrast} with eigenvalue ratio
+\num{\NamedComparisonAnisotropy}. Uniform and perturbed clouds are tested
+over the recorded interior-penalty sweep. We recompute \eqref{eq:residual}
+from shared interior fluxes and physical-boundary reaction fluxes, using
 \begin{equation}
- d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
- \epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})}.
+d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
+\epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})}.
 \label{eq:balance-normalization}
 \end{equation}
-Here $\epsilon_{\mathrm{floor}}$ is only a positive numerical floor for a
-zero-flow cell; the through-flow cases do not depend on it.
-The largest absolute residual is \num{\ConservationMaxResidual}, and the
-largest normalized residual is \num{\ConservationMaxRelativeError}.
+The positive floor protects zero-flow cells. The largest flux-relative
+balance error across all recorded VC--NSNI cases is
+\num{\NamedComparisonBalanceError}; the largest in the tensor cases is
+\num{\NamedComparisonAnisotropicBalanceError}. The required tolerance is
+\num{\ComparisonBalanceTolerance}. These results check conservation for
+the tested mobility fields; they do not establish anisotropic pressure
+accuracy or a minimum stable penalty.
 
-\begin{table}[t]
-\centering
-\caption{Boundary-inclusive conservation for heterogeneous scalar mobility.
-The source and flux magnitudes, not $Q_I$ alone, define the normalization in
-\eqref{eq:balance-normalization}. The penalty sweep checks balance rather
-than a stability threshold.}
-\label{tab:conservation}
-\begin{tabular}{@{}lS[table-format=2.2,round-mode=none,drop-zero-decimal=true]S[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.2e-2,exponent-mode=scientific]@{}}
-\toprule
-Cloud & {$\eta$} & {$\max_I|R_I|$} & {$\epsilon_{\mathrm{bal}}$} \\
-\midrule
-\ConservationTableRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Spectrum and conditioning diagnostic}
+\subsection{Solvability of the constrained system}
 \label{sec:results-stability}
 
-We first check whether the smoothed stiffness of the smooth component has
-additional near-null modes. After excluding the constant mode, this
-operator and its gradient-difference-regularized counterpart have
-\NullModeDirect{} and \NullModeStabilized{} additional near-null modes,
-respectively. The count uses the recorded threshold relative to the largest
-eigenvalue. These particular smoothed operators therefore do not require
-recovery of additional missing modes. The worst perturbed-cloud condition
-numbers after excluding null modes are \num{\CondDirect} and
-\num{\CondStabilized}, respectively. The smallest paired conditioning
-improvement over the perturbed cases is \num{\CondImprovement}; it need not
-equal the ratio of separately maximized condition numbers.
-This diagnostic compares operators, not stability of the full enriched
-Dirichlet system.
+Because the VC--NSNI/CWF--II matrix is nonsymmetric, we use singular values
+to check for undetermined combinations of pressure coefficients in the
+constrained system. Singular values below
+\num{\ComparisonSVDThreshold} times the largest singular value are counted
+as undetermined coefficient combinations. Across the tested small
+systems, the largest count is \NamedComparisonNullity{}, and the largest
+singular-value condition number is \num{\NamedComparisonConditionNumber}.
+These implementation checks establish solvability for the recorded systems,
+not a stability guarantee for every cloud or penalty. The published
+consistency argument for the smooth approximation alone does not establish
+this result for the cell corrections, mean constraint, and boundary reactions.
 
 \subsection{Periodic interpolation and derivatives: direct versus FFT}
 \label{sec:results-fft}
@@ -157,11 +116,13 @@ derivatives report the maximum over both fields, the interval and planar
 lattices, and every coordinate direction.
 The maximum relative interpolation difference is \num{\FFTMaxRelError};
 the derivative difference is \num{\FFTDerivativeMaxRelError}.
-Independent nonwrapping rows are compared with analytic RK shape functions
-and gradients, including the derivative of the correction coefficient. The
+Independent evaluations at particles whose supports do not cross the periodic
+boundary are compared with analytic RK shape functions and gradients,
+including the derivative of the correction coefficient. The
 maximum derivative-stencil discrepancy in that check is
-\num{\FFTDerivativeStencilError}. Odd derivative orientation and reproduced
-moments are checked explicitly. These checks isolate stencil construction and transform application.
+\num{\FFTDerivativeStencilError}. The sign of the derivative weights and their ability to reproduce the
+prescribed polynomial fields are checked explicitly. These checks isolate
+stencil construction and transform application.
 The complete pressure-solution comparison follows in
 \cref{sec:results-periodic}.
 
@@ -189,79 +150,14 @@ Kernel transforms are cached, while field transforms are included.}
 \end{tabular}
 \end{table}
 
-\subsection{Separate VC-NSNI/CWF-II comparison}
-\label{sec:results-comparison}
-
-We next compare the VC--NSNI/CWF--II formulation of
-\cref{sec:named-volume,sec:named-boundary} with the boundary-smoothed
-Nitsche baseline. Both receive nonhomogeneous affine patch tests
-in one and two dimensions, on uniform and perturbed clouds. The common
-manufactured comparison uses
-\begin{equation}
-p^\star=1+x+\sin(\pi x)\sin(\pi y),\qquad
-q=2\pi^2\sin(\pi x)\sin(\pi y).
-\label{eq:comparison-manufactured}
-\end{equation}
-This differs from \eqref{eq:manufactured} by a nonzero affine boundary lift.
-The comparison uses \ComparisonSizes{} particles per direction, with the
-same total nodal pressure error definition. Its fitted rates must not be
-substituted for those of the longer baseline sequence above.
-
-The declared gates require patch and constrained-equation errors below
-\num{\ComparisonPatchTolerance}, flux-relative balance below
-\num{\ComparisonBalanceTolerance}, decreasing manufactured errors, and a
-fitted rate of at least \num{\ComparisonMinRate}. The rate floor detects
-clear loss of convergence in this finite sequence; it is not a theorem or a
-claim of universal asymptotic order. Failed artifacts are retained before a
-new comparison is written.
-
-\begin{table}[t]
-\centering
-\caption{Separately verified formulations. Patch is the maximum affine
-solution error; $r_u,r_p$ are fitted total nodal pressure rates on uniform and
-perturbed clouds. Balance is the largest flux-relative residual across that
-path's cases. Trace is the largest strong-constraint error; the weak Nitsche
-baseline does not impose that constraint. The named balance maximum also
-includes its anisotropic cases.}
-\label{tab:formulation-comparison}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lS[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.3,round-mode=places,round-precision=3]S[table-format=1.3,round-mode=places,round-precision=3]S[table-format=1.2e-2,exponent-mode=scientific]S[table-format=1.2e-2,exponent-mode=scientific]@{}}
-\toprule
-Path & {Patch} & {$r_u$} & {$r_p$} & {Balance} & {Trace} \\
-\midrule
-\FormulationComparisonTableRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-The named tensor case combines material contrast
-\num{\NamedComparisonContrast} with a rotated positive-definite mobility
-whose eigenvalue ratio is \num{\NamedComparisonAnisotropy}. Its largest
-flux-relative balance error is \num{\NamedComparisonAnisotropicBalanceError}.
-This checks conservation for that tensor case, not anisotropic pressure
-accuracy or a tensor implementation of the baseline. Across all named cases,
-the largest trace error is \num{\NamedComparisonTraceError} and the largest
-normalized constrained-equation residual is
-\num{\NamedComparisonProjectedResidual}.
-
-Since the named matrix is nonsymmetric, its constrained-operator rank check
-uses singular values, not a symmetric eigenvalue routine. Singular values below
-\num{\ComparisonSVDThreshold} times the largest singular value are counted
-as null modes. The tested small
-systems have maximum detected nullity \NamedComparisonNullity{} and maximum
-singular-value condition number \num{\NamedComparisonConditionNumber}.
-These checks establish solvability for the recorded constrained systems, not
-a coercivity result for every cloud or penalty. In particular, the published
-smooth-space consistency argument is not used as a proof for this enriched
-quotient and reaction-flux construction.
-
 \subsection{Analytical Buckley--Leverett benchmark}
 \label{sec:results-bl}
 
 The open column has length $L=\num{\BLLength}$, porosity
 $\phi=\num{\BLPhi}$, and unit pressure mobility. The pressure data $p=1-x$
-and zero source supply a constant positive total velocity $u$. With equal
+and zero source supply a constant positive total velocity $u$. This separate
+analytical benchmark checks the upwind transport update; its pressure-flux
+provenance is specified in \cref{sec:appendix:setups}. With equal
 phase viscosities (ratio \num{\BLViscosityRatio}), the Corey law is
 \begin{equation}
 S_e=\operatorname{clip}\!\left(\frac{S_w-S_{wr}}{1-S_{wr}-S_{or}},0,1\right),
@@ -275,7 +171,9 @@ The Corey exponents are $n_w=\num{\BLNw}$ and $n_o=\num{\BLNo}$. Initially
 $S_w=\num{\BLInitial}$; the inlet imposes $S_w=\num{\BLInlet}$.
 The outlet flux uses the last cell's upwind fractional flow, with no prescribed
 outlet saturation. Time is measured in pore volumes injected,
-$t_D=ut/(\phi L)$. The analytical entropy solution uses the Welge condition
+$t_D=ut/(\phi L)$. The analytical solution with a physically admissible
+advancing front uses
+the Welge condition
 \begin{equation}
 f_w'(S_*)=\frac{f_w(S_*)-f_w(S_{wr})}{S_*-S_{wr}},\qquad
 v_*=f_w'(S_*),
@@ -312,8 +210,9 @@ claimed.
 \centering
 \includegraphics[width=0.7\textwidth]{buckley_leverett.png}
 \caption{Upwind saturation at $t_D=\BLProfileTime$ for the constant-velocity
-Buckley--Leverett benchmark. The dashed curve is the analytical rarefaction
-and shock profile obtained from the Welge construction. The pressure solve
+Buckley--Leverett benchmark. The dashed curve is the analytical profile, with
+a gradual saturation variation behind a sharp
+advancing front, obtained from the Welge construction. The pressure solve
 supplies the constant total velocity; saturation is advanced separately.}
 \label{fig:bl}
 \end{figure}
@@ -411,8 +310,9 @@ repetitions. Each pressure method uses the same stabilized spatial operator.}
 \label{fig:periodic-timing}
 \end{figure}
 
-For comparison on the same machine, we repeat the displacement calculation
-with CPU and GPU FFT pressure solvers. The device is an
+In an earlier numerical revision, the displacement calculation was repeated
+on the same machine with CPU and GPU FFT pressure solvers. These hardware
+measurements have not been rerun for the current source. The device is an
 \HamiltonDevice{}, accessed through CuPy \HamiltonCuPy{} and the HIP/ROCm
 runtime. Each grid and iterative solver receives a warmup displacement to
 $t=\num{\HamiltonWarmupTime}$ before the measured batches. CPU thread settings

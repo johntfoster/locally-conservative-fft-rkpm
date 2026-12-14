@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "1b1493a880621f83b1dac4b8dc2e7d516112ebf1",
+  "git_revision": "df55a8b493be6a9ded29c951ba15bc12e603ef9c",
   "name": "buckley_leverett",
   "numpy": "2.5.3",
   "results": {
@@ -430,9 +430,10 @@
       "baseline_gamma": 20.0,
       "crossing_fit": "ordinary least squares with intercept using every available interior crossing",
       "domain": "unit interval or unit square, as specified by experiment dimension",
+      "edge_quadrature_rule": "two-point Gauss on each straight-edge subdivision",
+      "edge_quadrature_subdivisions_per_spacing": 8,
       "front_level": 0.5,
-      "geometry": "midpoint segments in 1D; nearest-owner fine lattice in 2D",
-      "geometry_refinement": 8,
+      "geometry": "exact midpoint segments in 1D; clipped Voronoi polygons in 2D (Cartesian cells for tensor-product lattices)",
       "initial_saturation": 0.2,
       "inlet_saturation": 0.8,
       "inventory_scale": 0.14736880628234333,

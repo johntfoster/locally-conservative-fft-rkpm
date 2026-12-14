@@ -1,7 +1,7 @@
 {
   "final_time": 0.02,
   "generated_by": "validation/scripts",
-  "git_revision": "1b1493a880621f83b1dac4b8dc2e7d516112ebf1",
+  "git_revision": "df55a8b493be6a9ded29c951ba15bc12e603ef9c",
   "name": "periodic_transport_refinement",
   "numpy": "2.5.3",
   "reference_kind": "numerical refinement; no physical validation",
@@ -13,7 +13,7 @@
         "mass_error": 1.0408340855860843e-17,
         "n": 12,
         "reference_n": 96,
-        "runtime_seconds": 4.075714831938967,
+        "runtime_seconds": 4.180301136802882,
         "saturation_l1": 0.0248229364357251,
         "saturation_l2": 0.04102155887054903,
         "steps": 200
@@ -23,7 +23,7 @@
         "mass_error": 1.734723475976807e-17,
         "n": 24,
         "reference_n": 96,
-        "runtime_seconds": 5.572526698000729,
+        "runtime_seconds": 5.6898599890992045,
         "saturation_l1": 0.012786496937140497,
         "saturation_l2": 0.024495436776338163,
         "steps": 200
@@ -33,7 +33,7 @@
         "mass_error": 1.0408340855860843e-17,
         "n": 48,
         "reference_n": 96,
-        "runtime_seconds": 10.159957936033607,
+        "runtime_seconds": 10.125551221892238,
         "saturation_l1": 0.005064853653148357,
         "saturation_l2": 0.01166652614313569,
         "steps": 200
@@ -45,7 +45,7 @@
         "dt_max": 0.0004,
         "mass_error": 1.3877787807814457e-17,
         "reference_dt": 5e-05,
-        "runtime_seconds": 1.3883584239520133,
+        "runtime_seconds": 1.419558356050402,
         "saturation_l1": 0.0014152964682456494,
         "saturation_l2": 0.0024652927073193906,
         "steps": 50
@@ -55,7 +55,7 @@
         "dt_max": 0.0002,
         "mass_error": 1.734723475976807e-17,
         "reference_dt": 5e-05,
-        "runtime_seconds": 2.6689911691937596,
+        "runtime_seconds": 2.7673378279432654,
         "saturation_l1": 0.0005983947740984001,
         "saturation_l2": 0.0010375364373189338,
         "steps": 100
@@ -65,7 +65,7 @@
         "dt_max": 0.0001,
         "mass_error": 1.734723475976807e-17,
         "reference_dt": 5e-05,
-        "runtime_seconds": 5.129276497056708,
+        "runtime_seconds": 5.277608240023255,
         "saturation_l1": 0.0001981518089894963,
         "saturation_l2": 0.000342795027961741,
         "steps": 200

@@ -88,10 +88,10 @@ def mobility_tensor(kappa, n, d):
 
 
 def cell_second_moments(X, domains):
-    """Exact diagonal moments for the represented axis-aligned facet geometry.
+    """Diagonal moments from the boundary integral of (x_q-Xq)^3 n_q / 3.
 
-    Divergence theorem: integral (x_q-Xq)^2 = boundary integral
-    (x_q-Xq)^3 n_q / 3. On every contributing facet x_q is constant.
+    Two-point Gauss quadrature integrates this cubic exactly on every straight
+    Voronoi edge, including oblique edges.
     """
     owners = np.asarray(domains['face_owner'])
     offsets = np.asarray(domains['face_center']) - X[owners]

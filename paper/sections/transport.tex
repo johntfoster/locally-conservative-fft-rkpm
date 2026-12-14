@@ -55,16 +55,18 @@ tests the additional effect of updating mobility and resolving pressure as
 the displacement develops. Both examples neglect gravity and capillary
 pressure.
 
-For monotone fractional flow, a sufficient explicit transport restriction in
-this setting includes the fastest characteristic speed,
+When the water fractional flow increases with saturation, a sufficient
+time-step restriction accounts for the fastest propagation of a saturation
+change:
 \begin{equation}
 \Delta t\le\min_I\frac{V_I\phi_I}
 {\left(\sum_J\max(F^t_{IJ},0)+\sum_f\max(F_f^t,0)\right)
 \max_S|\fw'(S)|}.
 \label{eq:cfl}
 \end{equation}
-The one-dimensional experiment uses its recorded CFL factor with this
-characteristic-speed scale. Conservation follows from the flux update for any
+The one-dimensional experiment uses its recorded Courant--Friedrichs--Lewy
+(CFL) factor with this propagation-speed scale. Conservation follows from the
+flux update for any
 step, but an excessively large step can still produce an inaccurate or
 nonphysical saturation.
 

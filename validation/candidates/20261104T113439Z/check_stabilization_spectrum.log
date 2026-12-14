@@ -1,0 +1,11 @@
+wrote /home/jfoster/projects/research/locally-conservative-fft-rkpm/validation/candidates/20261104T113439Z/source/validation/stabilization_spectrum.json
+  null modes (excl. constant), direct     = 0
+  null modes (excl. constant), stabilized = 0
+  cond direct (worst perturbed)           = 3.970e+03
+  cond stabilized (worst perturbed)       = 9.390e+02
+    perturbed n= 256 null=0/0 cond=2.349e+03->7.924e+02 (2.96x)
+    uniform   n= 256 null=0/0 cond=8.959e+02->4.813e+02 (1.86x)
+    perturbed n= 576 null=0/0 cond=2.914e+03->8.508e+02 (3.42x)
+    uniform   n= 576 null=0/0 cond=2.385e+03->1.208e+03 (1.97x)
+    perturbed n=1024 null=0/0 cond=3.970e+03->9.390e+02 (4.23x)
+    uniform   n=1024 null=0/0 cond=4.555e+03->2.255e+03 (2.02x)

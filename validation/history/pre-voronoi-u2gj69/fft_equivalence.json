@@ -1,0 +1,636 @@
+{
+  "generated_by": "validation/scripts",
+  "git_revision": "1b1493a880621f83b1dac4b8dc2e7d516112ebf1",
+  "name": "fft_equivalence",
+  "numpy": "2.5.3",
+  "results": {
+    "boundary_fraction_within_radius": 0.12109375,
+    "derivative_fields": {
+      "1d_axis0_random": {
+        "axis": 0,
+        "dim": 1,
+        "field": "random",
+        "linear_moment_error": 0.0,
+        "max_abs_difference": 7.105427357601002e-15,
+        "max_relative_difference": 2.3584106665346e-16,
+        "passes": true,
+        "stencil_vs_rkpm_error": 0.0
+      },
+      "1d_axis0_smooth": {
+        "axis": 0,
+        "dim": 1,
+        "field": "smooth",
+        "linear_moment_error": 0.0,
+        "max_abs_difference": 6.439293542825908e-15,
+        "max_relative_difference": 1.0264935425412624e-15,
+        "passes": true,
+        "stencil_vs_rkpm_error": 0.0
+      },
+      "2d_axis0_random": {
+        "axis": 0,
+        "dim": 2,
+        "field": "random",
+        "linear_moment_error": 0.0,
+        "max_abs_difference": 2.042810365310288e-14,
+        "max_relative_difference": 8.022334974116589e-16,
+        "passes": true,
+        "stencil_vs_rkpm_error": 0.0
+      },
+      "2d_axis0_smooth": {
+        "axis": 0,
+        "dim": 2,
+        "field": "smooth",
+        "linear_moment_error": 0.0,
+        "max_abs_difference": 2.4424906541753444e-14,
+        "max_relative_difference": 3.893596195846164e-15,
+        "passes": true,
+        "stencil_vs_rkpm_error": 0.0
+      },
+      "2d_axis1_random": {
+        "axis": 1,
+        "dim": 2,
+        "field": "random",
+        "linear_moment_error": 0.0,
+        "max_abs_difference": 1.4210854715202004e-14,
+        "max_relative_difference": 5.276343083556986e-16,
+        "passes": true,
+        "stencil_vs_rkpm_error": 0.0
+      },
+      "2d_axis1_smooth": {
+        "axis": 1,
+        "dim": 2,
+        "field": "smooth",
+        "linear_moment_error": 0.0,
+        "max_abs_difference": 1.3322676295501878e-14,
+        "max_relative_difference": 2.123779743188816e-15,
+        "passes": true,
+        "stencil_vs_rkpm_error": 0.0
+      }
+    },
+    "derivative_max_relative_error": 3.893596195846164e-15,
+    "derivative_stencil_vs_rkpm_error": 0.0,
+    "fft_max_relative_error": 6.098199175054312e-16,
+    "fields": {
+      "random": {
+        "interior_relative_difference": 6.098199175054312e-16,
+        "max_abs_difference": 5.551115123125783e-16,
+        "max_relative_difference": 6.098199175054312e-16
+      },
+      "smooth": {
+        "interior_relative_difference": 5.555376926059821e-16,
+        "max_abs_difference": 5.551115123125783e-16,
+        "max_relative_difference": 5.555376926059821e-16
+      }
+    },
+    "grid_n_per_direction": 64,
+    "passes": true,
+    "seed": 20260924,
+    "setup": {
+      "equivalence_support_factor": 2.0,
+      "timing_dimension": 2,
+      "timing_repeats": 3,
+      "timing_sizes_2d": [
+        32,
+        64,
+        128,
+        256,
+        512
+      ],
+      "timing_support_factors": [
+        2.0,
+        4.0
+      ]
+    },
+    "stencil_vs_rkpm_error": 0.0,
+    "timing_crossover": [
+      {
+        "active_offsets": 13,
+        "derivative": null,
+        "error": 4.440892098500626e-16,
+        "kernel_transform_cached": true,
+        "m": 32,
+        "n": 1024,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.00037522707134485245,
+            0.00039557996205985546,
+            0.00037730997428297997
+          ],
+          "fft": [
+            0.00011660996824502945,
+            0.00011603697203099728,
+            0.00011593103408813477
+          ]
+        },
+        "speedup": 3.2516358164033106,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.00037730997428297997,
+        "t_fft": 0.00011603697203099728
+      },
+      {
+        "active_offsets": 13,
+        "derivative": 0,
+        "error": 7.105427357601002e-15,
+        "kernel_transform_cached": true,
+        "m": 32,
+        "n": 1024,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.00037682102993130684,
+            0.0003915571141988039,
+            0.0003778331447392702
+          ],
+          "fft": [
+            0.00011700298637151718,
+            0.0001167631708085537,
+            0.00011505209840834141
+          ]
+        },
+        "speedup": 3.235893151264023,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.0003778331447392702,
+        "t_fft": 0.0001167631708085537
+      },
+      {
+        "active_offsets": 13,
+        "derivative": null,
+        "error": 5.551115123125783e-16,
+        "kernel_transform_cached": true,
+        "m": 64,
+        "n": 4096,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.0004714617971330881,
+            0.0004884339869022369,
+            0.0004929089918732643
+          ],
+          "fft": [
+            0.0002470191102474928,
+            0.00025178701616823673,
+            0.00021469499915838242
+          ]
+        },
+        "speedup": 1.9773125504859375,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.0004884339869022369,
+        "t_fft": 0.0002470191102474928
+      },
+      {
+        "active_offsets": 13,
+        "derivative": 0,
+        "error": 1.5987211554602254e-14,
+        "kernel_transform_cached": true,
+        "m": 64,
+        "n": 4096,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.00047145108692348003,
+            0.00047466903924942017,
+            0.0004746890626847744
+          ],
+          "fft": [
+            0.00024566403590142727,
+            0.00024322699755430222,
+            0.0002097119577229023
+          ]
+        },
+        "speedup": 1.9515475009859742,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.00047466903924942017,
+        "t_fft": 0.00024322699755430222
+      },
+      {
+        "active_offsets": 13,
+        "derivative": null,
+        "error": 5.551115123125783e-16,
+        "kernel_transform_cached": true,
+        "m": 128,
+        "n": 16384,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.0009101021569222212,
+            0.0008006209973245859,
+            0.0008017548825591803
+          ],
+          "fft": [
+            0.0008510740008205175,
+            0.0008729759138077497,
+            0.0006749490275979042
+          ]
+        },
+        "speedup": 0.9420507285925914,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.0008017548825591803,
+        "t_fft": 0.0008510740008205175
+      },
+      {
+        "active_offsets": 13,
+        "derivative": 0,
+        "error": 4.3520742565306136e-14,
+        "kernel_transform_cached": true,
+        "m": 128,
+        "n": 16384,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.0009051789529621601,
+            0.0007934588938951492,
+            0.0007793579716235399
+          ],
+          "fft": [
+            0.0008484181016683578,
+            0.0008540328126400709,
+            0.0006714118644595146
+          ]
+        },
+        "speedup": 0.9352215521272649,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.0007934588938951492,
+        "t_fft": 0.0008484181016683578
+      },
+      {
+        "active_offsets": 13,
+        "derivative": null,
+        "error": 6.661338147750939e-16,
+        "kernel_transform_cached": true,
+        "m": 256,
+        "n": 65536,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.0025509430561214685,
+            0.001999916974455118,
+            0.0020170649513602257
+          ],
+          "fft": [
+            0.0030908379703760147,
+            0.003159583080559969,
+            0.0024460460990667343
+          ]
+        },
+        "speedup": 0.6525948531410206,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.0020170649513602257,
+        "t_fft": 0.0030908379703760147
+      },
+      {
+        "active_offsets": 13,
+        "derivative": 0,
+        "error": 9.947598300641403e-14,
+        "kernel_transform_cached": true,
+        "m": 256,
+        "n": 65536,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.0026195989921689034,
+            0.0020220170263201,
+            0.0020722299814224243
+          ],
+          "fft": [
+            0.0031305619049817324,
+            0.0032153481151908636,
+            0.0025617419742047787
+          ]
+        },
+        "speedup": 0.6619354749461555,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.0020722299814224243,
+        "t_fft": 0.0031305619049817324
+      },
+      {
+        "active_offsets": 13,
+        "derivative": null,
+        "error": 8.881784197001252e-16,
+        "kernel_transform_cached": true,
+        "m": 512,
+        "n": 262144,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.010966979898512363,
+            0.008946924936026335,
+            0.008755063870921731
+          ],
+          "fft": [
+            0.014126637019217014,
+            0.013946451945230365,
+            0.012435750104486942
+          ]
+        },
+        "speedup": 0.6415197909233216,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.008946924936026335,
+        "t_fft": 0.013946451945230365
+      },
+      {
+        "active_offsets": 13,
+        "derivative": 0,
+        "error": 2.5579538487363607e-13,
+        "kernel_transform_cached": true,
+        "m": 512,
+        "n": 262144,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.01069639204069972,
+            0.007908927043899894,
+            0.007559396093711257
+          ],
+          "fft": [
+            0.013790027936920524,
+            0.01320895692333579,
+            0.011153609026223421
+          ]
+        },
+        "speedup": 0.5987548517118316,
+        "support_radius_in_spacings": 2.0,
+        "t_direct": 0.007908927043899894,
+        "t_fft": 0.01320895692333579
+      },
+      {
+        "active_offsets": 49,
+        "derivative": null,
+        "error": 5.551115123125783e-16,
+        "kernel_transform_cached": true,
+        "m": 32,
+        "n": 1024,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.0013315100222826004,
+            0.0013221260160207748,
+            0.0013456360902637243
+          ],
+          "fft": [
+            0.00011518294923007488,
+            0.00010894285514950752,
+            0.0001181319821625948
+          ]
+        },
+        "speedup": 11.559957712342861,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.0013315100222826004,
+        "t_fft": 0.00011518294923007488
+      },
+      {
+        "active_offsets": 49,
+        "derivative": 0,
+        "error": 3.95516952522712e-15,
+        "kernel_transform_cached": true,
+        "m": 32,
+        "n": 1024,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.001327883917838335,
+            0.0013289249036461115,
+            0.0013210990000516176
+          ],
+          "fft": [
+            0.00012196716852486134,
+            0.00011079502291977406,
+            0.0001142390538007021
+          ]
+        },
+        "speedup": 11.623730008784213,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.001327883917838335,
+        "t_fft": 0.0001142390538007021
+      },
+      {
+        "active_offsets": 49,
+        "derivative": null,
+        "error": 5.551115123125783e-16,
+        "kernel_transform_cached": true,
+        "m": 64,
+        "n": 4096,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.0016255329828709364,
+            0.0016696269158273935,
+            0.0016722220461815596
+          ],
+          "fft": [
+            0.00021929503418505192,
+            0.00026471400633454323,
+            0.00021052989177405834
+          ]
+        },
+        "speedup": 7.6136102307655555,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.0016696269158273935,
+        "t_fft": 0.00021929503418505192
+      },
+      {
+        "active_offsets": 49,
+        "derivative": 0,
+        "error": 8.881784197001252e-15,
+        "kernel_transform_cached": true,
+        "m": 64,
+        "n": 4096,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.0016528121195733547,
+            0.0016783361788839102,
+            0.0016714981757104397
+          ],
+          "fft": [
+            0.00021005305461585522,
+            0.00021098111756145954,
+            0.00020596501417458057
+          ]
+        },
+        "speedup": 7.957504730256238,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.0016714981757104397,
+        "t_fft": 0.00021005305461585522
+      },
+      {
+        "active_offsets": 49,
+        "derivative": null,
+        "error": 6.661338147750939e-16,
+        "kernel_transform_cached": true,
+        "m": 128,
+        "n": 16384,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.00276102009229362,
+            0.002751511987298727,
+            0.0027396418154239655
+          ],
+          "fft": [
+            0.0006531670223921537,
+            0.0008136720862239599,
+            0.000599502120167017
+          ]
+        },
+        "speedup": 4.212570281367867,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.002751511987298727,
+        "t_fft": 0.0006531670223921537
+      },
+      {
+        "active_offsets": 49,
+        "derivative": 0,
+        "error": 2.3092638912203256e-14,
+        "kernel_transform_cached": true,
+        "m": 128,
+        "n": 16384,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.002719053067266941,
+            0.0028645938728004694,
+            0.002720861928537488
+          ],
+          "fft": [
+            0.0006182629149407148,
+            0.0006152510177344084,
+            0.0005931800696998835
+          ]
+        },
+        "speedup": 4.422360711497482,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.002720861928537488,
+        "t_fft": 0.0006152510177344084
+      },
+      {
+        "active_offsets": 49,
+        "derivative": null,
+        "error": 7.771561172376096e-16,
+        "kernel_transform_cached": true,
+        "m": 256,
+        "n": 65536,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.007112056016921997,
+            0.00705901300534606,
+            0.007176693994551897
+          ],
+          "fft": [
+            0.002382272155955434,
+            0.002971661975607276,
+            0.002248317003250122
+          ]
+        },
+        "speedup": 2.9854086986420056,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.007112056016921997,
+        "t_fft": 0.002382272155955434
+      },
+      {
+        "active_offsets": 49,
+        "derivative": 0,
+        "error": 4.263256414560601e-14,
+        "kernel_transform_cached": true,
+        "m": 256,
+        "n": 65536,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.007071309955790639,
+            0.007077849004417658,
+            0.007085493067279458
+          ],
+          "fft": [
+            0.002310357056558132,
+            0.00290964194573462,
+            0.0021476210094988346
+          ]
+        },
+        "speedup": 3.0635303683154174,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.007077849004417658,
+        "t_fft": 0.002310357056558132
+      },
+      {
+        "active_offsets": 49,
+        "derivative": null,
+        "error": 8.881784197001252e-16,
+        "kernel_transform_cached": true,
+        "m": 512,
+        "n": 262144,
+        "operator": "interpolation",
+        "samples": {
+          "direct": [
+            0.027564823860302567,
+            0.02468486106954515,
+            0.02458255412057042
+          ],
+          "fft": [
+            0.012021980015560985,
+            0.01192938000895083,
+            0.010709610069170594
+          ]
+        },
+        "speedup": 2.0692492863018574,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.02468486106954515,
+        "t_fft": 0.01192938000895083
+      },
+      {
+        "active_offsets": 49,
+        "derivative": 0,
+        "error": 1.0658141036401503e-13,
+        "kernel_transform_cached": true,
+        "m": 512,
+        "n": 262144,
+        "operator": "gradient_x",
+        "samples": {
+          "direct": [
+            0.027945194859057665,
+            0.025285995099693537,
+            0.02566630090586841
+          ],
+          "fft": [
+            0.012397201964631677,
+            0.01215209299698472,
+            0.011297306977212429
+          ]
+        },
+        "speedup": 2.112088914414739,
+        "support_radius_in_spacings": 4.0,
+        "t_direct": 0.02566630090586841,
+        "t_fft": 0.01215209299698472
+      }
+    ],
+    "timing_environment": {
+      "cpu_model": "Intel(R) Core(TM) i7-5960X CPU @ 3.00GHz",
+      "machine": "x86_64",
+      "numpy": "2.5.3",
+      "python": "3.14.7",
+      "system": "Linux",
+      "thread_environment": {
+        "MKL_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "timing_note": "Median of three warm wall-clock applications; kernel FFT cached, input FFT not cached. Machine dependent, informational only. Direct comparator is compact NumPy roll support sum, not optimal sparse BLAS. Fixed support has O(N) direct work versus O(N log N) FFT. No universal speedup or FFT Darcy solve is claimed.",
+    "timings": {
+      "1d_4096": {
+        "error": 5.551115123125783e-16,
+        "speedup": 0.7880587212815998,
+        "t_direct": 0.0001961288508027792,
+        "t_fft": 0.0002488759346306324
+      },
+      "2d_1024": {
+        "error": 4.440892098500626e-16,
+        "speedup": 3.283351485424004,
+        "t_direct": 0.0003846450708806515,
+        "t_fft": 0.00011715013533830643
+      }
+    }
+  },
+  "verification_category": "implementation"
+}

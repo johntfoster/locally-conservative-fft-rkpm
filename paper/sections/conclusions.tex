@@ -2,19 +2,17 @@
 \label{sec:conclusions}
 
 A pressure approximation used for transport must provide more than a smooth
-pressure field: its flux must balance injection and production in each
-control volume. Adding cellwise constants to the RK pressure and test spaces
-supplies these local equations. The smooth reconstruction determines the
-cell gradients, while the correction differences contribute to the shared
-interface flux. Both components are found from the same coupled pressure
-system. Removing their redundant constant representation makes the
-coefficients unique without restricting the physical pressure field.
+pressure field: its flux must balance injection and production in each control
+volume. Adding cellwise constants to both the RK pressure approximation and
+the weighting functions supplies these local equations. The smooth
+reconstruction determines the cell gradients, while the correction differences
+contribute to the shared interface flux. Both components are found from the
+same coupled pressure system. Removing their redundant constant representation
+makes the coefficients unique without restricting the physical pressure field.
 
-The boundary-smoothed formulation and the VC--NSNI extension provide two
-verified realizations of this construction. The former uses Nitsche fluxes
-at prescribed-pressure boundaries. The latter uses implicit-gradient
-stabilization and total-trace constraints, whose reactions contribute to
-the boundary-cell balance. Nonhomogeneous patch tests, manufactured
+The VC--NSNI formulation combines implicit-gradient stabilization with
+constraints on the total boundary pressure. The associated reactions
+contribute to the boundary-cell balance. Nonhomogeneous patch tests, manufactured
 pressure refinement, and independently recomputed cell balances support
 the recorded implementations. These checks assess complementary properties:
 polynomial reproduction, accurate pressure approximation, and conservation
@@ -24,8 +22,9 @@ The complete periodic pressure operator can be evaluated through FFTs.
 This includes the NSNI stabilization, interior consistency couplings, and
 pressure-jump penalty. Heterogeneous mobility remains a physical-space
 multiplication, so the Fourier acceleration does not require a uniform
-material or frozen saturation. A constant-mobility block inverse provides
-an effective reference solve for the implicit pressure iteration in the
+material or frozen saturation. A constant-mobility problem solved separately
+at each Fourier frequency
+provides an effective reference solve for the implicit pressure iteration in the
 examples considered here.
 
 The two-dimensional displacement calculation couples this pressure solve
@@ -33,10 +32,11 @@ to explicit upwind saturation transport. Sparse factorization, FFT--CG,
 and FFT relaxation produce matching solutions at the stated pressure
 tolerance. On the larger tested CPU grids, FFT--CG reduces the total
 computational cost; relaxation spends more iterations converging the same
-pressure equations. The same-host AMD GPU calculation reproduces these
-solutions, although CPU FFT--CG remains faster on the small grids in the initial displacement comparison. The complete million-node
-trajectories establish a GPU benefit for both CG and relaxation as mobility
-evolves. Their CPU/GPU stepping-time ratios are
+pressure equations. Archived same-host AMD GPU calculations on an earlier
+numerical revision reproduced their CPU solutions, although CPU FFT--CG was
+faster on the small grids in the initial displacement comparison. The archived
+million-node trajectories show a GPU benefit for both CG and relaxation as
+mobility evolves; these measurements have not been rerun on the current source. Their CPU/GPU stepping-time ratios are
 \num{\FullIMPESCGSpeedup} and \num{\FullIMPESRelaxationSpeedup},
 respectively. CG remains faster than relaxation on both devices, and all four
 trajectories preserve the same conservative update and agree in their final

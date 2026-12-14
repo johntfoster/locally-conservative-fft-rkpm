@@ -1,23 +1,28 @@
 \section{Introduction}
 
-A pressure approximation can be accurate while its flux fails to balance the
-source in an individual control volume. This distinction matters when the
-pressure flux transports another phase or a dissolved species: an imbalance
-in the pressure calculation becomes a spurious transport source. Reproducing
-kernel particle methods (RKPM) construct smooth fields with polynomial
-reproduction without finite-element connectivity
+Reliable predictions of fluid displacement in porous media require the
+pressure and transport calculations to satisfy the same local fluid balance.
+When the flow rates obtained from the pressure solution violate that balance,
+the transport calculation inherits an artificial source or sink. Reproducing
+kernel particle methods (RKPM) construct smooth fields that exactly reproduce
+prescribed polynomial fields, without
+finite-element connectivity
 \cite{liu1995reproducing,chen1996reproducing}. A conventional continuous
-Galerkin approximation, however, does not contain independent cell-indicator
-test functions. Its weak equations alone therefore do not enforce the
-control-volume balances needed by a conservative transport update.
+Galerkin approximation, however, does not provide a separate flow-balance
+equation for each control volume. Its weak equations can therefore leave a
+local difference between the flow into a control volume and the fluid
+injected into or produced from that volume, even when the global solution is
+accurate. That difference acts as an artificial
+source or sink in a conservative transport update.
 
 Enriched Galerkin methods address this issue by adding piecewise constants to
-a continuous approximation \cite{sun2009locally,lee2018enriched}. The extra
-tests produce local balance equations while the continuous component provides
-a smooth reconstruction. We apply this construction to RKPM on the nodal
-domains used for integration. The enrichment introduces a redundant global
-constant representation, which must be removed independently of physical
-pressure boundary conditions. With that gauge accounted for, the coupled
+a continuous approximation \cite{sun2009locally,lee2018enriched,alelg2026hydromechanical}. This addition supplies one flow-balance equation per control volume, while
+the continuous component provides a smooth pressure reconstruction. We apply this construction to RKPM on the nodal
+domains used for integration. Because both parts of the approximation can represent a uniform pressure
+shift, their coefficients are not unique. We remove this numerical ambiguity
+by requiring the smooth coefficients to have zero volume-weighted mean;
+physical pressure boundary conditions still set the actual pressure level.
+With this constraint, the coupled
 pressure equations contain a single-valued interior flux and an explicit
 physical-boundary flux.
 
@@ -25,24 +30,30 @@ Nodal integration introduces a second issue. Polynomial reproduction by the
 shape functions does not make a nodal quadrature rule exact for their weak
 form. Direct integration can violate consistency and can produce unstable
 modes \cite{beissel1996nodal,chen2001stabilized}. Variational consistency
-requires the integration rule and test gradients to satisfy the relevant
-integration identities \cite{chen2013arbitrary}. We examine two ways to meet these requirements. The baseline averages
-pressure gradients over the nodal cell boundaries. The second formulation
-uses the variationally consistent naturally stabilized nodal integration
-(VC--NSNI) method of \citet{hillman2016accelerated}, including its
-implicit-gradient stabilization. We keep these formulations distinct so
-that their pressure accuracy, local balance, and computational cost can be
-assessed on their own evidence.
+requires the integration rule and gradients of the weighting functions to
+satisfy the relevant integration identities \cite{chen2013arbitrary}. We
+adopt the variationally consistent naturally stabilized nodal integration
+(VC--NSNI) method of \citet{hillman2016accelerated}. Their analysis and
+numerical comparisons establish the accuracy, stability, and efficiency of
+this integration approach for the problems they consider. Here, we use its
+implicit-gradient stabilization as the basis for the conservative enrichment
+and FFT pressure operator.
 
-The cell-indicator equations provide a useful connection between these
-choices of integration. Their interior gradients vanish, leaving the
-interface and boundary flows that determine each cell's balance. A change
+The enrichment enforces local conservation through its weighting functions.
+The added functions are constant inside each control volume, so their
+gradients are zero there. The corresponding equations therefore balance the
+net flow across each control volume's boundary with the fluid injected into
+or produced from that volume, including flow across the physical boundary
+where present. A change
 to the smooth volume operator can therefore retain the same conservative
 structure, although its pressure accuracy and stability still require
 verification. For the VC--NSNI extension, we use the CWF--II boundary terms
-of \citet{hillman2021consistent} and constrain the total pressure trace.
+of \citet{hillman2021consistent} and constrain the total pressure at selected
+boundary points.
 The associated reactions supply the boundary flow needed to close the
-cell balances. This enriched boundary treatment is part of the present
+cell balances. An algebraic elimination of these multipliers does not remove
+the need to recover that boundary flow; a different weak or strong enforcement
+would require its own consistency and conservation analysis. This enriched boundary treatment is part of the present
 construction, rather than a direct consequence of the published
 smooth-space analysis.
 
@@ -50,7 +61,9 @@ We use the conservative flux in an implicit-pressure, explicit-saturation
 (IMPES) calculation. An analytical Buckley--Leverett problem first checks
 constant-velocity phase transport. A heterogeneous two-dimensional
 displacement then updates mobility and resolves pressure as water advances.
-On a uniform periodic lattice, the repeated RK operations are convolutions.
+On a uniform periodic lattice, each RK operation uses the same weighted
+sum of neighboring values at every particle. These repeated sums are
+convolutions.
 We implement their Fourier representation throughout the pressure equations,
 including the implicit-gradient stabilization and coupling to the cell
 corrections. Sparse factorization, FFT-preconditioned implicit solution, and
@@ -58,10 +71,11 @@ FFT relaxation are compared within the same transport calculation. This
 makes the engineering comparison direct: the methods must deliver the same
 pressure and saturation solution before their runtime is compared.
 
-\Cref{sec:formulation} defines the enriched space, gauge, coupled baseline
-weak form, and boundary-inclusive conservation identity.
-\Cref{sec:nodal} specifies the integration rule, spectrum diagnostic, and
-separate VC-NSNI/consistent weak form II (CWF-II) extension.
+\Cref{sec:formulation} defines the added cell corrections, the zero-mean
+constraint, and the Darcy problem.
+\Cref{sec:nodal} develops the VC--NSNI volume operator, its enriched
+consistent weak form II (CWF--II) boundary treatment, and the resulting
+cell balance including physical-boundary flow.
 \Cref{sec:transport} explains conservative phase-flux transfer and the IMPES
 update. \Cref{sec:fft} develops the complete periodic FFT pressure operator
 and its implicit and relaxation solvers. \Cref{sec:results} reports the measured

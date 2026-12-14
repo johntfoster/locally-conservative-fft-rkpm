@@ -38,14 +38,16 @@ manifest-created conda environment; \texttt{make setup} is an optional pip
 installation target, not the environment-creation command used for the release.
 The unit tests exercise the reproducing conditions, the enriched assembly, and
 the conservation identities directly. The validation target runs the
-independent verification scripts in order: the linear patch test, the
-manufactured-solution convergence study, the cellwise conservation residual,
-the stabilized-operator spectrum, the direct-versus-FFT operator equivalence,
-the analytical Buckley--Leverett transport problem, and the separate
-VC--NSNI/CWF--II formulation comparison. The last script checks nonhomogeneous
-patch/trace/equation residuals, boundary-inclusive balance, decreasing
-manufactured error with a stated minimum fitted rate, affine identities, and
-small-system constrained rank. The periodic flow drivers additionally compare
+pressure, operator, and transport verification scripts. The VC--NSNI
+results are selected from the \texttt{vc\_nsni\_cwf2} records in
+\texttt{formulation\_comparison.json}. That driver checks nonhomogeneous
+patch-test errors, boundary pressure errors, equation residuals,
+boundary-inclusive balance, decreasing manufactured error with a stated
+minimum fitted rate, linear-field identities, and solvability of constrained
+small systems. The full suite also retains the earlier boundary-smoothed
+regression checks and their artifacts, including failed records; these
+are not used as evidence for VC--NSNI. The
+periodic flow drivers additionally compare
 complete stabilized pressure operators, sparse and FFT pressure solvers, and
 coupled two-dimensional transport, followed by spatial and temporal saturation
 refinement. The complete pipeline, including
@@ -82,49 +84,30 @@ window with radius $a=\num{\SetupRadius}h$. Uniform particles are cell centers.
 Perturbed clouds displace each coordinate independently and uniformly in
 $[-\num{\SetupDelta}h,\num{\SetupDelta}h]$, using seed \SetupSeed{}, then clip
 to the domain; one-dimensional particles are sorted. The two-dimensional
-nearest-owner geometry uses \SetupRefinement{} fine cells per nominal spacing
-in each direction, whereas one-dimensional cells use exact midpoint segments.
-Unless swept, the interior coefficient is $\eta=\num{\SetupEta}$; the baseline
-Nitsche coefficient is $\gamma=\num{\SetupGamma}$. All Darcy data below apply
+control volumes are exact clipped Voronoi polygons, reducing to Cartesian cells
+on regular lattices; one-dimensional cells use exact midpoint segments.
+For an edge of length $L$, we use $\lceil\num{\SetupEdgeQuadrature}L/
+\sqrt{|\Omega|/N}\rceil$ subdivisions, with two-point Gauss quadrature on each.
+This subdivision changes only the boundary integration rule, not the geometry.
+Unless swept, the interior coefficient is $\eta=\num{\SetupEta}$. All Darcy data below apply
 on the entire physical boundary, not only inlet and outlet sides.
 
 \begin{description}
-\item[Baseline patch.] Unit mobility, zero source, and exact pressure
-$p=1+2x$ in one dimension or $p=1+2x+3y$ in two dimensions. The respective
-numbers of particles per direction are \PatchSizesOne{} and \PatchSizesTwo{};
-both uniform and perturbed clouds are used.
-\item[Baseline convergence.] Unit mobility,
-$p=\sin(\pi x)\sin(\pi y)$, source $q=2\pi^2\sin(\pi x)\sin(\pi y)$,
-and exact boundary data on square grids with \ManufacturedSizes{} particles
-per direction, for both cloud types.
-\item[Scalar conservation.] Square grids have \ConservationGrid{} particles
-per direction, source $q=1$, and boundary data $p=1-x$.
-Mobility is \num{\ConservationContrast} at particles with
-$x<\num{\MaterialInterface}$ and unity elsewhere. Both cloud types use the
-interior-penalty sweep $\eta\in\{\ConservationEtaValues\}$ while retaining
-the baseline boundary coefficient. The material jump is sampled at particles;
-its discrete interface follows the recorded nodal-domain geometry.
-\item[Spectrum diagnostic.] Unconstrained smooth volume blocks with unit
-mobility use \SpectrumSizes{} particles per direction and both cloud types.
-The gradient-difference coefficients are $\alpha\in\{\SpectrumAlpha\}$;
-there is no boundary penalty in this diagnostic. Near-null modes satisfy
-$|\lambda|<\num{\SpectrumThreshold}\lambda_{\max}$, while the condition-number
-calculation excludes $|\lambda|\leq\num{\SpectrumFloor}\lambda_{\max}$.
-These are distinct diagnostic thresholds, not new solve tolerances.
-\item[Named-path comparison.] Both paths use the common radius, geometry,
-perturbations and default interior coefficient above. Patch sizes per direction
-are \ComparisonPatchSizesOne{} in one dimension and \ComparisonPatchSizesTwo{}
-in two dimensions. The nonhomogeneous manufactured sequence uses
-\ComparisonSizes{} particles per direction,
-$p=1+x+\sin(\pi x)\sin(\pi y)$, and the same sinusoidal source as the baseline
-convergence study. Conservation uses \ComparisonConservationGrid{} particles
-per direction, source $q=1$, boundary data $p=1-x$, and the same scalar material
-jump and penalty sweep as above. The named path additionally replaces scalar
-mobility $k_I$ by $k_I R\operatorname{diag}(\NamedComparisonAnisotropy,1)R^{\mathsf T}$,
-where $R$ is a planar rotation through \num{\TensorAngle} radians. Strong total
-trace constraints replace the baseline boundary penalty. Algebra and
-constrained singular-value checks use \ComparisonAlgebraGrid{} particles per
-direction, with both cloud types.
+\item[VC--NSNI pressure checks.] Unit-mobility patch tests prescribe
+$p=1+2x$ in one dimension and $p=1+2x+3y$ in two dimensions, with zero source.
+Patch sizes per direction are \ComparisonPatchSizesOne{} and
+\ComparisonPatchSizesTwo{}, respectively. The nonhomogeneous manufactured
+sequence uses \ComparisonSizes{} particles per direction and the pressure
+and source in \eqref{eq:manufactured}. Both cloud types are used.
+Conservation checks use \ComparisonConservationGrid{} particles per direction,
+source $q=1$, and boundary data $p=1-x$. Scalar mobility is
+\num{\NamedComparisonContrast} for $x<\num{\MaterialInterface}$ and unity
+elsewhere, with $\eta\in\{\ConservationEtaValues\}$. The tensor cases replace
+$k_I$ by $k_I\mbf R\operatorname{diag}(\NamedComparisonAnisotropy,1)\mbf R^{\mathsf T}$,
+where $\mbf R$ rotates through \num{\TensorAngle} radians. The material interface
+is sampled at particles. Total pressure is constrained at selected boundary
+points. Algebraic and singular-value checks use \ComparisonAlgebraGrid{}
+particles per direction on both cloud types.
 \item[Periodic operators and timing.] Equivalence uses \FFTGridN{} particles
 per direction, radius $a=\num{\SetupRadius}h$, smooth and random fields, and
 random seed \FFTSeed{}. First derivatives are checked in one and two
@@ -136,22 +119,22 @@ The recorded CPU is \TimingCPU{}; the OpenBLAS and OpenMP thread environment
 settings are \TimingBLASThreads{} and \TimingOMPThreads{}, respectively.
 These environment settings are recorded controls, not a measurement of active
 hardware threads. Library and operating-system details accompany the artifact.
-\item[Transport.] The one-dimensional uniform-grid pressure solve uses the
-common radius and baseline penalty coefficients above. The complete saturation
-problem, including its initial/boundary conditions, velocity, timestep and
-error definitions, is given in \cref{sec:results-bl}.
+\item[Transport.] The separate one-dimensional analytical benchmark retains
+its recorded boundary-smoothed pressure solve, with the common support radius,
+interior coefficient $\eta=\num{\SetupEta}$, and Nitsche boundary coefficient
+$\gamma=\num{\SetupGamma}$. It transfers the mean computed interface flux
+to a constant-velocity upwind update. This benchmark supplies transport
+verification, not evidence for the NSNI pressure operator. Its saturation
+conditions, timestep, and error definitions are given in \cref{sec:results-bl}.
+The coupled periodic displacement uses NSNI throughout.
 \end{description}
 
-The named high-contrast path uses \texttt{numpy.longdouble} for residual and
-solution accumulation. Its precision is platform-dependent and can equal
-ordinary double on some systems. The reproducibility record stores
-\texttt{numpy.finfo(numpy.longdouble).nmant} and \texttt{eps}; compare those
-observations before interpreting very small residuals on another machine.
-All stated gates remain unchanged across platforms: a lower-precision platform
-must pass them or report failure, not silently loosen them. The observed and
-resolved environments are recorded in
+The precision available for extended arithmetic is platform-dependent;
+the recorded significand length and machine epsilon in
 \texttt{provenance/execution-environment.json} and
-\texttt{provenance/conda-environment.yml}.
+the resolved environment in \texttt{provenance/conda-environment.yml}
+document the arithmetic used for reproduction.
+All stated acceptance tolerances remain unchanged across platforms.
 
 
 \subsection{Constrained-system residuals}
@@ -159,11 +142,13 @@ resolved environments are recorded in
 
 For the non-periodic VC--NSNI/CWF--II extension, the artifact field
 \texttt{projected\_equation\_residual} stores the maximum absolute residual
-of the original, unequilibrated bordered system, divided by the larger of
+of the original system, including its pressure constraints and multipliers,
+before row and column rescaling. This residual is divided by the larger of
 unity and the maximum absolute right-hand-side entry. It therefore checks
 the full constrained equations rather than an explicitly projected residual.
-The trace error is the maximum absolute difference between the computed
-total trace and its prescribed value. Each unprojected cell-indicator balance
+The boundary pressure error is the maximum absolute difference between the
+computed total pressure and its prescribed value at the selected boundary
+points. Each original cell-balance equation
 is checked separately using the boundary reaction flux.
 
 
@@ -200,4 +185,5 @@ interval. The outgoing-flow scale includes production. All methods update
 mobility at every step and use the same source and upwind flux convention.
 The FFT implicit and relaxation solvers use pressure residual tolerance
 \num{\PeriodicPressureTolerance}; sparse LU is checked against its
-recomputed residual and independently scattered cell fluxes.
+recomputed residual and cell fluxes independently summed with the appropriate
+inward or outward signs.

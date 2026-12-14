@@ -26,15 +26,9 @@
 \newcommand{\generatedmacros}{%
   \IfFileExists{paper/generated/results_macros.tex}{\input{paper/generated/results_macros.tex}}{%
   \IfFileExists{generated/results_macros.tex}{\input{generated/results_macros.tex}}{}}%
-  \IfFileExists{paper/generated/convergence_table.tex}{\input{paper/generated/convergence_table.tex}}{%
-  \IfFileExists{generated/convergence_table.tex}{\input{generated/convergence_table.tex}}{}}%
-  \IfFileExists{paper/generated/conservation_table.tex}{\input{paper/generated/conservation_table.tex}}{%
-  \IfFileExists{generated/conservation_table.tex}{\input{generated/conservation_table.tex}}{}}%
 }
 \IfFileExists{paper/generated/fft_timing_table.tex}{\input{paper/generated/fft_timing_table.tex}}{%
   \IfFileExists{generated/fft_timing_table.tex}{\input{generated/fft_timing_table.tex}}{}}
-\IfFileExists{paper/generated/formulation_comparison_table.tex}{\input{paper/generated/formulation_comparison_table.tex}}{%
-  \IfFileExists{generated/formulation_comparison_table.tex}{\input{generated/formulation_comparison_table.tex}}{}}
 \paperinput{defs.tex}
 \graphicspath{{figures/}{../figures/}}
 
@@ -58,27 +52,29 @@
 \begin{abstract}
 Pressure-driven transport requires a flow rate that balances the fluid source
 in every control volume. A smooth reproducing-kernel approximation does not
-supply those local balance equations through its usual test space. We add a
+supply those local balance equations using its usual smooth weighting functions.
+We add a
 constant pressure correction in each nodal domain and solve it together with
 the smooth reconstruction. The resulting shared interface flux conserves the
 discrete source cell by cell and transfers directly to an upwind saturation
-update. We develop a boundary-smoothed formulation with weak pressure data
-and a separate variationally consistent naturally stabilized nodal integration
-(VC--NSNI) extension with constrained total boundary traces. The latter uses
-implicit-gradient stabilization and retains boundary reactions in the local
-flux balance. On a periodic uniform lattice, we evaluate the complete
+update. We use variationally consistent naturally stabilized nodal integration
+(VC--NSNI) for the smooth pressure operator and constrain the total pressure
+at boundary points. The enriched formulation retains the implicit-gradient
+stabilization and includes boundary reactions in the local flux balance. On a periodic uniform lattice, we evaluate the complete
 stabilized pressure operator by FFTs, including both couplings to the cell
 corrections. Spatially varying mobility is applied in physical space, and a
-constant-mobility Fourier block inverse preconditions the implicit pressure
-solve. A heterogeneous two-dimensional water-displacement example compares
+constant-mobility reference problem, solved separately at each Fourier
+frequency, speeds convergence of the implicit pressure solve. A heterogeneous
+two-dimensional water-displacement example compares
 this approach with sparse factorization and FFT pressure relaxation within
 the same IMPES update. The solvers produce matching pressure and saturation
 fields; the recorded CPU timings favor the implicit FFT solve on the larger
-tested grids. Complete million-node IMPES runs on an AMD GPU reduce the
-measured stepping time relative to one CPU thread by factors of
+tested grids. Archived million-node IMPES runs on an earlier numerical revision reduce the
+measured AMD GPU stepping time relative to one CPU thread by factors of
 \num{\FullIMPESCGSpeedup} for CG and \num{\FullIMPESRelaxationSpeedup}
 for relaxation, with matching final fields at the same pressure tolerance.
-Each full-run timing is a single measurement. Patch tests, manufactured pressure solutions, a Buckley--Leverett
+Each full-run timing is a single measurement and has not been reverified for
+the current source. Patch tests, manufactured pressure solutions, a Buckley--Leverett
 benchmark, and coupled spatial and temporal refinement distinguish local
 conservation from pressure and transport accuracy. The results demonstrate
 how a conservative RK pressure approximation can support two-phase transport

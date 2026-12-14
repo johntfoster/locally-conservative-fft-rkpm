@@ -1,0 +1,167 @@
+{
+  "checks": [
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_patch_test.py"
+      ],
+      "exit_code": 0,
+      "log": "check_patch_test.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_manufactured_convergence.py"
+      ],
+      "exit_code": 0,
+      "log": "check_manufactured_convergence.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_cellwise_conservation.py"
+      ],
+      "exit_code": 0,
+      "log": "check_cellwise_conservation.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_stabilization_spectrum.py"
+      ],
+      "exit_code": 0,
+      "log": "check_stabilization_spectrum.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_fft_equivalence.py"
+      ],
+      "exit_code": 0,
+      "log": "check_fft_equivalence.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_buckley_leverett.py"
+      ],
+      "exit_code": 0,
+      "log": "check_buckley_leverett.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_formulation_comparison.py"
+      ],
+      "exit_code": 1,
+      "log": "check_formulation_comparison.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_periodic_flow.py"
+      ],
+      "exit_code": 0,
+      "log": "check_periodic_flow.log"
+    },
+    {
+      "command": [
+        "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+        "validation/scripts/check_periodic_transport_refinement.py"
+      ],
+      "exit_code": 0,
+      "log": "check_periodic_transport_refinement.log"
+    }
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PYTHONHASHSEED": "0"
+  },
+  "executable": "/home/jfoster/miniconda3/envs/locally-conservative-fft-rkpm/bin/python",
+  "finished_utc": "2026-11-04T11:43:10.434952+00:00",
+  "historical_gpu": "not rerun; separately attributed",
+  "kind": "isolated current-source diagnostic; not a release",
+  "log_hashes": {
+    "check_buckley_leverett.log": "12f84c6779138fa1a0c68c5435840f0b503a7dc22aac554fed9683adb24082f9",
+    "check_cellwise_conservation.log": "aba87f9ccfb4780a03240dd62066075adb0b80f31271f733823d489fc64b598b",
+    "check_fft_equivalence.log": "a8ad17c1983b3a3904e88af5416556da9f3ed231651f3024df676b114d6c1cef",
+    "check_formulation_comparison.log": "58389497bddaccd09c8bc5d888006e5abc5b59259fb1e50e4afee7d30de59c6a",
+    "check_manufactured_convergence.log": "24ec53704683caa84623fe06d0ddeabe845be9cfec7390c875c325c589a1f79a",
+    "check_patch_test.log": "d1d1d23be62618e1fbdfe98076704db7404f0461d41d7c8be5a477f7be2d6b02",
+    "check_periodic_flow.log": "eb4b87388e8423aee74698cada3ee31b112690d900697f16a4270167312a8dbf",
+    "check_periodic_transport_refinement.log": "a2c95076ecc560d8412ebc6ca877cdd013210bdc781e20355cc9e9d7d44eb726",
+    "check_stabilization_spectrum.log": "5ab634ca136d23f904a11d6c41324c9128b96620a664edace310b74d40107089"
+  },
+  "output_hashes": {
+    "validation/buckley_leverett.csv": "99e70c6fe67b434f19d0008b809e5a65e219d844f2095309dbd10a28606f1a99",
+    "validation/buckley_leverett.json": "5f6679f682aea6aff344d7417806f010900876d68063251443c40f7a373b7f20",
+    "validation/cellwise_conservation.csv": "88d32581dc890747a08aefbd5900b3301d0caab3b52d5e8c743994397feb70b1",
+    "validation/cellwise_conservation.json": "2d6c5bab31fa61c78a218b2a4aa1cbcabfa9a17d038c3365f00570c49ae23dc7",
+    "validation/fft_equivalence.csv": "4afd0e954d4f1b09a50d4c1c34727ffd114b7c5a4132c5b3367e9a8472961d64",
+    "validation/fft_equivalence.json": "f73d91dccf5c23d2656e472bc6ffcde385ea7e266ebb43b4856a3d2cd4dd0d01",
+    "validation/formulation_comparison.csv": "a8ba34226297bb554a53b2717a15018a9e0f2b5b67bb2b18246c52bdde5195f9",
+    "validation/formulation_comparison.json": "828daf22e6f616221b7f9117c3af29f042fed5d753bcb4297e509dd5abf9712f",
+    "validation/manufactured_convergence.csv": "46f270a587fb12ce8f5f521d40678cb6a1878aeb8471c56d3540f697cfc3d414",
+    "validation/manufactured_convergence.json": "36443716921ee78acad4681089d4c85391689f1f7e63559cb3532ee2377c2070",
+    "validation/patch_test.csv": "39bec8077d2c565e1abab06f5c3b81d470d25c027805b23ff8b2c445bc253964",
+    "validation/patch_test.json": "49477fcefea6eb118803d49a677282f92603b884eacb621035711138955f7e81",
+    "validation/periodic_flow_cpu.csv": "611cd000e97674ec42ff78daa3088859680af0382579bef0d45b76a3d5d9679f",
+    "validation/periodic_flow_cpu.json": "90118430a1914363925c58b8a91fdb2420309a13631660cff633bf69b8a43912",
+    "validation/periodic_transport_refinement.csv": "984044c6c064ec6b16c644dc32cf90d0fbf5ff4506dbd54a9c0d66ed5e6202f0",
+    "validation/periodic_transport_refinement.json": "a589d0fafc0203e9f124680cbbacdd14385f2931699275667d2d8c2494caa84e",
+    "validation/stabilization_spectrum.csv": "a5f4df1ed3810292a0caecbd7d0d7b79252fe81e7e9066a1969286e33572aa0a",
+    "validation/stabilization_spectrum.json": "f86bcc822d6718af75146ad8ab48d13b062db97c6d0ea6131b00f15943b25b0a"
+  },
+  "parent_head": "df55a8b493be6a9ded29c951ba15bc12e603ef9c",
+  "physical_validation": "not performed",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "postrun_package_observation": {
+    "numpy": "2.5.3",
+    "observed_utc": "2026-11-04T11:43:15.550044+00:00",
+    "scipy": "1.18.1"
+  },
+  "postrun_source_inventory_matches_snapshot": true,
+  "python": "3.14.7 free-threading build | packaged by conda-forge | (main, Sep  2 2026, 21:11:49) [GCC 15.3.0]",
+  "runner_sha256": "bc9d5a8242235e43087dce56e390b601ea1f6af6e6990ca06bd688d9eafe3aa1",
+  "snapshot_matches_working_source_at_start": true,
+  "source_hashes": {
+    "environment.yml": "6d4646e4aa688f0e7d5607450b5bd8c0c22266d83d67201bb0882b1a9cbea364",
+    "requirements.txt": "e6279b1e4e75995c2052cba9fce8f19e68f63d14ee2bd3701c2d8d12bb04b78e",
+    "rkpm/__init__.py": "f8a2d53c49f6aecfe5b3209a19a9cc71f557c39aa57cb4c46b3ea250814d8fee",
+    "rkpm/artifacts.py": "c40cc3e2f3be6d0ac7d5fa75adaeb408459db463edf318d3d559d7574a350ffc",
+    "rkpm/cloud.py": "7408ceec8939093d71431a4b85252f39d2b242695b0c4f2a5092a0e48de02f6c",
+    "rkpm/cwf.py": "ad5ef77f92a4803e90906f559cacc1e303fda2ee8836dfc0fd0316e45d6781ba",
+    "rkpm/domains.py": "e58c6ba227cd551ba254012916ef4b65d84a150099b8af7c47bb31ce45e8b3dc",
+    "rkpm/eg.py": "ddd92b3a0807cea9629e3bb85f68a48636417d257fe1e7d8350224c59a1d465e",
+    "rkpm/fft.py": "a01a754a2f666039500eb994abdcd3af584df6e665a07b535d02a5e7bcc280aa",
+    "rkpm/kernel.py": "54e940c73598c31dd967fdd33b915bfaa7edf4ae474333250e428f1a3f0b782e",
+    "rkpm/nsni.py": "b5c1597d6d50ef7cb094d46cd50295fec83d2efe074a8be49a1e9bdf340b7466",
+    "rkpm/periodic_flow.py": "eb196c501aaf09a5b413c590dd5c6ed653ad917e42596bad12879958634a4d91",
+    "rkpm/periodic_transport.py": "eed91f6bdd7e3c12ddbfb5515c234f064fe0175e6627bbf307fff68ea6efe612",
+    "rkpm/spectral_pressure.py": "b88635368a107dc08e1fe187698bd318b4d91688ce15304cc281c19ee5854037",
+    "rkpm/transfer.py": "251977716b28b2083efd6442ff599afc75b23a633432fd0ca753ca0b2737720c",
+    "rkpm/vci.py": "ca7780145a18c049bcf009abe372bbe43c0ccbbbd4ae7c573e0030cf0d5d4a2b",
+    "rkpm/window.py": "4f2f24bddffaea40eca3c3406f6e0cef48e89a5067fa6d3ab217e8ee82f8acc6",
+    "validation/scripts/check_buckley_leverett.py": "338624f301f4f7be211ec5c0696f85ec9e616e405b77e85b638b99fbfba9ce40",
+    "validation/scripts/check_cellwise_conservation.py": "8cf6afe8bcd3af877f8baaf464d9ecd63fb9886709347356abcbc02cfbe7a9cd",
+    "validation/scripts/check_fft_equivalence.py": "261968fc1d780abb8e0b581d12aa3450fdcfc1965ab8a791526b471a80a8a9ce",
+    "validation/scripts/check_formulation_comparison.py": "a65449ea3a0339139af87c680e12351419e2c3ea1c1697b3abcbe9edf2bc23b7",
+    "validation/scripts/check_manufactured_convergence.py": "0ebab1488b17e2c047b2f8ea4a5f16cf1e4260039ecb71e235e0f6464da98f46",
+    "validation/scripts/check_patch_test.py": "aa9db366857bc343c8738a9892b053d09107ecbec2dc05cf9f0eb8bfc0bdc332",
+    "validation/scripts/check_periodic_flow.py": "de1d0a618ab6f7c8f0cbc62055c99436235a0d11c3f2037d46c7c0e7e2046ad8",
+    "validation/scripts/check_periodic_transport_refinement.py": "0f9c95fb409b2d50b3e4a8b4261c47f8d9f2e35ac1e3a8e96c87518bf6a8293c",
+    "validation/scripts/check_stabilization_spectrum.py": "bcbad917f0af494ed58a87a20c68b1535cca61faf659c741b813535f11d41ff9",
+    "validation/scripts/emit_paper_macros.py": "d3b2987a25106d958013a16ee985ba67af5476dd0acc55ca7f6bb88459db1d5c",
+    "validation/scripts/hillman_boundary_quadrature.py": "2e4782787843d0f64292c26eb31d8a49d1d84f6934a095d7090d390094ce6226",
+    "validation/scripts/hillman_convergence_sensitivity.py": "dc95fcd110b2f6b5832168ba24cef2cd8e346247f05a278bad9ee4123fdd0c4e",
+    "validation/scripts/hillman_factorial.py": "9bb584141e4fea3a89fb4b84f3be9529ac680dc3e4a871387ffb2f74b6cc60b7",
+    "validation/scripts/hillman_historical_audit.py": "bced6de8c006ddc8a8d02aa0621462de48ac95b14ea966b913813458a7e74b86",
+    "validation/scripts/hillman_recheck_formulations.py": "170ef1bcb0a6e6d73c8676649f5b63d3d2a570251fef4deaa944912b1943fc80",
+    "validation/scripts/setup_metadata.py": "735e94f9fbcea10c6ee735e9f94d03ff693ee55c9b44133f7f5588b8c5e8c099"
+  },
+  "started_utc": "20261104T113439Z",
+  "status": "failed",
+  "working_source_changed_during_run": false
+}

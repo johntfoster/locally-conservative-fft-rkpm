@@ -1,49 +1,42 @@
 \section{Conservation and consistency details}
 \label{sec:appendix:conservation}
 
-Take $v_h=\ind{I}$ in \eqref{eq:mixed-weak}. Its broken gradient is zero;
-on an interface oriented out of cell $I$,
+Take $v_h=\ind{I}$ in the pressure rows of \eqref{eq:cwf-quotient}, whose
+unconstrained form is \eqref{eq:mixed-weak}. Its smooth coefficient vector
+and within-cell gradient vanish. On an interface oriented out of cell $I$,
 \begin{equation}
 \jump{\ind{I}}_{IJ}=1.
 \label{eq:app-jump-test}
 \end{equation}
-The volume, adjoint interior lifting, and boundary adjoint terms vanish.
-The remaining consistency, penalty, and boundary-data lifting terms give
+The remaining interior terms and boundary reactions give
 \begin{equation}
-\sum_{J\in\mc N(I)}\left[-|e|\avg{kDp_h\cdot\nIJ}
-+|e|\tau_e(o_I-o_J)\right]
-+\sum_{f\subset\partial\OmI\cap\partial\Omega}
-|f|[-k_ID_Ip_h\cdot n_f+\beta_f(p_f-g_f)]=V_Iq_I.
+\begin{aligned}
+&\sum_{J\in\mc N(I)}|e|\left[-\avg{\boldsymbol{\Lambda}\nabla p_h^{\mathrm{RK}}}_{IJ}
+\cdot\nIJ+\tau_e(c_I-c_J)\right]\\
+&\quad-\sum_{f\subset\partial\OmI\cap\partial\Omega}
+|f|\mbf n^{f}\cdot\boldsymbol{\Lambda}_I\nabla p_h^{\mathrm{RK}}(\mbf x^{f})
++\sum_{\ell\in\mc B(I)}\lambda_\ell=V_Iq_I.
+\end{aligned}
 \label{eq:app-balance-derivation}
 \end{equation}
-This is the boundary-inclusive enrichment row. Reversing a face reverses both
-the normal and enrichment jump,
-\begin{equation}
-F_{JI}=-F_{IJ}.
-\label{eq:app-antisymmetry}
-\end{equation}
-Evaluating each face once and scattering opposite signs preserves this
-pairwise identity without requiring two numerically identical evaluations.
+Here $\mc B(I)$ is the set of boundary-cell and physical-side groups owned
+by cell $I$. For each group, $\sum_{f\in\ell}|f|/L_\ell=1$, so distributing
+its reaction as in \eqref{eq:cwf-reaction-flux} recovers exactly the boundary
+flux sum in \eqref{eq:local-balance}. The mean multiplier has no contribution
+because its coefficient vector is $a=(V,0)$.
 
-For the baseline gradient smoothing,
+The support-local correction in \eqref{eq:nsni-test-correction} enforces
 \begin{equation}
-D_I\RKal_J=\frac1{V_I}\sum_{f\subset\partial\OmI}|f|\RKal_J(\mbf x_f)n_{If}.
-\label{eq:app-correction}
-\end{equation}
-Partition of unity and closed-cell geometry give
-\begin{equation}
-\sum_JD_I\RKal_J=\frac1{V_I}\sum_f|f|n_{If}=0.
-\label{eq:app-correction-sum}
-\end{equation}
-For $p=c+\mbf d\cdot\mbf x$, linear reproduction gives $D_Ip=\mbf d$,
-and cancellation of shared facets yields
-\begin{equation}
-\sum_I V_Ik\mbf d\cdot D_I\RKal_J
-=k\mbf d\cdot\sum_{f\subset\partial\Omega}|f|\RKal_J(\mbf x_f)n_f.
+\sum_I V_I\widetilde{\mbf G}_{IJ}=\mbf b_J.
 \label{eq:app-linear-exact}
 \end{equation}
-With the same boundary quadrature, the Nitsche consistency term cancels this
-boundary contribution. The remaining adjoint and penalty terms cancel their
-Dirichlet lifts when the total trace equals the prescribed linear field.
-This explains the nonhomogeneous patch test. It is not a proof of convergence
-for arbitrary solutions or stability for every penalty.
+For a constant mobility tensor and an affine pressure, the direct RK gradient
+is constant, so this identity matches its smooth volume contribution to the
+boundary integration. The implicit-gradient field of an affine pressure is
+also constant, and its derivative contributes no stabilization. These
+properties explain the smooth operator's linear consistency
+\cite{hillman2016accelerated}. The enriched construction additionally
+requires the interior couplings, total boundary constraints, and reactions;
+its assembled nonhomogeneous patch tests are reported in
+\cref{sec:results-patch}. Those tests do not establish convergence for arbitrary
+solutions or stability for every particle cloud and penalty.
