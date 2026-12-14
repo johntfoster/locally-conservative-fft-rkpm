@@ -1,0 +1,260 @@
+{
+  "generated_by": "validation/scripts",
+  "git_revision": "af39494589e60e9103d02f2297be3472515d8ef6",
+  "name": "fc_darcy_convergence",
+  "numerical_source_sha256": {
+    "environment.yml": "6d4646e4aa688f0e7d5607450b5bd8c0c22266d83d67201bb0882b1a9cbea364",
+    "requirements.txt": "e6279b1e4e75995c2052cba9fce8f19e68f63d14ee2bd3701c2d8d12bb04b78e",
+    "rkpm/__init__.py": "f8a2d53c49f6aecfe5b3209a19a9cc71f557c39aa57cb4c46b3ea250814d8fee",
+    "rkpm/artifacts.py": "458a3eb197167b927105b9566b0707405ade96ac067c24e0f87991c3682eecb5",
+    "rkpm/cloud.py": "7408ceec8939093d71431a4b85252f39d2b242695b0c4f2a5092a0e48de02f6c",
+    "rkpm/cwf.py": "ad5ef77f92a4803e90906f559cacc1e303fda2ee8836dfc0fd0316e45d6781ba",
+    "rkpm/domains.py": "0e09061f23ca89d9022304ab79123bd0ebcd25e6f34ed8d0c001267eb5612546",
+    "rkpm/eg.py": "ddd92b3a0807cea9629e3bb85f68a48636417d257fe1e7d8350224c59a1d465e",
+    "rkpm/fc_darcy.py": "dd9a14eaf55370dfd9927eaec203e7724fadb35aa681cebcd86ac51aad6a0520",
+    "rkpm/fcrkpm.py": "ecc1560f5e57eaacef906636bc2acf79ae3cefb453d1f82051a4dc55a45f1d3b",
+    "rkpm/fft.py": "a01a754a2f666039500eb994abdcd3af584df6e665a07b535d02a5e7bcc280aa",
+    "rkpm/kernel.py": "54e940c73598c31dd967fdd33b915bfaa7edf4ae474333250e428f1a3f0b782e",
+    "rkpm/krylov.py": "84a5afe6a11f755f5f92628c75bf7cd9e2a31f8bebc879c9ad681d25e03c5c1f",
+    "rkpm/nsni.py": "b2ef6ad1d24d50e1581804360382eb51e570afdc427af28b1e098acdaf0492ba",
+    "rkpm/periodic_flow.py": "999dbe872892a85ca039c290cb50bb45a84e1b6475d2c8bd0415b8516f497950",
+    "rkpm/periodic_transport.py": "cf04d17fd3fb44f46b2b2b0f7b63ae694d36ab4439ca6465855530e5abe51b38",
+    "rkpm/spectral_pressure.py": "4338352026c1126320a9d2677a461eddd476b605a42067bdfc92df71b6151159",
+    "rkpm/transfer.py": "251977716b28b2083efd6442ff599afc75b23a633432fd0ca753ca0b2737720c",
+    "rkpm/vci.py": "ca7780145a18c049bcf009abe372bbe43c0ccbbbd4ae7c573e0030cf0d5d4a2b",
+    "rkpm/window.py": "4f2f24bddffaea40eca3c3406f6e0cef48e89a5067fa6d3ab217e8ee82f8acc6",
+    "validation/scripts/check_buckley_leverett.py": "338624f301f4f7be211ec5c0696f85ec9e616e405b77e85b638b99fbfba9ce40",
+    "validation/scripts/check_cellwise_conservation.py": "8cf6afe8bcd3af877f8baaf464d9ecd63fb9886709347356abcbc02cfbe7a9cd",
+    "validation/scripts/check_fc_darcy.py": "dfd07408da4419ea7a817b063ea74de16ef17472a90ad197f3eca43707ada729",
+    "validation/scripts/check_fft_equivalence.py": "ff7988d99f820d26be83b1573b69b75fc0e2d264e33d72a07f690ccbadf9b209",
+    "validation/scripts/check_formulation_comparison.py": "c0241b68044ba5cc4bb8042c9e9a6f7a1cecc6fe8ae3b617eecd19bfce1b69c9",
+    "validation/scripts/check_manufactured_convergence.py": "0ebab1488b17e2c047b2f8ea4a5f16cf1e4260039ecb71e235e0f6464da98f46",
+    "validation/scripts/check_patch_test.py": "aa9db366857bc343c8738a9892b053d09107ecbec2dc05cf9f0eb8bfc0bdc332",
+    "validation/scripts/check_periodic_flow.py": "0f80f84bb74a02bd37da76b1cbf806676e8134c7c225c9bf9dab5e023e17b2e5",
+    "validation/scripts/check_periodic_transport_refinement.py": "24a2ed5cedae82ffec631b067705c6dc49819df03f450821943f8c2f9326fe30",
+    "validation/scripts/check_perturbed_sensitivity.py": "82d6d04abb85586fdd862f98b948aeccbea8f1d6e1bf98188c73bc77a86a9f9d",
+    "validation/scripts/check_pressure_scaling.py": "e34bb77f3aa2a7121c0c266d6125b0e7b416f40717d29ebed810e46d1c32ef4f",
+    "validation/scripts/check_stabilization_spectrum.py": "bcbad917f0af494ed58a87a20c68b1535cca61faf659c741b813535f11d41ff9",
+    "validation/scripts/hillman_boundary_quadrature.py": "2e4782787843d0f64292c26eb31d8a49d1d84f6934a095d7090d390094ce6226",
+    "validation/scripts/hillman_convergence_sensitivity.py": "dc95fcd110b2f6b5832168ba24cef2cd8e346247f05a278bad9ee4123fdd0c4e",
+    "validation/scripts/hillman_factorial.py": "9bb584141e4fea3a89fb4b84f3be9529ac680dc3e4a871387ffb2f74b6cc60b7",
+    "validation/scripts/hillman_historical_audit.py": "bced6de8c006ddc8a8d02aa0621462de48ac95b14ea966b913813458a7e74b86",
+    "validation/scripts/hillman_recheck_formulations.py": "170ef1bcb0a6e6d73c8676649f5b63d3d2a570251fef4deaa944912b1943fc80",
+    "validation/scripts/setup_metadata.py": "735e94f9fbcea10c6ee735e9f94d03ff693ee55c9b44133f7f5588b8c5e8c099"
+  },
+  "numpy": "2.5.3",
+  "results": {
+    "cases": [
+      {
+        "box": [
+          20,
+          20
+        ],
+        "constraints": 65,
+        "csr_apply_samples": [
+          4.4864005758427083e-05,
+          4.196800000499934e-05,
+          4.032200376968831e-05
+        ],
+        "csr_apply_seconds": 4.196800000499934e-05,
+        "direct_assembly_seconds": 0.4042659919941798,
+        "direct_balance": 5.436578502370661e-18,
+        "direct_l2_relative_error": 0.001218619285120682,
+        "direct_solve_seconds": 0.025976834003813565,
+        "fc_apply_samples": [
+          0.0021236369939288124,
+          0.0021362699917517602,
+          0.0021826660085935146
+        ],
+        "fc_apply_seconds": 0.0021362699917517602,
+        "fc_balance": 1.1574487553755705e-11,
+        "fc_iterations": 23,
+        "fc_preconditioner_seconds": 0.011386130994651467,
+        "fc_residual": 3.9122741097948973e-13,
+        "fc_setup_seconds": 0.054770905000623316,
+        "fc_solve_seconds": 0.09093339600076433,
+        "fc_trace_error": 1.6431300764452317e-14,
+        "l2_relative_error": 0.0012186192851117905,
+        "matrix_nonzeros": 19770,
+        "n": 16,
+        "pressure_difference": 3.8511793580553455e-13,
+        "unknowns": 512
+      },
+      {
+        "box": [
+          35,
+          35
+        ],
+        "constraints": 129,
+        "csr_apply_samples": [
+          0.00011904099665116519,
+          0.0001229350018547848,
+          0.0001157609949586913
+        ],
+        "csr_apply_seconds": 0.00011904099665116519,
+        "direct_assembly_seconds": 1.3868223369936459,
+        "direct_balance": 2.1119894562551827e-17,
+        "direct_l2_relative_error": 0.0003312941436266263,
+        "direct_solve_seconds": 0.21534579900617246,
+        "fc_apply_samples": [
+          0.002884611996705644,
+          0.0032675640104571357,
+          0.0031203690014081076
+        ],
+        "fc_apply_seconds": 0.0031203690014081076,
+        "fc_balance": 4.549183467673179e-11,
+        "fc_iterations": 30,
+        "fc_preconditioner_seconds": 0.04008862499904353,
+        "fc_residual": 1.87193233863364e-13,
+        "fc_setup_seconds": 0.10486503600259311,
+        "fc_solve_seconds": 0.16811047299415804,
+        "fc_trace_error": 2.4424906541753444e-14,
+        "l2_relative_error": 0.0003312941436160404,
+        "matrix_nonzeros": 84634,
+        "n": 32,
+        "pressure_difference": 3.697189039295057e-13,
+        "unknowns": 2048
+      },
+      {
+        "box": [
+          70,
+          70
+        ],
+        "constraints": 257,
+        "csr_apply_samples": [
+          0.00046412000665441155,
+          0.0004492060106713325,
+          0.0004364380001788959
+        ],
+        "csr_apply_seconds": 0.0004492060106713325,
+        "direct_assembly_seconds": 5.168584587998339,
+        "direct_balance": 1.7890533477193258e-16,
+        "direct_l2_relative_error": 8.668918053250202e-05,
+        "direct_solve_seconds": 3.6154080760024954,
+        "fc_apply_samples": [
+          0.00774614600231871,
+          0.007555111005785875,
+          0.007439213994075544
+        ],
+        "fc_apply_seconds": 0.007555111005785875,
+        "fc_balance": 4.784725511202784e-10,
+        "fc_iterations": 35,
+        "fc_preconditioner_seconds": 0.24335645599057898,
+        "fc_residual": 4.1965534146327125e-13,
+        "fc_setup_seconds": 0.22242560501035769,
+        "fc_solve_seconds": 0.40202659599890467,
+        "fc_trace_error": 3.530509218307998e-14,
+        "l2_relative_error": 8.668918111152208e-05,
+        "matrix_nonzeros": 349530,
+        "n": 64,
+        "pressure_difference": 2.122393840536807e-12,
+        "unknowns": 8192
+      },
+      {
+        "box": [
+          132,
+          132
+        ],
+        "constraints": 513,
+        "csr_apply_samples": [
+          0.001993977988604456,
+          0.001979490989469923,
+          0.0019800509908236563
+        ],
+        "csr_apply_seconds": 0.0019800509908236563,
+        "direct_assembly_seconds": 14.144210047001252,
+        "direct_balance": 4.182392721269793e-16,
+        "direct_l2_relative_error": 2.2185938132488778e-05,
+        "direct_solve_seconds": 52.24828542499745,
+        "fc_apply_samples": [
+          0.01615991399739869,
+          0.01985402699210681,
+          0.023065429995767772
+        ],
+        "fc_apply_seconds": 0.01985402699210681,
+        "fc_balance": 1.5431877164491133e-09,
+        "fc_iterations": 48,
+        "fc_preconditioner_seconds": 1.4169799299997976,
+        "fc_residual": 7.482361277145777e-13,
+        "fc_setup_seconds": 0.5756644479988609,
+        "fc_solve_seconds": 1.4341546389914583,
+        "fc_trace_error": 8.260059303211165e-14,
+        "l2_relative_error": 2.2185937472253115e-05,
+        "matrix_nonzeros": 1419994,
+        "n": 128,
+        "pressure_difference": 3.2119818957343504e-12,
+        "unknowns": 32768
+      },
+      {
+        "box": [
+          264,
+          264
+        ],
+        "constraints": 1025,
+        "fc_apply_samples": [
+          0.15069229299842846,
+          0.13654732600844,
+          0.13881383500120137
+        ],
+        "fc_apply_seconds": 0.13881383500120137,
+        "fc_balance": 6.565031611166207e-09,
+        "fc_iterations": 53,
+        "fc_preconditioner_seconds": 10.049590654991334,
+        "fc_residual": 5.515588517593514e-13,
+        "fc_setup_seconds": 1.652400243008742,
+        "fc_solve_seconds": 6.945365956999012,
+        "fc_trace_error": 1.0791367799356522e-13,
+        "l2_relative_error": 5.612475593240129e-06,
+        "n": 256,
+        "unknowns": 131072
+      }
+    ],
+    "fitted_rate": 1.9425184270570752,
+    "max_fc_balance": 6.565031611166207e-09,
+    "max_fc_residual": 7.482361277145777e-13,
+    "max_pressure_difference": 3.2119818957343504e-12,
+    "passes": true,
+    "setup": {
+      "direct_max": 128,
+      "edge_quadrature_subdivisions": 8,
+      "equivalence_mobility": "exp(sin(2 pi x) cos(2 pi y))",
+      "eta": 4.0,
+      "exact": "1+x+sin(pi x) sin(pi y)",
+      "gates": {
+        "direct_balance": 1e-10,
+        "fc_balance": 1e-07,
+        "min_rate": 1.5,
+        "operator": 1e-12,
+        "pressure": 1e-08,
+        "residual": 1e-11,
+        "trace": 1e-10
+      },
+      "mobility": 1.0,
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+      "python": "3.14.7",
+      "repeats": 3,
+      "seed": 20261214,
+      "sizes": [
+        16,
+        32,
+        64,
+        128,
+        256
+      ],
+      "source": "2 pi^2 sin(pi x) sin(pi y)",
+      "support_radius_in_spacings": 2.0,
+      "threads": {
+        "MKL_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      }
+    },
+    "successive_rates": [
+      1.8790628710313615,
+      1.9341888405564576,
+      1.9662064391504417,
+      1.9829363446936612
+    ]
+  },
+  "verification_category": "convergence"
+}

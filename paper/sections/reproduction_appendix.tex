@@ -1,189 +1,170 @@
 \section{Reproducibility}
 \label{sec:appendix:reproduction}
 
-This appendix records how every number reported in \cref{sec:results} is
-produced, so that the results can be regenerated rather than transcribed.
+This appendix records how every number in \cref{sec:results} is produced, so
+that the results can be regenerated rather than transcribed.
 
-\subsection{Companion implementation and environment}
+\subsection{Implementation and environment}
 
-The formulation is implemented in the companion Python package
-\texttt{rkpm}, whose repository home is
+The formulation is implemented in the companion Python package \texttt{rkpm},
+whose repository is
 \begin{center}
 \texttt{https://github.com/johntfoster/locally-conservative-fft-rkpm}
 \end{center}
-The frozen release is also supplied as an offline supplement. Its exact commit
-is recorded in the supplement's \texttt{release.json}; restoration and
-verification commands are given in \texttt{docs/SUPPLEMENT.md}.
-The repository URL identifies the project, not a claim that every local review
-revision is already published there.
-The numerical package uses \texttt{numpy} and \texttt{scipy}; plotting uses
-\texttt{matplotlib}, tests use \texttt{pytest}, and PDF construction requires
-a LaTeX toolchain. The requirements specify compatible version ranges rather
-than an exact environment lock. Every validation artifact additionally
-stores the \texttt{numpy} version and the Git revision of the source tree that
-generated it, so an artifact can be traced to the code that produced it.
+The URL identifies the project; it is not a claim that every local revision
+has been published there. The direct discretizations are in
+\texttt{rkpm/kernel.py}, \texttt{rkpm/nsni.py}, \texttt{rkpm/cwf.py} and
+\texttt{rkpm/eg.py} (the SCNI--Nitsche baseline). The fast-convolving
+operators are in \texttt{rkpm/fcrkpm.py}, the bounded fast-convolving Darcy
+solver in \texttt{rkpm/fc\_darcy.py}, and the periodic operator and its
+batched array form in \texttt{rkpm/periodic\_flow.py} and
+\texttt{rkpm/spectral\_pressure.py}. The package uses \texttt{numpy} and
+\texttt{scipy}; plotting uses \texttt{matplotlib}, and tests use
+\texttt{pytest}. The requirements specify compatible version ranges, and the
+resolved environment of the recorded run is stored under
+\texttt{provenance/}.
 
 \subsection{Running the verification suite}
 
-From the frozen checkout, create and activate the manifest-defined environment:
+Create and activate the environment defined by the manifest, then run the
+tests and the validation drivers:
 \begin{verbatim}
 conda env create -f environment.yml
 conda activate locally-conservative-fft-rkpm
 make test
 make validate
 \end{verbatim}
-A system LaTeX installation providing \texttt{latexmk}, PDFLaTeX and BibTeX is
-required separately for the manuscript build. The recorded execution used this
-manifest-created conda environment; \texttt{make setup} is an optional pip
-installation target, not the environment-creation command used for the release.
-The unit tests exercise the reproducing conditions, the enriched assembly, and
-the conservation identities directly. The validation target runs the
-pressure, operator, and transport verification scripts. The VC--NSNI
-results are selected from the \texttt{vc\_nsni\_cwf2} records in
-\texttt{formulation\_comparison.json}. That driver checks nonhomogeneous
-patch-test errors, boundary pressure errors, equation residuals,
-boundary-inclusive balance, decreasing manufactured error with a stated
-minimum fitted rate, linear-field identities, and solvability of constrained
-small systems. The full suite also retains the earlier boundary-smoothed
-regression checks and their artifacts, including failed records; these
-are not used as evidence for VC--NSNI. The
-periodic flow drivers additionally compare
-complete stabilized pressure operators, sparse and FFT pressure solvers, and
-coupled two-dimensional transport, followed by spatial and temporal saturation
-refinement. The complete pipeline, including
-figure generation, the manuscript build, and the provenance check, is invoked
-by \texttt{make~reproduce}.
+A LaTeX installation with \texttt{latexmk}, pdf\LaTeX{} and BibTeX is needed
+for the manuscript. \texttt{make reproduce} runs the complete chain:
+validation, figures, manuscript build, provenance record and repository
+audit. The validation drivers set one thread for the numerical libraries and
+use one-thread FFTs, so the timings are one-thread measurements. The host was
+shared with unrelated jobs during the recorded runs, so absolute times are
+inflated and somewhat variable; comparisons within one table were made in
+the same run and indicate relative cost only.
 
 \subsection{From artifacts to manuscript}
 
-Each verification script writes a machine-readable artifact under
-\texttt{validation/}, in both JSON and CSV form. A single emitter,
-\texttt{validation/scripts/emit\_paper\_macros.py}, runs last and reads those
-artifacts to write the macro definitions and the table bodies consumed by the
-manuscript. Reported experimental quantities, table entries, and rates are
-inserted through macros or generated table rows rather than entered by hand.
-The emitter rejects a missing required artifact field instead of substituting
-a partial or default value. Numerical-source freshness, regenerated-output
-agreement, and provenance are checked by the full reproduction and repository
-audit pipeline. Compiling the manuscript alone consumes the existing generated
-inputs and does not establish that they are current.
+Each validation driver writes a JSON and a CSV artifact under
+\texttt{validation/}. Every artifact records the SHA-256 digest of every
+numerical source file at run time, together with the parent Git revision and
+library versions. The provenance check accepts the evidence only if all
+artifacts share one set of digests and those digests match the current
+sources. A single emitter, \texttt{validation/scripts/emit\_paper\_macros.py},
+reads the artifacts and writes the macros and table rows used in the
+manuscript. It refuses a missing artifact or field, or a failed required gate,
+instead of substituting a value. Figures are drawn from the same artifacts
+and typeset as PGF in the manuscript's fonts. Failed runs are kept under
+\texttt{validation/failed/} and are never overwritten by later passing runs.
 
-The particle perturbations are seeded. Numerical results are compared with
-stated tolerances because library implementations and floating-point evaluation
-order may differ across environments. Wall-clock timings are informational and
-are not expected to reproduce bitwise. A source revision identifies committed
-code only; source digests or a clean-tree record are also needed when validating
-a working tree.
+Particle perturbations are seeded, and numerical comparisons use stated
+tolerances, because library implementations and the order of floating-point
+evaluation may differ between environments. Wall-clock timings are
+informational and are not expected to reproduce exactly. Archived same-host
+CPU/GPU measurements made with an earlier implementation (revision
+\texttt{1b1493a}) remain in \texttt{validation/hardware/}. They are audited
+against that revision's source and are not reported in this paper.
 
 \subsection{Recorded numerical setups}
 \label{sec:appendix:setups}
 
-Unless explicitly distinguished below, the Darcy experiments use the unit
-interval or unit square, a linear reproducing basis, and the radial cubic
-window with radius $a=\num{\SetupRadius}h$. Uniform particles are cell centers.
-Perturbed clouds displace each coordinate independently and uniformly in
-$[-\num{\SetupDelta}h,\num{\SetupDelta}h]$, using seed \SetupSeed{}, then clip
-to the domain; one-dimensional particles are sorted. The two-dimensional
-control volumes are exact clipped Voronoi polygons, reducing to Cartesian cells
-on regular lattices; one-dimensional cells use exact midpoint segments.
-For an edge of length $L$, we use $\lceil\num{\SetupEdgeQuadrature}L/
-\sqrt{|\Omega|/N}\rceil$ subdivisions, with two-point Gauss quadrature on each.
-This subdivision changes only the boundary integration rule, not the geometry.
-Unless swept, the interior coefficient is $\eta=\num{\SetupEta}$. All Darcy data below apply
-on the entire physical boundary, not only inlet and outlet sides.
+Unless stated otherwise, the Darcy experiments use the unit interval or the
+unit square, the linear basis, and the radial cubic window with radius
+$a=\num{\SetupRadius}h$. Uniform particles are cell centers. Perturbed clouds
+shift each coordinate independently and uniformly in
+$[-\num{\SetupDelta}h,\num{\SetupDelta}h]$ and clip to the domain; the gated
+comparison uses seed \ComparisonSeed{}, and one-dimensional particles are sorted. Control
+volumes are exact clipped Voronoi polygons (square cells on regular lattices)
+or exact midpoint segments in one dimension. An edge of length $L$ receives
+$\lceil\num{\SetupEdgeQuadrature}L/\sqrt{|\Omega|/N}\,\rceil$ subdivisions,
+with two-point Gauss quadrature on each and a relative tolerance that keeps
+roundoff in $L$ from adding a subdivision. Unless swept, the interior penalty
+is $\eta=\num{\SetupEta}$. Bounded problems prescribe pressure on the entire
+boundary.
 
 \begin{description}
-\item[VC--NSNI pressure checks.] Unit-mobility patch tests prescribe
-$p=1+2x$ in one dimension and $p=1+2x+3y$ in two dimensions, with zero source.
-Patch sizes per direction are \ComparisonPatchSizesOne{} and
-\ComparisonPatchSizesTwo{}, respectively. The nonhomogeneous manufactured
-sequence uses \ComparisonSizes{} particles per direction and the pressure
-and source in \eqref{eq:manufactured}. Both cloud types are used.
-Conservation checks use \ComparisonConservationGrid{} particles per direction,
-source $q=1$, and boundary data $p=1-x$. Scalar mobility is
-\num{\NamedComparisonContrast} for $x<\num{\MaterialInterface}$ and unity
-elsewhere, with $\eta\in\{\ConservationEtaValues\}$. The tensor cases replace
-$k_I$ by $k_I\mbf R\operatorname{diag}(\NamedComparisonAnisotropy,1)\mbf R^{\mathsf T}$,
-where $\mbf R$ rotates through \num{\TensorAngle} radians. The material interface
-is sampled at particles. Total pressure is constrained at selected boundary
-points. Algebraic and singular-value checks use \ComparisonAlgebraGrid{}
-particles per direction on both cloud types.
-\item[Periodic operators and timing.] Equivalence uses \FFTGridN{} particles
-per direction, radius $a=\num{\SetupRadius}h$, smooth and random fields, and
-random seed \FFTSeed{}. First derivatives are checked in one and two
-dimensions. The reported crossover table is two-dimensional, with
-\TimingSizes{} particles per direction and radius factors
-\TimingRadiusFactors{}. Ratios use medians of \TimingRepeats{} warmed
-applications, cached kernel transforms, and uncached input transforms.
-The recorded CPU is \TimingCPU{}; the OpenBLAS and OpenMP thread environment
-settings are \TimingBLASThreads{} and \TimingOMPThreads{}, respectively.
-These environment settings are recorded controls, not a measurement of active
-hardware threads. Library and operating-system details accompany the artifact.
-\item[Transport.] The separate one-dimensional analytical benchmark retains
-its recorded boundary-smoothed pressure solve, with the common support radius,
-interior coefficient $\eta=\num{\SetupEta}$, and Nitsche boundary coefficient
-$\gamma=\num{\SetupGamma}$. It transfers the mean computed interface flux
-to a constant-velocity upwind update. This benchmark supplies transport
-verification, not evidence for the NSNI pressure operator. Its saturation
-conditions, timestep, and error definitions are given in \cref{sec:results-bl}.
-The coupled periodic displacement uses NSNI throughout.
+\item[Gated pressure checks.] Unit-mobility patch tests prescribe $p=1+2x$ in
+one dimension and $p=1+2x+3y$ in two, with zero source, on
+\ComparisonPatchSizesOne{} and \ComparisonPatchSizesTwo{} particles per
+direction. The manufactured sequence uses \ComparisonSizes{} particles per
+direction and \eqref{eq:manufactured}, on both cloud types. Conservation
+checks use \ComparisonConservationGrid{} particles per direction, $q=1$ and
+$p_0=1-x$. Scalar mobility is \num{\NamedComparisonContrast} for
+$x<\num{\MaterialInterface}$ and one elsewhere, and
+$\eta\in\{\ComparisonEtaSweep\}$. The tensor cases replace $k_I$ by
+$k_I\mbf R\operatorname{diag}(\NamedComparisonAnisotropy,1)\mbf R^{\mathsf T}$,
+where $\mbf R$ rotates by \num{\TensorAngle} radians. Algebraic and
+singular-value checks use \ComparisonAlgebraGrid{} particles per direction.
+\item[Cloud sensitivity.] Seeds \SensitivitySeeds{} at \SensitivitySizes{}
+particles per side, the manufactured problem \eqref{eq:manufactured}, and both
+methods.
+\item[Fast-convolving operators.] Entrywise checks use \FCDenseN{} particles
+per side in one and two dimensions with supports \FCDenseSupports{} spacings.
+Field checks use \FCFieldN{} particles per side, support
+$\num{\FCBoundedSupport}h$ (bounded) or $\num{\FCPeriodicSupport}h$ (periodic), and random seed
+\FFTSeed{}. Timing uses supports \TimingRadiusFactors{} spacings and
+\TimingSizes{} particles per side, with the two largest supports limited to
+$n\le256$ by the memory of direct assembly. Times are medians of
+\TimingRepeats{} warmed applications on one thread on the recorded CPU
+(\TimingCPU); the thread settings are recorded controls.
+\item[Bounded fast-convolving Darcy solves.] Equivalence uses mobility
+$\exp[\sin(2\pi x)\cos(2\pi y)]$, \FCDarcyEquivalenceSizes{} particles per
+side and supports \FCDarcyEquivalenceSupports{} spacings. Convergence uses
+unit mobility and \FCDarcySizes{} particles per side, with direct solves up
+to $n=\FCDarcyDirectMax$. Restarted GMRES stops at true relative residual
+\num{\FCDarcyResidualGate}.
+\item[Transport benchmark.] The one-dimensional Buckley--Leverett problem
+obtains its constant total velocity from the SCNI--Nitsche baseline pressure
+solve (Nitsche coefficient $\gamma=\num{\SetupGamma}$), taking the mean of
+the computed interface fluxes. It tests transport, not the VC--NSNI pressure
+operator.
+\item[Pressure scaling.] Lattices of \ScalingGrids{} particles per side hold
+the initial saturation of the displacement, with the permeability and wells
+of \cref{sec:appendix:periodic-setup}. Each solve starts from zero. Sparse LU
+is run up to $n=\ScalingSparseMax$.
 \end{description}
-
-The precision available for extended arithmetic is platform-dependent;
-the recorded significand length and machine epsilon in
-\texttt{provenance/execution-environment.json} and
-the resolved environment in \texttt{provenance/conda-environment.yml}
-document the arithmetic used for reproduction.
-All stated acceptance tolerances remain unchanged across platforms.
-
 
 \subsection{Constrained-system residuals}
 \label{sec:appendix:residuals}
 
-For the non-periodic VC--NSNI/CWF--II extension, the artifact field
-\texttt{projected\_equation\_residual} stores the maximum absolute residual
-of the original system, including its pressure constraints and multipliers,
-before row and column rescaling. This residual is divided by the larger of
-unity and the maximum absolute right-hand-side entry. It therefore checks
-the full constrained equations rather than an explicitly projected residual.
-The boundary pressure error is the maximum absolute difference between the
-computed total pressure and its prescribed value at the selected boundary
-points. Each original cell-balance equation
-is checked separately using the boundary reaction flux.
+For the bounded VC--NSNI/CWF--II system, the recorded residual is the largest
+absolute residual of the original system \eqref{eq:cwf-quotient}, including
+constraints and multipliers, before any scaling. It is divided by the larger
+of one and the largest right-hand-side entry. The boundary pressure error is
+the largest difference between computed and prescribed total pressure at the
+constraint points. Every cell balance is checked separately with the boundary
+reaction flux.
 
-
-\subsection{Coupled periodic displacement setup}
+\subsection{Two-dimensional displacement setup}
 \label{sec:appendix:periodic-setup}
 
-The coupled example occupies a unit periodic square with particles at
-$(i/n,j/n)$ and square control volumes of area $h^2$, where $h=1/n$.
-The support radius is $a=\num{\PeriodicSupport}h$, and the interior penalty
-coefficient is $\eta=\num{\PeriodicPenalty}$. Permeability is prescribed by
+The displacement occupies the unit periodic square, with particles at
+$(i/n,j/n)$ and square control volumes of area $h^2$, $h=1/n$. The support
+radius is $a=\num{\PeriodicSupport}h$, and the interior penalty is
+$\eta=\num{\PeriodicPenalty}$. The permeability is
 \begin{equation}
 \kappa(x,y)=\exp\!\left[\log(\num{\PeriodicPermeabilityAmplitude})
 \sin(2\pi x)\cos(2\pi y)\right].
 \label{eq:periodic-permeability}
 \end{equation}
-The water and oil mobilities are $\lambda_w=S^2$ and
-$\lambda_o=(1-S)^2/\num{\PeriodicViscosityRatio}$, respectively.
-Porosity is \num{\PeriodicPorosity}, and the initial water saturation is
-\num{\PeriodicInitialSaturation}. All variables are nondimensional.
+The phase mobilities are $\lambda_w=S^2$ and
+$\lambda_o=(1-S)^2/\num{\PeriodicViscosityRatio}$. The porosity is
+\num{\PeriodicPorosity} and the initial water saturation is
+\num{\PeriodicInitialSaturation}; all quantities are nondimensional.
 
-Two Gaussian source profiles of width $\num{\PeriodicWellWidth}$ are
-centered at $(\PeriodicInjectionCenter)$ and $(\PeriodicProductionCenter)$.
-Distances are evaluated periodically, and each profile is normalized to unit
-integrated rate using the discrete cell volumes. Their difference defines
-the total source $q$, which therefore has zero discrete mean. The water
-source is $q_w=\max(q,0)+\min(q,0)f_w(S)$: injection supplies pure water
-and production removes water at the local fractional flow.
+Two Gaussian source profiles of width \num{\PeriodicWellWidth} are centered at
+$(\PeriodicInjectionCenter)$ and $(\PeriodicProductionCenter)$, with periodic
+distances. Each is normalized to unit integrated rate over the discrete cell
+volumes, and their difference is the total source $q$, which has zero
+discrete mean. The water source is $q_w=\max(q,0)+\min(q,0)f_w(S)$: injection
+supplies pure water and production removes water at the local fractional
+flow.
 
-The transport step is limited by CFL factor \num{\PeriodicCFL} and maximum
-step $\num{\PeriodicDtMax}$, with the last step shortened to the prescribed
-final time. For viscosity ratio $m$, the quadratic fractional-flow law has
-the conservative derivative bound $(m+1)^2/(2m)$ on the physical saturation
-interval. The outgoing-flow scale includes production. All methods update
-mobility at every step and use the same source and upwind flux convention.
-The FFT implicit and relaxation solvers use pressure residual tolerance
-\num{\PeriodicPressureTolerance}; sparse LU is checked against its
-recomputed residual and cell fluxes independently summed with the appropriate
-inward or outward signs.
+The transport step is limited by Courant factor \num{\PeriodicCFL} and maximum
+step \num{\PeriodicDtMax}, and the last step is shortened to reach the final
+time. For viscosity ratio $m$, the quadratic fractional flow has the
+derivative bound $(m+1)^2/(2m)$ on $[0,1]$. The outgoing flow scale includes
+production. All solvers update the mobility at every step and use the same
+source and upwind convention. The iterative solvers stop at true relative
+residual \num{\PeriodicPressureTolerance}. Sparse LU is checked by its
+recomputed residual and by cell fluxes summed independently.

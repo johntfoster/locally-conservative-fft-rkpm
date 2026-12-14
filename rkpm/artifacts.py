@@ -56,6 +56,28 @@ def git_revision():
         return "unknown"
 
 
+def numerical_source_hashes(root=ROOT):
+    """SHA-256 of every numerical input, the identity of a validation run.
+
+    The inventory matches ``scripts/update_validation_provenance.py``: the
+    package, the validation drivers other than the macro emitter, and the two
+    environment specifications.
+    """
+    import glob
+    import hashlib
+    names = {'requirements.txt', 'environment.yml'}
+    for pattern in ('rkpm/*.py', 'validation/scripts/*.py'):
+        for path in glob.glob(os.path.join(root, pattern)):
+            rel = os.path.relpath(path, root).replace(os.sep, '/')
+            if rel != 'validation/scripts/emit_paper_macros.py':
+                names.add(rel)
+    out = {}
+    for name in sorted(names):
+        with open(os.path.join(root, name), 'rb') as stream:
+            out[name] = hashlib.sha256(stream.read()).hexdigest()
+    return out
+
+
 def artifact(name, category, results, **extra):
     """Build an artifact payload with its provenance envelope."""
     if category not in CATEGORIES:
@@ -65,6 +87,7 @@ def artifact(name, category, results, **extra):
         "verification_category": category,
         "generated_by": "validation/scripts",
         "git_revision": git_revision(),
+        "numerical_source_sha256": numerical_source_hashes(),
         "numpy": np.__version__,
         "results": results,
     }

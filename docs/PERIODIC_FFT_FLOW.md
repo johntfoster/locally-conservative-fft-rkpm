@@ -1,5 +1,11 @@
 # Periodic two-dimensional FFT flow implementation
 
+> **Status (2026-12-14).** The periodic operator is now evaluated in the fast-convolving
+> form of Jafarzadeh and Hillman (see `docs/FC_RKPM.md`); the direct reference sums over
+> periodic image particles. Statements below about the collapsed-stencil FFT
+> implementation and its CPU/HIP measurements refer to revision `1b1493a` and are
+> historical; they are not reported for the current implementation.
+
 This document records the extension under development for the 2026-09-25 goal.
 It is not an acceptance report. The canonical manuscript incorporates the
 extension. The CPU manuscript completed independent review; newly added AMD

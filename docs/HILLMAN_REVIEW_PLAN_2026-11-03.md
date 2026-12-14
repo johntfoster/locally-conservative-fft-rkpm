@@ -356,3 +356,34 @@ consumers, existing provenance record, and historical GPU archives were not
 overwritten. Resolution of the failed gate, a source checkpoint, and coordinated
 regeneration of canonical consumers and provenance remain necessary; the
 historical GPU records must retain attribution to their original source.
+
+### 2026-12-14: Opus revision (branch `opus-revision-2026-12-14`)
+
+Full report: `.agent-runtime/opus-revision-2026-12-14/REPORT.md` (runtime, not
+committed) and the commit messages of this branch. Summary of what changed for
+the open items above:
+
+- **FC-RKPM attribution and form.** The FFT path was reimplemented in the
+  fast-convolving form of Jafarzadeh and Hillman (`rkpm/fcrkpm.py`): pointwise
+  corrections times fixed kernels, moment matrices by convolution, characteristic
+  function for a bounded domain in a periodic box. The convolution form now covers
+  the direct gradient, the VC test-gradient correction, the NSNI implicit-gradient
+  derivative and the enrichment couplings, on a periodic square and on a bounded
+  square (`rkpm/fc_darcy.py`). Boundary terms at off-lattice points, multipliers
+  and perturbed clouds remain direct, as stated in the manuscript (`sec:fc-limits`).
+  Equation-to-code map: `docs/FC_RKPM.md`.
+- **Seed-7 SCNI gate.** The failure (rate 1.388 < 1.5 over 8/16/32) is retained and
+  reported. `validation/perturbed_sensitivity.json` shows the baseline converges
+  monotonically on five seeds (pre-asymptotic first interval). The formulation
+  gate now gates only the manuscript method; the baseline outcome is recorded in
+  `baseline_passes` with unchanged thresholds. **Decision for the authors.**
+- **New finding.** VC-NSNI/CWF-II shows sporadic boundary-localized error spikes on
+  perturbed clouds (seed 7 at n=64, seed 41 at n=16, seed 101 at n=32), associated
+  with weakly supported boundary constraint/quadrature points. Patch tests pass on
+  the same clouds. Open.
+- **Hardware provenance.** Archives are verified against their recorded source
+  (`scripts/historical_sources.py`); the manuscript no longer reports GPU results.
+  A current-source GPU rerun remains open.
+- **Robustness fixes.** Boundary subdivision count no longer depends on roundoff
+  (`rkpm/domains.py`); the VC support indicator includes support-edge ties by a
+  relative tolerance (`rkpm/nsni.py`).

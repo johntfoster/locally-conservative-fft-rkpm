@@ -20,7 +20,7 @@
     "complete_prompt_history_available": false,
     "development_record": "Version-controlled sources, structured commit summaries, numerical artifacts, and simulated AI-review reports document development. They are not a complete prompt history. Simulated AI acceptance does not denote journal acceptance or completed human author review.",
     "session_coverage_record": null,
-    "model_record": "The September 25, 2026 completion workflow records GPT-6 Astra and a GPT-5.6 Terra coding worker through OpenAI Codex, coordinated using OpenClaw. Earlier model history is incomplete; metadata inherited from the template paper is not evidence of use on this project. The subsequent full FFT/2D revision is recorded in Codex session 01a0d95b-6194-7650-b2c1-dff4b01dd22e with GPT-6; no more specific model variant is asserted for that session."
+    "model_record": "The September 25, 2026 completion workflow records GPT-6 Astra and a GPT-5.6 Terra coding worker through OpenAI Codex, coordinated using OpenClaw. Earlier model history is incomplete; metadata inherited from the template paper is not evidence of use on this project. The subsequent full FFT/2D revision is recorded in Codex session 01a0d95b-6194-7650-b2c1-dff4b01dd22e with GPT-6; no more specific model variant is asserted for that session. The December 14, 2026 revision, which rewrote the manuscript, derived and implemented the fast-convolving form of the pressure operator, reran the numerical studies and conducted simulated reviews, was performed with Anthropic Claude Code using Claude Opus 5.5 (claude-opus-5-5)."
   },
   "uses": [
     "drafting and critiquing manuscript prose",
@@ -56,6 +56,17 @@
         "workflow orchestration; model identities recorded above"
       ],
       "model_versions_status": "orchestrator_not_independent_model"
+    },
+    {
+      "name": "Claude Code",
+      "provider": "Anthropic",
+      "model_versions": [
+        "Claude Opus 5.5"
+      ],
+      "model_versions_status": "recorded_current_workflow",
+      "model_identifiers": [
+        "claude-opus-5-5"
+      ]
     }
   ]
 }

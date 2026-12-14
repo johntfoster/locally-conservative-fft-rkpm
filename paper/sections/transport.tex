@@ -1,79 +1,73 @@
-\section{Conservative pressure-to-transport transfer}
+\section{Conservative transfer to phase transport}
 \label{sec:transport}
 
-When water displaces oil, a pressure imbalance would act as an artificial
-source in the saturation calculation. We therefore use the conservative
-pressure flux directly to transport the phases. Each face carries one total
-flow rate, shared by its two adjacent cells. If $S_I$ is the water saturation,
-$\phi_I$ the porosity, and $F^w_f$ the outward water flux at a physical
-boundary, the water balance is
+When water displaces oil, any imbalance in the pressure fluxes would act as a
+spurious source in the saturation equation. We therefore transport the phases
+with the conservative face fluxes of \eqref{eq:local-balance} directly. Each
+face carries one total flow rate $F^t$, shared by its two cells. If $S_I$ is
+the water saturation of cell $I$, $\phi_I$ its porosity, and $F^w_f$ the
+outward water flux on a physical boundary segment, the water balance of the
+cell is
 \begin{equation}
 V_I\phi_I\frac{\dd S_I}{\dd t}
 +\sum_{J\in\mc N(I)}F^w_{IJ}
-+\sum_{f\subset\partial\OmI\cap\partial\Omega}F^w_f=Q_I^w.
++\sum_{f\subset\partial\OmI\cap\partial\Omega}F^w_f=Q_I^w,
 \label{eq:saturation-balance}
 \end{equation}
-The right-hand side is the water source rate in the cell. For the
-gravity-free, zero-capillarity model considered in the benchmark, the water
-flow rate is the total flow rate multiplied by the upstream water fraction:
+where $Q_I^w$ is the water source rate in the cell. Without gravity or
+capillarity, the water flow rate is the total flow rate times the upstream
+water fraction,
 \begin{equation}
-F^w_{IJ}=\fw(S^{\mathrm{up}}_{IJ})F^t_{IJ},\qquad
+F^w_{IJ}=\fw(S^{\mathrm{up}}_{IJ})\,F^t_{IJ},\qquad
 S^{\mathrm{up}}_{IJ}=\begin{cases}S_I,&F^t_{IJ}\ge0,\\S_J,&F^t_{IJ}<0.\end{cases}
 \label{eq:phase-flux}
 \end{equation}
-Both cells use the same upstream saturation. Reversing the orientation changes
-only the total-flux sign, so
+Both cells use the same upstream saturation, and reversing the orientation
+changes only the sign of $F^t$, so
 \begin{equation}
 F^w_{IJ}=-F^w_{JI}.
 \label{eq:phase-antisymmetry}
 \end{equation}
-The shared interior fluxes cancel when the cell updates are summed. What
-remains is the inventory balance
+The interior water fluxes therefore cancel in the sum over cells, leaving the
+inventory balance
 \begin{equation}
 \frac{\dd}{\dd t}\sum_I V_I\phi_I S_I
-=\sum_IQ_I^w-\sum_{f\subset\partial\Omega}F_f^w.
+=\sum_IQ_I^w-\sum_{f\subset\partial\Omega}F_f^w .
 \label{eq:phase-global}
 \end{equation}
-In an open column, water inventory is not constant: its change equals the
-integrated inlet supply minus outlet discharge. Pairwise cancellation is an
-algebraic property of the update, separate from its accuracy and stability.
+When water enters and leaves through the boundary, the inventory is not constant; its change equals the
+integrated supply minus the discharge. Like the pressure balance, this
+cancellation is an algebraic property of the update and is separate from its
+accuracy and stability.
 
-We use an implicit-pressure, explicit-saturation (IMPES) update for the
-coupled two-dimensional example. At each time step, saturation determines
-the phase mobilities. We solve the resulting pressure equations, evaluate
-the shared total fluxes, and advance the water balance by forward Euler
-upwinding. The water fraction is $f_w=\lambda_w/(\lambda_w+\lambda_o)$,
-and the scalar pressure mobility is $k=\kappa(\lambda_w+\lambda_o)$, where
-$\kappa$ is permeability. Injection supplies water at its prescribed phase
-fraction, while production removes water at the local $f_w$.
+\paragraph{IMPES update.}
+The two-dimensional example uses an implicit-pressure, explicit-saturation
+(IMPES) update. At each step the saturation sets the phase mobilities
+$\lambda_w$ and $\lambda_o$; the scalar pressure mobility is
+$k=\kappa(\lambda_w+\lambda_o)$ for permeability $\kappa$, and the water
+fraction is $\fw=\lambda_w/(\lambda_w+\lambda_o)$. We solve the pressure
+equations, evaluate the shared face fluxes, and advance
+\eqref{eq:saturation-balance} by forward Euler with upwinding. Injection
+supplies pure water, and production removes water at the local $\fw$.
 
-The one-dimensional Buckley--Leverett problem provides a separate analytical
-check. In that example, the pressure calculation supplies a constant total
-velocity and is performed once. Its uniform flux is represented by the mean
-of the computed interface fluxes. The coupled two-dimensional problem then
-tests the additional effect of updating mobility and resolving pressure as
-the displacement develops. Both examples neglect gravity and capillary
-pressure.
-
-When the water fractional flow increases with saturation, a sufficient
-time-step restriction accounts for the fastest propagation of a saturation
-change:
+When $\fw$ increases with saturation, a sufficient step restriction follows
+from the fastest propagation of a saturation change,
 \begin{equation}
 \Delta t\le\min_I\frac{V_I\phi_I}
 {\left(\sum_J\max(F^t_{IJ},0)+\sum_f\max(F_f^t,0)\right)
 \max_S|\fw'(S)|}.
 \label{eq:cfl}
 \end{equation}
-The one-dimensional experiment uses its recorded Courant--Friedrichs--Lewy
-(CFL) factor with this propagation-speed scale. Conservation follows from the
-flux update for any
-step, but an excessively large step can still produce an inaccurate or
-nonphysical saturation.
+For an internal production well, the magnitude of its extraction rate is added to the outgoing flow in the denominator of \eqref{eq:cfl}. We use a bound on $\fw'$, multiply \eqref{eq:cfl} by a Courant factor,
+and check the saturation bounds without clipping the computed values.
+Conservation holds for any step; an excessively large step can still give an
+inaccurate or nonphysical saturation. The accumulated source and face
+transfers are recorded separately from the change in water inventory, so
+their agreement is an independent conservation check, and refinement in
+space and time assesses accuracy.
 
-For an internal production well, the magnitude of its extraction rate also
-enters the outgoing-flow scale in the time-step restriction. We use a bound
-on the fractional-flow derivative and check saturation bounds without
-clipping the computed values. The accumulated source and face transfers are
-recorded separately from the change in water inventory. Agreement between
-these quantities tests conservation; spatial and temporal refinement assess
-the accuracy of the displacement.
+\paragraph{Analytical benchmark.}
+The one-dimensional Buckley--Leverett problem checks the upwind update
+against an analytical solution. There the pressure solve, made with the SCNI--Nitsche baseline of \cref{sec:nodal}, supplies a constant total velocity once, represented by the mean of the computed interface fluxes; the benchmark therefore tests the transport update, not the VC--NSNI pressure operator. The two-dimensional problem adds what that benchmark cannot test:
+mobility that changes with saturation, and a new pressure solve at every
+step.

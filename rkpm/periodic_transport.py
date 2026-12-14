@@ -25,7 +25,8 @@ def displacement(n=24, final_time=.02, solver='fft-cg', device='cpu',
     if final_time <= 0 or dt_max <= 0 or not 0 < cfl < 1 or viscosity_ratio <= 0 or porosity <= 0:
         raise ValueError('invalid time, CFL, viscosity or porosity')
     setup_start = time.perf_counter()
-    host = PeriodicDarcy(n)
+    # Direct image-particle matrices are assembled only for the sparse reference.
+    host = PeriodicDarcy(n, direct=(solver == 'sparse-lu'))
     parameters = dict(porosity=porosity, viscosity_ratio=viscosity_ratio,
         initial_saturation=.05, permeability_amplitude=3., well_width=.07,
         injection_center=[.25, .5], production_center=[.75, .5],
@@ -107,4 +108,4 @@ def displacement(n=24, final_time=.02, solver='fft-cg', device='cpu',
         max_cell_balance=max_balance, max_water_mass_error=max(abs(v['water_mass_error']) for v in history),
         steps=len(history), history=history, saturation=host_array(saturation),
         permeability=host_array(permeability), source=host_array(source),
-        pressure=host_array(spectral.ifft(spectral.s * spectral.fft(z[0])) + z[1]))
+        pressure=host_array(spectral.pressure(z)))

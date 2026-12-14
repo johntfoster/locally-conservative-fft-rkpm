@@ -10,10 +10,12 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from check_scaling_evidence import ARCHIVE, EXPERIMENT, check
+from historical_sources import historical_bytes, historical_tree
 
 
-def test_actual_scaling_fields():
-    protocol,rows=check(ROOT,verify_fields=True)
+def test_actual_scaling_fields(tmp_path):
+    recorded=json.loads((ROOT/ARCHIVE/'pressure-01/protocol.json').read_text())
+    protocol,rows=check(historical_tree(tmp_path,recorded['source_sha256']),verify_fields=True)
     assert max(protocol['grids'])**2 == 1_000_000
     assert len(rows)==20
 
@@ -28,7 +30,7 @@ def evidence(tmp_path):
         shutil.copy2(ROOT/EXPERIMENT/name,target)
     protocol=json.loads((tmp_path/ARCHIVE/'pressure-01/protocol.json').read_text())
     for name in protocol['source_sha256']:
-        target=tmp_path/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/name,target)
+        target=tmp_path/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(historical_bytes(name))
     return tmp_path
 
 

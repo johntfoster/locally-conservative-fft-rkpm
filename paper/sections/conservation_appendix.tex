@@ -27,7 +27,7 @@ because its coefficient vector is $a=(V,0)$.
 
 The support-local correction in \eqref{eq:nsni-test-correction} enforces
 \begin{equation}
-\sum_I V_I\widetilde{\mbf G}_{IJ}=\mbf b_J.
+\sum_I V_I\widetilde{\mbf G}_{IJ}=\mbf t_J.
 \label{eq:app-linear-exact}
 \end{equation}
 For a constant mobility tensor and an affine pressure, the direct RK gradient
@@ -38,5 +38,5 @@ properties explain the smooth operator's linear consistency
 \cite{hillman2016accelerated}. The enriched construction additionally
 requires the interior couplings, total boundary constraints, and reactions;
 its assembled nonhomogeneous patch tests are reported in
-\cref{sec:results-patch}. Those tests do not establish convergence for arbitrary
-solutions or stability for every particle cloud and penalty.
+\cref{sec:results-patch}. Those tests do not establish convergence for
+arbitrary solutions or stability for every particle cloud and penalty.

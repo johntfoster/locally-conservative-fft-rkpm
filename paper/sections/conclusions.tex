@@ -1,58 +1,52 @@
 \section{Conclusions}
 \label{sec:conclusions}
 
-A pressure approximation used for transport must provide more than a smooth
-pressure field: its flux must balance injection and production in each control
-volume. Adding cellwise constants to both the RK pressure approximation and
-the weighting functions supplies these local equations. The smooth
-reconstruction determines the cell gradients, while the correction differences
-contribute to the shared interface flux. Both components are found from the
-same coupled pressure system. Removing their redundant constant representation
-makes the coefficients unique without restricting the physical pressure field.
+A pressure solution that feeds a transport calculation has to do more than
+approximate the pressure: its flux must balance injection and production in
+every control volume. Adding a constant correction in each nodal cell, to both
+the RK pressure approximation and the weighting functions, supplies those
+balance equations. The cell-indicator equations are the fluid balances of the
+cells. Next to a prescribed-pressure boundary they close only when the
+reaction of the total-pressure constraint is counted as boundary flow. With
+that reaction they hold to roundoff in every direct solve we tested, including
+strong mobility contrast and rotated anisotropic mobility, and to the solver
+tolerance in the iterative solves. The same shared
+face fluxes drive an upwind saturation update that conserves water by
+construction.
 
-The VC--NSNI formulation combines implicit-gradient stabilization with
-constraints on the total boundary pressure. The associated reactions
-contribute to the boundary-cell balance. Nonhomogeneous patch tests, manufactured
-pressure refinement, and independently recomputed cell balances support
-the recorded implementations. These checks assess complementary properties:
-polynomial reproduction, accurate pressure approximation, and conservation
-of the discrete source.
+The VC--NSNI volume operator and the CWF--II boundary terms extend to the
+enriched space with three additions: the interior consistency couplings, the
+constraints on total boundary pressure, and the transfer of their reactions
+into the cell balances. The extension passes affine patch tests on uniform and
+perturbed clouds and converges at second order for the two-dimensional manufactured problem on uniform lattices up to
+$n=\FCDarcyFinestN$. On perturbed clouds it is usually more accurate than a
+smoothed SCNI--Nitsche baseline, but its error is not monotone on every cloud:
+sporadic errors concentrate at particles within about one spacing of the
+boundary. The baseline converges steadily on the same clouds, although it
+misses its declared rate gate on one pre-asymptotic sequence. We have not
+identified the cause of the boundary errors. Weakly supported boundary evaluation points occur on clouds with and without such errors, so they are not a sufficient explanation. A boundary treatment that converges reliably for the
+enriched method on irregular clouds is the main open question of this work;
+candidate remedies, such as a total-pressure treatment of Nitsche type or
+boundary-adapted supports, have not been tested here.
 
-The complete periodic pressure operator can be evaluated through FFTs.
-This includes the NSNI stabilization, interior consistency couplings, and
-pressure-jump penalty. Heterogeneous mobility remains a physical-space
-multiplication, so the Fourier acceleration does not require a uniform
-material or frozen saturation. A constant-mobility problem solved separately
-at each Fourier frequency
-provides an effective reference solve for the implicit pressure iteration in the
-examples considered here.
+On uniform lattices, every volume term of the enriched, stabilized,
+heterogeneous pressure operator has the fast-convolving form of
+\citet{jafarzadeh2024fastconvolving}. A pointwise correction multiplies a
+fixed kernel, the moment matrix and its derivatives are convolutions, and one
+set of transforms yields the interpolant, the direct gradient, the implicit
+gradient and the NSNI derivative together. Embedding the unit square in a
+periodic box with a characteristic function keeps the boundary-truncated
+supports exact. The convolution form reproduces the direct operators entry by
+entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts remain direct by necessity: integrals and constraints at boundary points that are not lattice nodes, the multipliers, and every irregular particle cloud. The first two grow with the number of boundary points, like $n^{d-1}$.
 
-The two-dimensional displacement calculation couples this pressure solve
-to explicit upwind saturation transport. Sparse factorization, FFT--CG,
-and FFT relaxation produce matching solutions at the stated pressure
-tolerance. On the larger tested CPU grids, FFT--CG reduces the total
-computational cost; relaxation spends more iterations converging the same
-pressure equations. Archived same-host AMD GPU calculations on an earlier
-numerical revision reproduced their CPU solutions, although CPU FFT--CG was
-faster on the small grids in the initial displacement comparison. The archived
-million-node trajectories show a GPU benefit for both CG and relaxation as
-mobility evolves; these measurements have not been rerun on the current source. Their CPU/GPU stepping-time ratios are
-\num{\FullIMPESCGSpeedup} and \num{\FullIMPESRelaxationSpeedup},
-respectively. CG remains faster than relaxation on both devices, and all four
-trajectories preserve the same conservative update and agree in their final
-fields. These are single-run measurements on one host.
-The comparison therefore supports retaining IMPES
-with an implicit FFT pressure solve for this problem. Spatial and temporal
-refinement of the coupled displacement, together with the analytical
-Buckley--Leverett benchmark, provide separate evidence for transport
-accuracy and conservative water inventory.
+The measured costs are specific to this implementation and one CPU thread.
+For one operator application at small supports, a compiled sparse product
+remains faster than the transforms, whose cost does not depend on support
+size. The convolution form gains by avoiding assembly and factorization
+altogether, and the bounded and periodic solves at the larger tested sizes
+show that gain. In the two-dimensional displacement, sparse LU, convolution
+CG and convolution relaxation give the same saturation field, and CG reaches
+it at the lowest cost among the iterative solvers. On one integrated GPU the same operator runs unchanged; on the largest lattices it solves the pressure equations about \num{\HamiltonFCCGSpeedup} times, and completes a full displacement \num{\HamiltonIMPESSpeedup} times, faster than one CPU thread on the same host (\cref{sec:results-gpu}). Measurements on other devices are a next step.
 
-The present acceleration relies on a uniform periodic lattice. Extending
-the same benefit to physical boundaries or irregular particle clouds
-requires additional operator treatment. Repeated full-run measurements and execution on other devices are needed
-to assess timing variability and the extent of the observed benefit. Gravity, capillarity, and
-experimental comparisons remain further steps toward application-specific
-flow models. The formulation and reproducible examples establish a basis
-for those developments: a shared conservative flux, the actual stabilized
-RK operator, and direct comparisons of solution accuracy and computational
-cost.
+Gravity, capillarity, mixed boundary conditions, three dimensions and
+comparison with experiments remain further steps toward application. Each of these extensions can build on the shared conservative face flux and on the fast-convolving evaluation of the full stabilized operator developed here.

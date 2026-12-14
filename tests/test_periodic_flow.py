@@ -24,18 +24,27 @@ def test_full_variable_mobility_operator_matches_sparse_assembly():
 
 
 def test_implicit_stencil_against_finite_difference_of_implicit_field():
-    op = PeriodicDarcy(16)
-    stencil = op.H[0][0]
-    particles = stencil.offsets * op.h
+    """FC-RKPM NSNI derivative H_{0J} against a finite difference of U_J."""
+    op = PeriodicDarcy(16, direct=False)
+    n = op.n
+    impulse = np.zeros((n, n))
+    impulse[0, 0] = 1.
+    hessian = op.lattice.evaluate(impulse, which=("hessian",))["hessian"]
+    reach = int(np.ceil(op.support)) + 1
+    offsets = np.array([[a, b] for a in range(-reach, reach + 1)
+                        for b in range(-reach, reach + 1)])
+    particles = offsets * op.h
     volumes = np.full(len(particles), op.volume)
     epsilon = 1.e-7
     for q in range(2):
         displacement = epsilon * np.eye(2)[q:q + 1]
-        up, _ = implicit_gradient(displacement, particles, volumes, 2.5 * op.h)
-        um, _ = implicit_gradient(-displacement, particles, volumes, 2.5 * op.h)
+        up, _ = implicit_gradient(displacement, particles, volumes, op.support * op.h)
+        um, _ = implicit_gradient(-displacement, particles, volumes, op.support * op.h)
         for t in range(2):
             fd = ((up[t] - um[t]) / (2 * epsilon)).toarray()[0]
-            np.testing.assert_allclose(op.H[t][q].values, fd, atol=2.e-7, rtol=1.e-7)
+            # H_{0J} = d_q U^(t)_J(0) equals the impulse response at -J.
+            fc = hessian[t, q][tuple((-offsets % n).T)]
+            np.testing.assert_allclose(fc, fd, atol=2.e-7, rtol=1.e-7)
 
 
 def test_periodic_manufactured_pressure_converges_and_balances():

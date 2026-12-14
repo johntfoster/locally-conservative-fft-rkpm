@@ -1,103 +1,99 @@
-\section{Enriched reproducing-kernel formulation}
+\section{Enriched reproducing-kernel approximation}
 \label{sec:formulation}
 
-In Darcy flow, the pressure gradient determines how much fluid crosses the
-boundary of a control volume. That flow must balance the local injection or
-production rate before it is used to transport a second phase. A smooth
-pressure approximation provides the gradient, but its usual weak equations do
-not impose a separate balance on every control volume. Here, we retain the
-smooth reproducing-kernel reconstruction and add a constant pressure
-correction in each nodal domain. We form the balance equations using weighting
-functions, which multiply the flow equation before integration. These are
-commonly called test functions. We include the cellwise constants in both the
-pressure approximation and the weighting functions. The resulting equations
-enforce a separate fluid balance in each control volume. The pressure
-components are solved together, with one shared flux assigned to each
-interface.
+\subsection{Darcy problem}
+
+We consider steady, gravity-free Darcy flow in a domain
+$\Omega\subset\mathbb R^d$ with symmetric positive-definite mobility
+$\boldsymbol\Lambda$, source density $q$, and prescribed boundary pressure
+$p_0$:
+\begin{equation}
+-\nabla\cdot(\boldsymbol{\Lambda}\nabla p)=q\quad\text{in }\Omega,\qquad
+p=p_0\quad\text{on }\partial\Omega.
+\label{eq:darcy}
+\end{equation}
+For scalar mobility, $\boldsymbol\Lambda=k\mbf I$ with $k>0$. The bounded
+examples prescribe pressure on the whole boundary. The periodic examples have
+no boundary and fix the mean pressure instead. Gravity, capillarity and mixed
+boundary conditions are outside the present scope.
+
+Integrating \eqref{eq:darcy} over any control volume $\omega$ gives its fluid
+balance: the outward flow $-\int_{\partial\omega}\boldsymbol\Lambda\nabla
+p\cdot\mbf n\dd\Gamma$ equals the injected volume rate $\int_\omega q\dd\Omega$.
+A transport calculation needs this balance to hold for the discrete flux in
+every control volume. The construction below supplies it.
 
 \subsection{Reproducing-kernel approximation}
 
-We represent the porous domain $\Omega\subset\mathbb{R}^{d}$ by particles
-at positions $\{\mbf x_{I}\}_{I=1}^{N}$, with associated volumes $V_I$.
-Here, uppercase indices $I,J$ identify particles, while lowercase indices
-$i,j,k\in\{1,\ldots,d\}$ denote Cartesian directions.
-Spatial vectors and tensors are written in bold.
-When both occur in a subscript, Cartesian indices precede particle indices.
-The gradient of a vector collects the gradients of its components as columns.
-Each particle contributes to the reconstructed field over a surrounding
-support. For a scalar field $u$, the approximation is
+We represent $\Omega$ by particles at positions $\{\mbf x_{I}\}_{I=1}^{N}$
+with volumes $V_I$. Uppercase indices $I,J$ identify particles, and lowercase
+indices $i,j\in\{1,\ldots,d\}$ identify Cartesian directions. Spatial vectors
+and tensors are bold, and the gradient of a vector collects the gradients of
+its components as columns. The RK approximation of a scalar field $u$ is
 \begin{equation}
-u_{h}^{\mathrm{RK}}(\mbf x) \;=\; \sum_{I=1}^{N} \RKal_{I}(\mbf x)\,u_{I},
+u_{h}^{\mathrm{RK}}(\mbf x)=\sum_{I=1}^{N}\RKal_{I}(\mbf x)\,u_{I},
 \qquad
-\RKal_{I}(\mbf x) \;=\; \varphi_{a}(\mbf x-\mbf x_{I})\,\mc{C}(\mbf x;\mbf x-\mbf x_{I})\,V_{I},
+\RKal_{I}(\mbf x)=\varphi_{a}(\mbf x-\mbf x_{I})\,\mc{C}(\mbf x;\mbf x-\mbf x_{I})\,V_{I},
 \label{eq:rkpm-approx}
 \end{equation}
-where $u_I$ are the approximation coefficients and $\varphi_a$ is a window
-function with support radius $a$. The correction $\mc C$ makes the reconstruction
-reproduce prescribed polynomial fields. It is built from the monomial basis
-$\Pvec(\mbf x)=[1,x_{1},x_{2},x_{1}^{2},x_{1}x_{2},x_{2}^{2},\dots]^{\mathsf T}$
-of degree $p$,
+where $u_I$ are coefficients and $\varphi_a$ is a window function with support
+radius $a$. The correction $\mc C$ makes the approximation reproduce
+polynomials. With the monomial vector
+$\Pvec(\mbf x)=[1,x_{1},x_{2},\dots]^{\mathsf T}$ of degree $n_p$,
 \begin{equation}
-\mc{C}(\mbf x;\mbf x-\mbf x_{I}) \;=\; \Pvec^{\mathsf T}(\mbf x-\mbf x_{I})\,\bvec(\mbf x),
+\mc{C}(\mbf x;\mbf x-\mbf x_{I})=\Pvec^{\mathsf T}(\mbf x-\mbf x_{I})\,\bvec(\mbf x),
 \qquad
-\bvec(\mbf x) \;=\; \Mmat^{-1}(\mbf x)\,\Pvec(\mbf 0),
+\bvec(\mbf x)=\Mmat^{-1}(\mbf x)\,\Pvec(\mbf 0),
 \label{eq:correction}
 \end{equation}
-with moment matrix
+and the moment matrix
 \begin{equation}
-\Mmat(\mbf x) \;=\; \sum_{J=1}^{N}
+\Mmat(\mbf x)=\sum_{J=1}^{N}
 \Pvec(\mbf x-\mbf x_{J})\,\Pvec^{\mathsf T}(\mbf x-\mbf x_{J})\,
 \varphi_{a}(\mbf x-\mbf x_{J})\,V_{J}.
 \label{eq:moment}
 \end{equation}
-We use a radial cubic-spline window and a linear basis in the numerical
-examples. The more general notation also describes higher polynomial degrees,
-although those degrees are not part of the present demonstration.
-The correction enforces
+The correction enforces the reproducing conditions
 \begin{equation}
-\sum_{I}\RKal_{I}(\mbf x)\,\Pvec(\mbf x_{I}-\mbf x) \;=\; \Pvec(\mbf 0),
+\sum_{I}\RKal_{I}(\mbf x)\,\Pvec(\mbf x_{I}-\mbf x)=\Pvec(\mbf 0),
 \label{eq:reproducing}
 \end{equation}
-Thus, the approximation reproduces polynomials up to degree $p$. In
-particular, $\sum_I\RKal_I\equiv1$, so a uniform set of coefficients
-reconstructs a constant field. Only particles within distance $a$ contribute
-at a given point.
+so the approximation reproduces every polynomial of degree $n_p$ or less. In
+particular $\sum_I\RKal_I\equiv1$. Only particles within distance $a$ of
+$\mbf x$ contribute, and $\Mmat(\mbf x)$ is invertible only if enough non-collinear particles lie within that distance. All examples use a radial cubic-spline window and
+the linear basis, $n_p=1$.
 
-\subsection{Nodal control volumes and cellwise pressure corrections}
+\subsection{Nodal control volumes and cell corrections}
 
-To state a local fluid balance, we associate a control volume $\OmI$ with
-each particle. These nodal domains cover the porous body without overlapping:
+To state a local balance, we assign each particle a control volume $\OmI$; these nodal domains tile the body without overlap:
 \begin{equation}
 \Tn=\{\OmI\}_{I=1}^{N},
 \qquad
-\OmI\cap\OmJ=\emptyset \;(I\neq J),
+\OmI\cap\OmJ=\emptyset\;(I\neq J),
 \qquad
 \bigcup_{I}\overline{\Omega}_I=\overline{\Omega},
 \qquad
 \mbf x_{I}\in\OmI .
 \label{eq:partition}
 \end{equation}
-In one dimension, adjacent particles define midpoint control-volume faces.
-In two dimensions, we use Voronoi polygons clipped to the physical boundary.
-For a regular Cartesian lattice of particles, these polygons are Cartesian
-cells. Each pair of neighboring control volumes shares a straight edge;
-its length and outward unit normal enter the interface flux directly.
-We compute cell areas and centroids from the polygon vertices and use
-two-point Gauss quadrature on subdivisions of the polygon edges for physical-boundary integration
-and the variational consistency correction. The subdivision controls
-quadrature accuracy without changing the control-volume geometry.
+In one dimension, faces lie at midpoints between neighboring particles. In two
+dimensions we use Voronoi polygons clipped to the boundary; on a regular
+lattice of cell-centered particles they are square cells. Neighboring cells
+share straight edges, whose lengths and normals enter the interface flux
+directly. Cell areas and centroids come from the polygon vertices. Boundary
+integrals use two-point Gauss quadrature on a fixed number of subdivisions of
+each boundary edge; the subdivision controls quadrature accuracy and does not
+change the geometry.
 
-A constant correction in one control volume can change its interface
-pressure jumps without requiring a discontinuity in the smooth RK
-reconstruction. We use these cellwise constant functions in both the pressure
-approximation
-and the weighting functions. The resulting approximation space is
+A constant added to the pressure in one cell changes the pressure jumps on
+that cell's faces without disturbing the smooth reconstruction elsewhere. We
+use these cellwise constants both in the pressure and among the weighting
+functions (test functions). The approximation space is
 \begin{equation}
-\Vh=\Vrk+\Vpz(\Tn),\qquad \Vrk=\operatorname{span}\{\RKal_I\}.
+\Vh=\Vrk+\Vpz(\Tn),\qquad \Vrk=\operatorname{span}\{\RKal_I\},
 \label{eq:space}
 \end{equation}
-Here, $\Vpz(\Tn)$ contains fields that are constant within each control volume.
-Its basis functions select individual cells:
+where $\Vpz(\Tn)$ contains the fields that are constant in each cell,
 \begin{equation}
 \Vpz(\Tn)=\operatorname{span}\{\ind{I}\}_{I=1}^{N},\qquad
 \ind{I}(\mbf x)=\begin{cases}1,&\mbf x\in\OmI,\\0,&\text{otherwise}.\end{cases}
@@ -106,62 +102,37 @@ Its basis functions select individual cells:
 The total pressure is the sum of the smooth reconstruction and the cell
 correction,
 \begin{equation}
-p_h=\sum_I\RKal_I p_I+\sum_I\ind{I}c_I
-=p_h^{\mathrm{RK}}+p_h^{P_0}.
+p_h=\sum_I\RKal_I\,p_I+\sum_I\ind{I}\,c_I
+=p_h^{\mathrm{RK}}+p_h^{P_0},
 \label{eq:pdecomposition}
 \end{equation}
-The nodal pressures $p_I$ specify the reconstruction; the pressure at particle
-$J$ is $\sum_I\RKal_I(\mbf x_J)p_I+c_J$. Since both component spaces
-contain constant fields, the same uniform offset can be assigned to either
-component. Consequently, $(p,c)$ and $(p+\alpha\mbf1,c-\alpha\mbf1)$
-represent the same total pressure. This freedom concerns the uniform offset;
-the differences between neighboring corrections still allow pressure jumps,
-and the cellwise constant weighting functions still supply the local balance
-equations. The two parts of \eqref{eq:space} therefore overlap: each can
-represent the same constant field.
+so the pressure at particle $J$ is $\sum_I\RKal_I(\mbf x_J)p_I+c_J$.
 
-We remove this ambiguity in the uniform offset by imposing
-$\sum_I V_I p_I=0$ with a Lagrange multiplier. This constraint only
-sets the mean of the smooth coefficients; it does not set the reference
-level of the physical pressure. A prescribed boundary pressure fixes the level
-of the
-total pressure, but it does not determine how a spatially uniform constant is
-divided between the two components. The zero-mean constraint selects that
-otherwise arbitrary division.
+The two parts of \eqref{eq:space} overlap: each can represent a uniform
+pressure. The coefficient pairs $(p,c)$ and
+$(p+\alpha\mbf 1,c-\alpha\mbf 1)$ therefore describe the same total pressure.
+We remove this redundancy with the condition $\sum_IV_Ip_I=0$, imposed by a
+Lagrange multiplier. The condition decides only how a uniform pressure is
+divided between the two parts. The boundary data still set the physical
+pressure level, and the differences between neighboring corrections still
+carry pressure jumps.
 
-To assign a shared flux to the interface $e=\GamIJ$, we orient its normal
-$\nIJ$ from cell $I$ toward cell $J$. The pressure jump and average of a
-quantity $q$ across that interface are defined by
+\subsection{Interface jumps and averages}
+
+Each interface $e=\GamIJ$ carries one flux. We orient its unit normal $\nIJ$
+from cell $I$ toward cell $J$ and define the jump and average of a quantity
+$q$ by
 \begin{equation}
-\jump{p}_{IJ}=p|_{\OmI}-p|_{\OmJ},\qquad
-\avg{q}_{IJ}=\tfrac12(q|_{\OmI}+q|_{\OmJ}).
+\jump{q}_{IJ}=q|_{\OmI}-q|_{\OmJ},\qquad
+\avg{q}_{IJ}=\tfrac12\big(q|_{\OmI}+q|_{\OmJ}\big).
 \label{eq:jump-average}
 \end{equation}
-The smooth pressure has the same value on both sides of the interface, so the
-jump is
-$\jump{p_h}_{IJ}=c_I-c_J$. We evaluate each shared face once. Its outward
-flux for one cell is the inward flux for its neighbor, which ensures that
-internal transfers cancel when the cell balances are summed.
+The smooth reconstruction is continuous, so the pressure jump is
+$\jump{p_h}_{IJ}=c_I-c_J$. Each face is evaluated once; its outward flux for
+one cell is the inward flux for the other, so interior transfers cancel when
+the cell balances are summed.
 
-\subsection{Darcy problem}
-
-We consider steady Darcy flow with symmetric positive-definite mobility
-$\boldsymbol{\Lambda}$, source density $q$, and prescribed boundary pressure $p_0$.
-Neglecting gravity gives
-\begin{equation}
--\nabla\cdot(\boldsymbol{\Lambda}\nabla p)=q\quad\text{in }\Omega,\qquad
-p=p_0\quad\text{on }\partial\Omega.
-\label{eq:darcy}
-\end{equation}
-Scalar mobility corresponds to $\boldsymbol{\Lambda}=k\mbf I$, with $k>0$.
-The bounded-domain examples prescribe pressure on the entire physical
-boundary; the periodic examples instead fix the mean pressure. Gravity and
-mixed boundary conditions require further verification. The tensor example
-checks local conservation, while pressure convergence is assessed with scalar
-mobility.
-
-The cell correction has no gradient inside a control volume, but contributes
-to interface pressure jumps and the total boundary pressure. The following
-section specifies the stabilized smooth volume operator, its coupling to
-these corrections, and the boundary reactions needed to close the cell
-balances.
+The cell corrections have no gradient inside a cell. They act through the
+interface jumps and through the total pressure on the physical boundary. The
+next section specifies the stabilized smooth volume operator, its coupling to
+the corrections, and the boundary reactions that close the cell balances.

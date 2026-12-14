@@ -1,537 +1,587 @@
-\section{Flow accuracy, conservation, and computational cost}
+\section{Numerical evidence}
 \label{sec:results}
 
-The numerical examples address three practical questions. Does the pressure
-approximation recover the expected flow as the discretization is refined?
-Does that flow conserve fluid in every control volume and during phase
-transport? How much work is required to obtain the same solution with direct
-and FFT pressure operators? We begin with controlled pressure checks, then
-consider phase displacement and complete solver cost. The pressure checks
-use the enriched VC--NSNI formulation.
-Reproduction commands and parameter definitions are given in
-\cref{sec:appendix:reproduction}; all tables are generated from the recorded
-artifacts. The evidence comprises implementation checks, analytical
-comparisons, and convergence studies. No experimental validation is claimed. The current numerical source has changed since some
-recorded artifacts were produced. The archived CPU/GPU results in particular
-use numerical revision \texttt{1b1493a}; they have not been rerun for the
-current source. The tables and source-consistency checks must be regenerated
-or reconciled before these results are attributed to the current implementation.
-An additional matched comparison of the smoothed Nitsche baseline and
-VC--NSNI/CWF-II on perturbed clouds shows that the baseline can preserve the
-linear patch and cell balances while missing the prescribed finite-sequence
-convergence-rate threshold. The constrained VC--NSNI sequence passes that
-particular gate. This difference is not an isolated measure of integration
-alone, because the compared formulations also use different boundary
-enforcement. Further cloud-sensitivity studies are needed before drawing a
-general stability or convergence conclusion.
+The examples answer four questions, in order. Does the enriched pressure
+approximation reproduce affine pressures exactly and converge under
+refinement? Does its flux conserve fluid in every cell, including the cells on
+a prescribed-pressure boundary? Does the fast-convolving evaluation reproduce
+the direct RK operators and the direct solution, and what does it cost? Does
+the conservative flux carry two-phase transport accurately?
 
-\subsection{Linear exactness and constrained pressure equations}
+Each result carries one of the verification categories of
+\cref{sec:introduction}. \emph{Implementation} checks compare two
+computations of the same discrete quantity or test an algebraic identity.
+\emph{Analytical} checks compare with an exact solution. \emph{Convergence}
+studies measure error under refinement against an exact or a refined
+numerical solution. No result is physical validation. Every number below is
+read from a recorded artifact by the generator described in
+\cref{sec:appendix:reproduction}; setups are listed in
+\cref{sec:appendix:setups}.
+
+\subsection{Affine patch tests and constrained equations}
 \label{sec:results-patch}
 
-A uniform pressure gradient should produce the prescribed constant Darcy
-velocity in a uniform medium. We test the enriched VC--NSNI formulation with
-$p=1+2x+3y$ and its one-dimensional analogue, using nonzero prescribed
-boundary pressures on uniform and perturbed clouds. The largest total nodal
-pressure error is \num{\NamedComparisonPatchError}. Across the recorded
-pressure cases, the largest error at constrained boundary points is
-\num{\NamedComparisonTraceError}, and the largest normalized residual of
-the full constrained equations is \num{\NamedComparisonProjectedResidual}.
-The patch and constrained-equation errors must remain below
-\num{\ComparisonPatchTolerance}. These are analytical and implementation
-checks of the enriched formulation, including its boundary treatment.
+A uniform pressure gradient in a uniform medium must produce the prescribed
+constant flux. We prescribe $p=1+2x+3y$ (and $p=1+2x$ in one dimension) on
+the whole boundary of uniform and perturbed clouds and solve the enriched
+VC--NSNI/CWF--II system with zero source. The largest total nodal pressure
+error is \num{\NamedComparisonPatchError}, the largest error at the constrained
+boundary points is \num{\NamedComparisonTraceError}, and the largest normalized
+residual of the full constrained system is
+\num{\NamedComparisonProjectedResidual}. All three lie below the required \num{\ComparisonPatchTolerance} (analytical and implementation).
+The SCNI--Nitsche baseline also reproduces the affine pressure, with largest
+error \num{\BaselineComparisonPatchError}.
 
-\subsection{Manufactured Darcy convergence}
+\begin{table}[t]
+\centering
+\caption{Gated pressure checks of the two discretizations. Rates are
+least-squares fits over \ComparisonSizes{} particles per direction; the gate
+requires decreasing errors and a rate of at least \num{\ComparisonMinRate}.
+Balance is the flux-relative cell residual \eqref{eq:balance-normalization}.
+A dagger marks a rate that fails its gate; the failure is retained.}
+\label{tab:formulation}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & Patch error & Rate (uniform) & Rate (perturbed) & Balance & Trace error\\
+\midrule
+\FormulationComparisonTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Manufactured pressure convergence}
 \label{sec:results-convergence}
 
-We measure pressure accuracy on the unit square with unit mobility using
+We measure accuracy on the unit square with unit mobility and
 \begin{equation}
 p^\star=1+x+\sin(\pi x)\sin(\pi y),\qquad
-q=2\pi^2\sin(\pi x)\sin(\pi y).
+q=2\pi^2\sin(\pi x)\sin(\pi y),
 \label{eq:manufactured}
 \end{equation}
-The exact pressure supplies nonzero data on the physical boundary. With
-\ComparisonSizes{} particles per direction, the relative error in total
-nodal pressure is
+so the boundary data are nonzero. The error is the volume-weighted relative
+error in total nodal pressure,
 \begin{equation}
-e_{0,h}=\left[\frac{\sum_I V_I|p_h(\mbf x_I)-p^\star(\mbf x_I)|^2}
-{\sum_I V_I|p^\star(\mbf x_I)|^2}\right]^{1/2}.
+e_{0,h}=\left[\frac{\sum_I V_I\,|p_h(\mbf x_I)-p^\star(\mbf x_I)|^2}
+{\sum_I V_I\,|p^\star(\mbf x_I)|^2}\right]^{1/2},
 \label{eq:nodal-pressure-error}
 \end{equation}
-This includes the RK reconstruction and the cell correction. The
-volume-weighted error measures pressure at particles, rather than a
-continuous-domain norm. Least-squares fits over the recorded sequence give
-rates \num{\NamedComparisonRateUniform} and
-\num{\NamedComparisonRatePerturbed} on uniform and perturbed clouds,
-respectively. The declared convergence gate requires decreasing errors and
-a fitted rate of at least \num{\ComparisonMinRate}. This finite-sequence
-check detects clear loss of convergence; it does not establish a universal
-asymptotic order.
+which includes both the smooth reconstruction and the cell correction. It
+measures pressure at the particles, not a continuous norm.
 
-\subsection{Boundary-inclusive cellwise conservation}
+\Cref{tab:formulation} lists the convergence rates and the acceptance criterion. On uniform lattices
+VC--NSNI/CWF--II converges at fitted rate
+\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the gate at
+\num{\NamedComparisonRatePerturbed}; both pass. The SCNI--Nitsche baseline
+gives \num{\BaselineComparisonRateUniform} and
+\num{\BaselineComparisonRatePerturbed}. Its perturbed sequence fails the gate
+(recorded outcome: \BaselineGateOutcome), and we retain that failure. On the uniform
+lattice the fast-convolving solver of \cref{sec:results-fc-solve} extends the
+VC--NSNI/CWF--II sequence to \FCDarcySizes{} particles per side, with
+successive rates between \num{\FCDarcyMinSuccessiveRate} and
+\num{\FCDarcyMaxSuccessiveRate} (convergence).
+
+\paragraph{Sensitivity to the particle cloud.}
+Perturbed clouds are not nested, so a single three-level sequence can mislead
+in either direction. We therefore repeat the manufactured problem for both
+methods on \SensitivitySeedCount{} random clouds (seeds
+\SensitivitySeeds{}) at \SensitivitySizes{} particles per side
+(\cref{tab:sensitivity,fig:sensitivity}; convergence, measurement only). The
+SCNI--Nitsche errors decrease on all
+\BaselineSensitivityMonotoneCount{} of \SensitivitySeedCount{} clouds and
+cluster tightly. On the gate's cloud the successive rates over the gate's sequence are \num{\BaselinePerturbedFirstRate} and \num{\BaselinePerturbedSecondRate}, so the fitted rate is held down by the first interval, and refinement beyond the gate continues the decrease: the error falls from \num{\BaselineSeedSevenThirtyTwo}
+at $n=32$ to \num{\BaselineSeedSevenSixtyFour} at $n=64$.
+
+VC--NSNI/CWF--II has the smaller median error at every resolution, but its
+errors decrease on only \NamedSensitivityMonotoneCount{} of the
+\SensitivitySeedCount{} clouds. On the cloud used by the gate, the error rises
+from \num{\NamedSeedSevenThirtyTwo} at $n=32$ to \num{\NamedSeedSevenSixtyFour}
+at $n=64$. The excess error is concentrated at a few particles next to the
+boundary. The largest nodal error over all clouds,
+\num{\NamedSensitivityWorstNodal} (seed \NamedSensitivityWorstSeed,
+$n=\NamedSensitivityWorstN$), lies \num{\NamedSensitivityWorstDistance}
+spacings from the boundary. Over all \SensitivityCaseCount{} cases, the
+largest VC--NSNI/CWF--II nodal error lies less than one spacing from the
+boundary in \NamedWorstWithinOneSpacing{} cases, with median distance
+\num{\NamedWorstDistanceMedian} spacings. For the baseline the median distance
+is \num{\BaselineWorstDistanceMedian} spacings, and \BaselineWorstWithinOneSpacing{}
+of its cases lie within one spacing. The affine patch tests of
+\cref{sec:results-patch} pass on perturbed clouds of the same construction,
+which suggests that linear consistency is not the issue; we did not repeat
+them on every cloud of this study.
+
+We have not identified the cause. One candidate is a weakly supported
+boundary evaluation point. Some constraint points have as few as
+\SensitivityMinAppreciableTrace{} particles whose window value exceeds
+\num{\SensitivityAppreciableFraction} of its maximum, and the moment matrices
+there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTraceCond}. But such points
+occur in \SensitivityCasesAtMinAppreciable{} of all \SensitivityAllCases{}
+cases, for both methods and with or without spikes, so they do not by themselves explain the localized boundary errors. The boundary behavior of the enriched method on irregular clouds therefore remains an open limitation
+(\cref{sec:conclusions}).
+
+\begin{table}[t]
+\centering
+\caption{Relative nodal pressure error $e_{0,h}$ over \SensitivitySeedCount{}
+perturbed clouds (median, minimum and maximum). Measurement only; no gate is
+derived from this table.}
+\label{tab:sensitivity}
+\begin{tabular}{@{}lrccc@{}}
+\toprule
+Method & $n$ & Median & Minimum & Maximum\\
+\midrule
+\SensitivityTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\figureimport{perturbed_sensitivity}
+\caption{Relative nodal pressure error on \SensitivitySeedCount{} perturbed
+clouds. Each colored line is one cloud refined from $n=16$ to $64$ particles
+per side. The dashed line is the uniform-lattice sequence solved with the
+fast-convolving form, and the dotted line has slope $-2$.}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Cellwise conservation}
 \label{sec:results-conservation}
 
-Scalar mobility jumps and a rotated positive-definite tensor provide
-implementation checks of local flux balance. The tensor case combines
-material contrast \num{\NamedComparisonContrast} with eigenvalue ratio
-\num{\NamedComparisonAnisotropy}. Uniform and perturbed clouds are tested
-over the recorded interior-penalty sweep. We recompute \eqref{eq:residual}
-from shared interior fluxes and physical-boundary reaction fluxes, using
+We test local conservation under conditions that stress it: across a jump in
+scalar mobility of \num{\NamedComparisonContrast}, and with a rotated tensor
+mobility of eigenvalue ratio \num{\NamedComparisonAnisotropy} on top of that
+contrast. Both cloud types are used with penalty $\eta\in\{\ComparisonEtaSweep\}$.
+We recompute the residual \eqref{eq:residual} from the interior and
+boundary-reaction fluxes and normalize it by the local flux scale,
 \begin{equation}
 d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
-\epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})}.
+\epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})},
 \label{eq:balance-normalization}
 \end{equation}
-The positive floor protects zero-flow cells. The largest flux-relative
-balance error across all recorded VC--NSNI cases is
-\num{\NamedComparisonBalanceError}; the largest in the tensor cases is
-\num{\NamedComparisonAnisotropicBalanceError}. The required tolerance is
-\num{\ComparisonBalanceTolerance}. These results check conservation for
-the tested mobility fields; they do not establish anisotropic pressure
-accuracy or a minimum stable penalty.
+where the floor protects cells with no flow. The largest value over all
+VC--NSNI/CWF--II cases is \num{\NamedComparisonBalanceError}, and over the
+tensor cases \num{\NamedComparisonAnisotropicBalanceError}, against a
+required \num{\ComparisonBalanceTolerance} (implementation). These checks
+establish conservation of the solved equations for these mobility fields;
+they do not establish pressure accuracy for anisotropic media or a minimum
+stable penalty.
 
 \subsection{Solvability of the constrained system}
 \label{sec:results-stability}
 
-Because the VC--NSNI/CWF--II matrix is nonsymmetric, we use singular values
-to check for undetermined combinations of pressure coefficients in the
-constrained system. Singular values below
-\num{\ComparisonSVDThreshold} times the largest singular value are counted
-as undetermined coefficient combinations. Across the tested small
-systems, the largest count is \NamedComparisonNullity{}, and the largest
-singular-value condition number is \num{\NamedComparisonConditionNumber}.
-These implementation checks establish solvability for the recorded systems,
-not a stability guarantee for every cloud or penalty. The published
-consistency argument for the smooth approximation alone does not establish
-this result for the cell corrections, mean constraint, and boundary reactions.
+Because the constrained matrix is nonsymmetric, we measure its rank with singular values rather than eigenvalues; we count singular values below
+\num{\ComparisonSVDThreshold} times the largest as undetermined combinations.
+Across the small uniform and perturbed systems tested, the largest count is
+\NamedComparisonNullity{} and the largest condition number is
+\num{\NamedComparisonConditionNumber} (implementation). These systems are therefore numerically nonsingular. This is not a stability bound for all clouds or
+penalties; the published analysis of the smooth method does not cover the
+corrections, the mean condition or the reactions.
 
-\subsection{Periodic interpolation and derivatives: direct versus FFT}
-\label{sec:results-fft}
+\subsection{Fast-convolving operators}
+\label{sec:results-fc}
 
-On a periodic lattice of \FFTGridN{} particles per direction, interpolation
-and first-derivative stencils are applied by circular support sums and FFTs.
-For each output, the relative difference is the maximum absolute FFT/direct
-difference divided by the maximum absolute direct output. Interpolation
-reports the maximum over the smooth and random fields on the planar lattice;
-derivatives report the maximum over both fields, the interval and planar
-lattices, and every coordinate direction.
-The maximum relative interpolation difference is \num{\FFTMaxRelError};
-the derivative difference is \num{\FFTDerivativeMaxRelError}.
-Independent evaluations at particles whose supports do not cross the periodic
-boundary are compared with analytic RK shape functions and gradients,
-including the derivative of the correction coefficient. The
-maximum derivative-stencil discrepancy in that check is
-\num{\FFTDerivativeStencilError}. The sign of the derivative weights and their ability to reproduce the
-prescribed polynomial fields are checked explicitly. These checks isolate
-stencil construction and transform application.
-The complete pressure-solution comparison follows in
-\cref{sec:results-periodic}.
+We first check the convolution form of \cref{sec:fc} one operator at a time,
+independently of any Darcy solve (implementation).
 
-For the corresponding bounded lattice, the geometric boundary-layer fraction
-is \num{\FFTBoundaryFraction}. No hybrid boundary correction is executed.
-\Cref{tab:fft-timing} reports cached-transform timing ratios. A ratio above
-unity favors the FFT implementation for that case; compact direct evaluation
-can remain faster at small support. The comparison is against the recorded
-NumPy circular-shift implementation, not an optimized sparse or compiled
-stencil kernel. It therefore measures this implementation and hardware rather
-than establishing an algorithm-independent crossover.
+\paragraph{Entrywise equivalence.}
+On a unit interval and a unit square of \FCDenseN{} cell-centered particles
+per side, embedded in a periodic box, we build every operator column by
+column from \eqref{eq:fc-interpolation}--\eqref{eq:fc-implicit}. We compare
+each entry with direct support sums on the same particles, for support radii
+\FCDenseSupports{} spacings. The four operators are interpolation, the
+direct gradient, the implicit gradient and the NSNI derivative. Rows whose
+supports are cut by the boundary are included. The largest difference,
+relative to the largest entry of each operator, is \num{\FCDenseError}, and no
+entry outside the domain is nonzero.
+
+\paragraph{Applications to fields.}
+On the bounded \FCFieldN$\times$\FCFieldN{} square, and on a periodic lattice
+of the same size compared with direct sums over periodic image particles, we
+apply the operators to a smooth and a random field. The difference is
+measured relative to the floating-point scale of the product,
+$\max_I\sum_J|A_{IJ}||f_J|$. The largest values are \num{\FCFieldError}
+(bounded) and \num{\FCPeriodicError} (periodic), against a declared
+\num{\FCTolerance}. An earlier run normalized by the largest output entry
+instead. It recorded \num{\FCFailedOutputRelative} for the NSNI derivative of
+the smooth field, where cancellation makes that output small, and so failed
+its declared \num{\FCFailedOutputTolerance}. We retain that run as a failed
+record and use the product scale. The convolution form also reproduces
+an affine field and its gradient at every particle, boundary rows included,
+to \num{\FCAffineValueError} and \num{\FCAffineGradientError}.
+
+\paragraph{Cost per application.}
+\Cref{tab:fft-timing,fig:fc-cost} compare one application of the gradient
+operator, both components, by the convolution form with a compiled
+sparse-matrix product using directly assembled gradient matrices. The box is
+the embedded unit square, run on one thread. The convolution time changes
+little with support size: at $n=\FCTimingCompareN$ it stays between
+\num{\FCTimingFlatMin} and \num{\FCTimingFlatMax} seconds over all supports,
+while the time of the sparse product grows with the number of support
+neighbors. Across all cases the ratio of
+sparse to convolution time lies between \num{\FCTimingMinRatio} and
+\num{\FCTimingMaxRatio}. For a single application the sparse product is
+faster in most cases; the convolution form is faster in
+\FCTimingFasterCount{} of the \FCTimingCaseCount{} cases, at
+$(a/h,n)=$ \FCTimingFasterCases. Building the
+operators by convolution is
+\num{\FCSetupRatioMin}--\num{\FCSetupRatioMax} times cheaper than assembling
+the sparse gradient matrices. These are measurements of this NumPy and SciPy
+implementation on the recorded CPU, not an algorithm-independent crossover.
 
 \begin{table}[t]
 \centering
-\caption{Median warmed application-time ratios $t_{\mathrm{direct}}/t_{\mathrm{FFT}}$.
-$n$ is the lattice size per direction; $a/h$ specifies the support radius.
-Kernel transforms are cached, while field transforms are included.}
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{One gradient application on the embedded unit square: fast-convolving
+(FC) form versus a compiled sparse (CSR) product with directly assembled
+matrices. Times in seconds are medians of \TimingRepeats{} warmed
+applications on one thread; $M$ is the largest support size. Setup times are
+separate: FC moment convolutions and corrections versus direct assembly of
+the gradient matrices.}
 \label{tab:fft-timing}
-\begin{tabular}{@{}S[table-format=1.0,round-mode=none,drop-zero-decimal=true]S[table-format=3.0,round-mode=none,drop-zero-decimal=true]S[table-format=2.3]S[table-format=2.3]@{}}
+\begin{tabular}{@{}S[round-mode=none,table-format=1.1]rrS[table-format=1.2e-1,exponent-mode=scientific]S[table-format=1.2e-1,exponent-mode=scientific]S[table-format=1.2]S[table-format=1.2e-1,exponent-mode=scientific]S[table-format=1.2e-1,exponent-mode=scientific]@{}}
 \toprule
-{$a/h$} & {$n$} & {Interpolation ratio} & {$x$-derivative ratio} \\
+{$a/h$} & {$n$} & {$M$} & {FC} & {CSR} & {CSR/FC} & {FC setup} & {direct setup}\\
 \midrule
 \FFTTimingTableRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Analytical Buckley--Leverett benchmark}
-\label{sec:results-bl}
+\subsection{Bounded Darcy solves in fast-convolving form}
+\label{sec:results-fc-solve}
 
-The open column has length $L=\num{\BLLength}$, porosity
-$\phi=\num{\BLPhi}$, and unit pressure mobility. The pressure data $p=1-x$
-and zero source supply a constant positive total velocity $u$. This separate
-analytical benchmark checks the upwind transport update; its pressure-flux
-provenance is specified in \cref{sec:appendix:setups}. With equal
-phase viscosities (ratio \num{\BLViscosityRatio}), the Corey law is
-\begin{equation}
-S_e=\operatorname{clip}\!\left(\frac{S_w-S_{wr}}{1-S_{wr}-S_{or}},0,1\right),
-\quad k_{rw}=S_e^{n_w},\quad k_{ro}=(1-S_e)^{n_o},\quad
-f_w=\frac{k_{rw}}{k_{rw}+k_{ro}}.
-\label{eq:bl-corey}
-\end{equation}
-Here the residual water and oil saturations are
-$S_{wr}=\num{\BLSwr}$ and $S_{or}=\num{\BLSor}$, respectively.
-The Corey exponents are $n_w=\num{\BLNw}$ and $n_o=\num{\BLNo}$. Initially
-$S_w=\num{\BLInitial}$; the inlet imposes $S_w=\num{\BLInlet}$.
-The outlet flux uses the last cell's upwind fractional flow, with no prescribed
-outlet saturation. Time is measured in pore volumes injected,
-$t_D=ut/(\phi L)$. The analytical solution with a physically admissible
-advancing front uses
-the Welge condition
-\begin{equation}
-f_w'(S_*)=\frac{f_w(S_*)-f_w(S_{wr})}{S_*-S_{wr}},\qquad
-v_*=f_w'(S_*),
-\label{eq:bl-welge}
-\end{equation}
-where $v_*$ is the shock speed in $x/L$ per unit $t_D$
-\cite{buckley1942mechanism,welge1952simplified}.
+The operator checks do not test the boundary terms, the constraints or the
+solver. We therefore solve the full bounded VC--NSNI/CWF--II problem
+\eqref{eq:cwf-quotient} on the unit square both ways. One solve uses the
+matrix-free fast-convolving operator of \cref{sec:fc-operator} with
+right-preconditioned GMRES. The other uses the direct sparse assembly with
+LU factorization.
 
-The explicit timestep uses CFL factor \num{\BLCFL} and the maximum absolute
-fractional-flow derivative: $\Delta t=\mathrm{CFL}\,\phi\min_I V_I/
-(|u|\max|f_w'|)$. The maximum is sampled on \BLSlopeSamples{} equally spaced
-saturations; the derivative uses a centered difference with step
-\num{\BLSlopeStep}. Steps are shortened to land on the profile and final times.
-At every step with an interior $S_w=\num{\BLFrontLevel}$ crossing, its position
-is linearly interpolated between adjacent cell centers. Ordinary least squares
-with an intercept fits position against $t_D$ over all such samples before
-breakthrough. The speed is not inferred from a final state after the front has
-left the column. Inventory error is
-$\max_t|M(t)-M(0)-B(t)|/\max_t|M(t)|$, where
-$M=\sum_I\phi V_I S_{w,I}$ and $B$ is cumulative net inlet-minus-outlet
-water flux; the denominator is protected against a zero inventory in code.
+\paragraph{Equivalence.}
+With heterogeneous mobility $k=\exp[\sin(2\pi x)\cos(2\pi y)]$ and the
+manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceSizes{}
+particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
+largest relative difference between the two operator actions on a random
+vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
+most \num{\FCDarcyPressureDifference} in total pressure (implementation). The
+direct solution balances every cell to \num{\FCDarcyDirectBalance} relative
+to the local flux. The GMRES solution, stopped at true relative residual
+\num{\FCDarcyResidualGate}, balances every cell to \num{\FCDarcyFCBalance},
+within the declared \num{\FCDarcyBalanceGate}. Conservation is an identity of
+the solved system, so an iterative solve satisfies it to the accuracy of its
+residual; the direct solve, with extended-precision refinement, reaches
+roundoff.
 
-The analytic and measured dimensionless speeds are \num{\BLWelgeSpeed} and
-\num{\BLDiscreteFrontSpeed}; their relative difference is
-\num{\BLErrorFrontSpeed}. The maximum water-inventory discrepancy relative
-to the recorded inventory scale is \num{\BLMassBalanceError}. The calculation
-uses \BLGridN{} cells and continues to $t_D=\BLFinalTime$.
-The profile in \cref{fig:bl} is recorded earlier, at
-$t_D=\BLProfileTime$, while the front remains inside the column. A single
-recorded CFL choice is tested; no empirical timestep-independence study is
-claimed.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.7\textwidth]{buckley_leverett.png}
-\caption{Upwind saturation at $t_D=\BLProfileTime$ for the constant-velocity
-Buckley--Leverett benchmark. The dashed curve is the analytical profile, with
-a gradual saturation variation behind a sharp
-advancing front, obtained from the Welge construction. The pressure solve
-supplies the constant total velocity; saturation is advanced separately.}
-\label{fig:bl}
-\end{figure}
-
-
-\subsection{Two-dimensional displacement and complete FFT pressure solves}
-\label{sec:results-periodic}
-
-We next consider water injection and production in a heterogeneous periodic
-square. The permeability varies in both coordinate directions, and the
-phase mobilities change with the advancing water saturation. This example
-requires a new pressure solution at every saturation step. It therefore
-exercises the complete pressure operator and the conservative transfer of
-its fluxes, including the NSNI stabilization, under evolving mobility.
-The detailed nondimensional setup is given in
-\cref{sec:appendix:periodic-setup}.
-
-\Cref{fig:periodic-displacement} shows the permeability, the last pressure
-solution, and the water saturation at $t=\num{\PeriodicFinalTime}$ on the
-$\PeriodicFinestN\times\PeriodicFinestN$ grid. Water enters around the
-injection region and spreads through the spatially varying flow field
-before removal at the production region. Periodicity isolates the translated
-RK operators from physical-boundary corrections; the separate non-periodic
-examples test those boundary contributions.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{periodic_displacement.pdf}
-\caption{Two-dimensional water displacement with evolving mobility.
-The plus marks the injection center and the cross the production center.
-All panels use the same periodic domain. Pressure is the last IMPES solve,
-using saturation at the beginning of the last step; the saturation panel
-shows the field after that step.}
-\label{fig:periodic-displacement}
-\end{figure}
-
-Three pressure solvers advance the same IMPES calculation: explicitly
-assembled sparse LU, FFT-preconditioned conjugate gradients, and damped
-FFT pressure relaxation. The iterative solvers use the same true relative
-residual tolerance, \num{\PeriodicPressureTolerance}. Their largest
-saturation difference from the sparse reference is
-\num{\PeriodicMaxSaturationDifference}. Across the recorded runs, the
-largest absolute cell-balance residual is \num{\PeriodicMaxBalance},
-and the largest accumulated water-inventory discrepancy is
-\num{\PeriodicMaxMassError}. These are implementation checks of equivalent
-pressure equations and conservative phase transfer.
-
-The largest absolute difference between the independently assembled
-pressure action and the batched FFT action is
-\num{\PeriodicMaxOperatorDifference}.
-
-For manufactured periodic pressure refinement, we use
-$p=\sin(2\pi x)\cos(2\pi y)$, unit mobility, and source
-$q=8\pi^2p$ on the periodic unit square, with \PeriodicPressureGrids{}
-cells per side. The absolute root-mean-square error in reconstructed nodal
-pressure gives successive rates from \num{\PeriodicMinimumPressureRate}
-to \num{\PeriodicMaximumPressureRate}. This analytical comparison checks
-the pressure discretization in addition to the operator-equivalence checks.
+\paragraph{Convergence and cost.}
+\Cref{tab:fc-darcy} refines the manufactured problem with unit mobility to
+$n=\FCDarcyFinestN$, beyond the largest direct solve ($n=\FCDarcyDirectMax$).
+The fitted rate is \num{\FCDarcyRate}, and the finest error is
+\num{\FCDarcyFinestError} (convergence). The fast-convolving and direct
+pressures agree to \num{\FCDarcyConvergencePressureDifference} wherever both
+exist. The number of GMRES iterations grows slowly, from
+\FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}. At
+$n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
+seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
+for direct assembly and factorization. One application of the full enriched
+operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
+\num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
+The advantage of the fast-convolving solve therefore comes from avoiding
+assembly and factorization, not from a cheaper single product at this
+support size.
 
 \begin{table}[t]
 \centering
-\caption{Two-dimensional IMPES time-stepping runtimes on one CPU thread. Times
-are medians of \PeriodicTimingRepeats{} repetitions. Pressure counts are
-linear iterations for the FFT solvers and factorizations for sparse LU.
-Times exclude initial setup and final field reconstruction; setup is
-recorded separately in the machine-readable artifact.}
+\caption{Bounded manufactured problem with unit mobility. FC: fast-convolving
+operator with right-preconditioned GMRES; setup includes the box
+preconditioner and constraint Schur complement. Direct: sparse assembly and
+LU with extended-precision refinement. Times in seconds on one thread.}
+\label{tab:fc-darcy}
+\begin{tabular}{@{}rcrcccc@{}}
+\toprule
+$n$ & $e_{0,h}$ & GMRES & FC setup & FC solve & Direct assembly & Direct solve\\
+\midrule
+\FCDarcyTableRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\figureimport{fc_cost}
+\caption{Cost of the fast-convolving form on the embedded unit square. Left:
+one gradient application versus support radius, FC (filled) and compiled
+sparse product (open), for each lattice size. Right: complete bounded Darcy
+solve, FC setup plus GMRES versus direct assembly plus LU.}
+\label{fig:fc-cost}
+\end{figure}
+
+\subsection{Buckley--Leverett displacement}
+\label{sec:results-bl}
+
+The analytical Buckley--Leverett problem checks the upwind transport of
+\cref{sec:transport} in isolation. An open column of length
+$L=\num{\BLLength}$, porosity $\phi=\num{\BLPhi}$ and unit pressure mobility
+carries a constant total velocity $u>0$ from the pressure data $p=1-x$ and
+zero source. The phase viscosities are equal (ratio
+\num{\BLViscosityRatio}), and the Corey law is
+\begin{equation}
+S_e=\operatorname{clip}\!\left(\frac{S_w-S_{wr}}{1-S_{wr}-S_{or}},0,1\right),
+\quad k_{rw}=S_e^{n_w},\quad k_{ro}=(1-S_e)^{n_o},\quad
+f_w=\frac{k_{rw}}{k_{rw}+k_{ro}},
+\label{eq:bl-corey}
+\end{equation}
+with residual saturations $S_{wr}=\num{\BLSwr}$ and $S_{or}=\num{\BLSor}$
+and exponents $n_w=\num{\BLNw}$ and $n_o=\num{\BLNo}$. Initially
+$S_w=\num{\BLInitial}$; the inlet imposes $S_w=\num{\BLInlet}$, and the
+outlet uses the last cell's upwind fraction. Time is measured in pore
+volumes injected, $t_D=ut/(\phi L)$. The admissible solution has a front
+whose speed $v_*$ follows from the Welge tangency condition
+\cite{buckley1942mechanism,welge1952simplified},
+\begin{equation}
+f_w'(S_*)=\frac{f_w(S_*)-f_w(S_{wr})}{S_*-S_{wr}},\qquad
+v_*=f_w'(S_*).
+\label{eq:bl-welge}
+\end{equation}
+
+The time step uses Courant factor \num{\BLCFL} and the largest
+fractional-flow slope,
+\[
+\Delta t=\mathrm{CFL}\,\frac{\phi\min_I V_I}{|u|\,\max|f_w'|},
+\]
+with the slope sampled at \BLSlopeSamples{} saturations by centered
+differences of step \num{\BLSlopeStep}. At every step where
+$S_w=\num{\BLFrontLevel}$ is crossed inside the column, the crossing is
+interpolated between cell centers, and a least-squares line through these
+positions before breakthrough gives the front speed. The inventory error is
+$\max_t|M(t)-M(0)-B(t)|/\max_t|M(t)|$, where $M=\sum_I\phi V_IS_{w,I}$ and
+$B$ is the cumulative net inflow of water.
+
+With \BLGridN{} cells, the analytical and measured front speeds are
+\num{\BLWelgeSpeed} and \num{\BLDiscreteFrontSpeed}, a relative difference of
+\num{\BLErrorFrontSpeed} (analytical). The inventory discrepancy is
+\num{\BLMassBalanceError}. \Cref{fig:bl} shows the profile at
+$t_D=\BLProfileTime$, while the front is still inside the column; the run
+continues to $t_D=\BLFinalTime$. We test only this Courant factor.
+The pressure flux for this benchmark comes from the SCNI--Nitsche baseline
+(\cref{sec:appendix:setups}); the benchmark tests transport, not the
+VC--NSNI pressure operator.
+
+\begin{figure}[t]
+\centering
+\figureimport{buckley_leverett}
+\caption{Water saturation at $t_D=\BLProfileTime$ for the constant-velocity
+Buckley--Leverett benchmark. The dashed curve is the analytical profile from
+the Welge construction: a gradual rise behind a sharp advancing front.}
+\label{fig:bl}
+\end{figure}
+
+\subsection{Two-dimensional displacement with evolving mobility}
+\label{sec:results-periodic}
+
+The final example couples the pressure and transport steps: water is injected into and produced
+from a heterogeneous periodic square, the mobility changes as the water
+advances, and every IMPES step needs a new pressure solve with the complete
+stabilized enriched operator. The setup is given in
+\cref{sec:appendix:periodic-setup}. \Cref{fig:periodic-displacement} shows
+the permeability, the last pressure solution, and the water saturation at
+$t=\num{\PeriodicFinalTime}$ on the
+$\PeriodicFinestN\times\PeriodicFinestN$ lattice. Water spreads from the
+injection region along the more permeable paths toward the production
+region.
+
+\begin{figure}[t]
+\centering
+\figureimport{periodic_displacement}
+\caption{Two-dimensional displacement with evolving mobility. The plus marks
+the injection center and the cross the production center. The pressure is the
+last IMPES solve, made with the saturation at the start of the last step; the
+saturation is the field after that step.}
+\label{fig:periodic-displacement}
+\end{figure}
+
+\paragraph{Three solvers, one solution.}
+The same IMPES calculation is advanced with three pressure solvers: sparse LU
+of the direct image-particle assembly, fast-convolving CG, and
+fast-convolving relaxation \eqref{eq:fc-relaxation}. The iterative solvers
+stop at true relative residual \num{\PeriodicPressureTolerance}. The largest
+saturation difference from the sparse-LU calculation is
+\num{\PeriodicMaxSaturationDifference}. The largest absolute cell-balance
+residual over all runs is \num{\PeriodicMaxBalance}, and the largest
+accumulated water-inventory discrepancy is \num{\PeriodicMaxMassError}. The
+convolution and direct operator actions differ by at most
+\num{\PeriodicMaxOperatorDifference} (implementation). For a manufactured
+periodic pressure $p=\sin(2\pi x)\cos(2\pi y)$ with $q=8\pi^2p$, unit mobility
+and \PeriodicPressureGrids{} particles per side, the successive rates of the
+root-mean-square nodal error lie between \num{\PeriodicMinimumPressureRate}
+and \num{\PeriodicMaximumPressureRate} (convergence).
+
+\paragraph{Cost at matched accuracy.}
+Because the three solvers give matching saturation fields, their time
+differences measure the cost of solving the same pressure equations
+(\cref{tab:periodic-timing,fig:periodic-timing}). On the finest lattice,
+sparse LU takes \num{\PeriodicSparseTime} seconds, fast-convolving CG
+\num{\PeriodicCGTime} seconds, and relaxation \num{\PeriodicRelaxationTime}
+seconds. Relaxation needs many more iterations than CG to reach the same
+residual. These are one-thread CPU measurements of this implementation.
+
+\begin{table}[t]
+\centering
+\caption{IMPES time-stepping cost on one CPU thread. Times are medians of
+\PeriodicTimingRepeats{} repetitions and exclude setup and final field
+reconstruction. Pressure count is total iterations for the iterative solvers
+and factorizations for sparse LU.}
 \label{tab:periodic-timing}
 \begin{tabular}{@{}rlrrr@{}}
 \toprule
-Cells per side & Pressure solver & Time (s) & Time steps & Pressure count\\
+Cells per side & Pressure solver & Time (s) & Steps & Pressure count\\
 \midrule
 \PeriodicTimingRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-\Cref{tab:periodic-timing,fig:periodic-timing} compare the time-stepping runtimes,
-excluding the separately recorded setup and final field reconstruction.
-On the finest recorded grid, sparse LU requires
-\num{\PeriodicSparseTime} seconds, FFT--CG requires
-\num{\PeriodicCGTime} seconds, and FFT relaxation requires
-\num{\PeriodicRelaxationTime} seconds. Because all three calculations
-produce matching saturation fields, the timing difference measures
-pressure-solution cost at matched discrete accuracy, with the same spatial
-resolution and pressure residual tolerance.
-The relative cost depends on grid size, support size, and mobility variation;
-the recorded CPU comparison does not predict a GPU speedup.
-
 \begin{figure}[t]
 \centering
-\includegraphics[width=.92\textwidth]{periodic_solver_timing.pdf}
-\caption{Measured CPU cost of IMPES time stepping and of its
-pressure solves. Symbols show median runtimes; bars span the recorded
-repetitions. Each pressure method uses the same stabilized spatial operator.}
+\figureimport{periodic_solver_timing}
+\caption{CPU cost of IMPES time stepping (left) and of the pressure solves
+within it (right). Symbols are medians and bars span the recorded
+repetitions. All three solvers use the same stabilized enriched operator.}
 \label{fig:periodic-timing}
 \end{figure}
 
-In an earlier numerical revision, the displacement calculation was repeated
-on the same machine with CPU and GPU FFT pressure solvers. These hardware
-measurements have not been rerun for the current source. The device is an
-\HamiltonDevice{}, accessed through CuPy \HamiltonCuPy{} and the HIP/ROCm
-runtime. Each grid and iterative solver receives a warmup displacement to
-$t=\num{\HamiltonWarmupTime}$ before the measured batches. CPU thread settings
-are fixed at one. Both batches use the same spatial operators, pressure
-tolerance, and transport parameters as above. The GPU calculation retains
-pressure and transport arrays on the device; scalar stopping checks synchronize
-with the host.
+\paragraph{Refinement of the coupled solution.}
+\Cref{tab:periodic-refinement} refines the coupled displacement in space and
+in time against finer numerical solutions: the
+$\PeriodicSpatialReferenceN\times\PeriodicSpatialReferenceN$ lattice with
+maximum step \num{\PeriodicSpatialDtMax} for the spatial study, and step
+\num{\PeriodicTemporalReferenceDt} on the
+$\PeriodicTemporalN\times\PeriodicTemporalN$ lattice for the temporal study.
+Errors are taken at $t=\num{\PeriodicFinalTime}$ as mean-absolute ($L^1$) and
+root-mean-square ($L^2$) saturation differences at coincident particles. Both
+decrease under refinement (convergence against a numerical reference). This
+complements the analytical Buckley--Leverett check; it is not experimental
+validation.
 
 \begin{table}[t]
 \centering
-\small
-\setlength{\tabcolsep}{4pt}
-\caption{Same-host CPU and AMD GPU IMPES time-stepping cost in seconds.
-Each entry is the median of \HamiltonRepeats{} repetitions, excluding initial
-setup and final field reconstruction. Sparse LU was repeated in each batch;
-the range shows the two batch medians. CG and relaxation use FFT operators.
-The GPU also serves the host display; other system activity was not disabled.}
-\label{tab:hamilton-timing}
-\begin{tabular}{@{}rrrrrr@{}}
-\toprule
-Cells per side & Sparse LU & CPU CG & GPU CG & CPU relaxation & GPU relaxation\\
-\midrule
-\HamiltonTimingRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-On these grids, CPU FFT--CG is faster than GPU FFT--CG, and relaxation takes
-longer than conjugate gradients on both devices
-(\cref{tab:hamilton-timing}). Both FFT solvers on the GPU are faster than the
-sparse factorization on the largest tested grid. Thus the reduction in cost
-relative to sparse LU does not establish a benefit from moving the FFT solve
-to this GPU. A single operator application is also slower on the GPU than
-the CPU sparse-stencil action in each recorded case. These measurements
-resolve the comparison for the tested problem sizes and implementation;
-the larger-grid pressure study below assesses the device comparison at greater
-resolution.
-
-The largest CPU/GPU saturation difference for corresponding solvers is
-\num{\HamiltonCrossDeviceDifference}; the largest difference from either
-batch's sparse reference is \num{\HamiltonMaxSaturationDifference}.
-The largest absolute cell-balance residual is \num{\HamiltonMaxBalance},
-and the largest water-inventory discrepancy is \num{\HamiltonMaxMassError}.
-The corresponding CPU and GPU solves use identical iteration counts and
-transport step counts. This provides an implementation check of the
-stabilized device operator and its use within IMPES. The archived protocol
-includes raw timing samples, setup costs, software versions, and source hashes.
-
-\subsubsection{Pressure-solve scaling to larger grids}
-
-To determine whether the small-grid GPU cost persists as the pressure problem
-grows, we solve the same initial displacement pressure problem on progressively
-finer periodic lattices. This study holds saturation at
-$\num{\PeriodicInitialSaturation}$, uses the permeability and wells defined above,
-and starts each pressure solve from zero. The grid sizes are \ScalingGrids{}
-nodes per direction. The largest has \num{\ScalingFinestNodes} nodes and
-\num{\ScalingFinestUnknowns} pressure coefficients before the mean constraints.
-These measurements concern individual pressure solves. The complete
-million-node displacement is measured separately in \Cref{sec:full-impes}. Sparse factorization is not included in this study.
-
-Both devices evaluate the full stabilized enriched operator with double-precision
-arithmetic and use the same Fourier preconditioner and true residual tolerance,
-\num{\ScalingTolerance}. The CPU uses one thread on the AMD Ryzen AI MAX+ \ScalingCPUModelNumber{}
-host; the GPU is the same Radeon device used above. A preliminary small pressure
-solve exercises each solver on both devices. At every measured grid size, the
-operator and inverse transforms are warmed before \ScalingRepeats{} repetitions
-from the zero initial guess. CPU and GPU batches run sequentially. Timings
-include scalar convergence checks and device synchronization, and exclude setup,
-final pressure reconstruction, and field transfer. Display and other host
-activity remain enabled.
-
-\begin{table}[t]
-\centering
-\caption{Median individual pressure-solve time in seconds on the same CPU/GPU
-host. All solves use the initial displacement mobility and the full stabilized
-FFT operator. These timings exclude setup and do not represent complete IMPES
-trajectories.}
-\label{tab:scaling-timing}
-\begin{tabular}{@{}rrrrr@{}}
-\toprule
-Nodes & CPU CG & GPU CG & CPU relaxation & GPU relaxation\\
-\midrule
-\ScalingTimingRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-\Cref{tab:scaling-timing,fig:pressure-scaling} show that GPU execution becomes
-faster for the larger pressure problems in this sequence. At the largest size,
-CG takes \num{\ScalingCGCPUTime} seconds on CPU and
-\num{\ScalingCGGPUTime} seconds on GPU, a CPU/GPU time ratio of
-\num{\ScalingCGSpeedup}. Relaxation takes
-\num{\ScalingRelaxationCPUTime} and \num{\ScalingRelaxationGPUTime} seconds,
-respectively, giving a ratio of \num{\ScalingRelaxationSpeedup}.
-The GPU benefit is not monotone with node count; the plot retains the measured
-sample ranges rather than implying a smooth scaling law.
-CG remains faster than relaxation on both devices. At the largest grid,
-the respective iteration counts are \ScalingCGIterations{} and
-\ScalingRelaxationIterations{} on both CPU and GPU.
-
-The maximum CPU/GPU pressure difference is
-\num{\ScalingPressureDifference}. The largest true relative residual is
-\num{\ScalingMaxResidual}, and the largest independently recomputed cell-balance
-residual is \num{\ScalingMaxBalance}. An independent unbatched CPU operator
-also checks the batched actions. These are implementation checks at larger
-problem sizes, not an additional transport-refinement or physical-validation
-study. They support using the GPU for the tested large pressure solves and
-the following study measures the cost of a complete large-grid displacement.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{pressure_scaling.pdf}
-\caption{Individual pressure-solve scaling on the same CPU and AMD GPU.
-Symbols show medians and bars show the minimum and maximum of
-\ScalingRepeats{} repetitions. The right panel reports the CPU/GPU median
-ratio; values above unity favor the GPU. Grid size changes at fixed physical
-problem, support-to-spacing ratio, and pressure tolerance.}
-\label{fig:pressure-scaling}
-\end{figure}
-
-\subsubsection{Complete million-node displacement}
-\label{sec:full-impes}
-
-An initial-state pressure solve does not determine the cost of a displacement:
-the advancing water changes the mobility, and the pressure must be solved again
-before the next transport update. We therefore advance the same problem to
-$t=\num{\FullIMPESFinalTime}$ on a
-$\FullIMPESN\times\FullIMPESN$ lattice using each pressure solver on both
-devices. The grid contains \num{\FullIMPESNodes} nodes and
-\num{\FullIMPESUnknowns} pressure coefficients before the mean constraints.
-The material, source, initial saturation, pressure tolerance, and CFL restriction
-are unchanged. Each pressure solve starts from the preceding pressure solution.
-Relaxation solves the same implicit pressure equations within IMPES.
-
-\Cref{tab:full-impes-timing} reports one complete measured trajectory per
-solver/device combination after a separate one-step warmup. The cases run
-sequentially on the same Hamilton host with one CPU thread. The reported total
-includes pressure solves, flux evaluation, explicit saturation updates,
-conservation checks, device synchronization, and progress logging. Setup and
-final pressure reconstruction and host transfer lie outside that interval.
-These are single-run measurements; they do not quantify timing variability.
-
-\begin{table}[t]
-\centering
-\caption{Complete million-node IMPES time stepping to
-$t=\num{\FullIMPESFinalTime}$. Times are in seconds. Each row is a single
-measured trajectory; pressure iterations are accumulated over all transport
-steps. Pressure time is included in the total time.}
-\label{tab:full-impes-timing}
-\begin{tabular}{@{}llrrrr@{}}
-\toprule
-Pressure solver & Device & Total time & Pressure time & Steps & Iterations\\
-\midrule
-\FullIMPESTimingRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-The CPU/GPU total-time ratio is \num{\FullIMPESCGSpeedup} for FFT--CG and
-\num{\FullIMPESRelaxationSpeedup} for relaxation.
-Pressure solves dominate the cost on both devices. GPU execution reduces the
-full stepping time for both solvers, while CG remains faster than relaxation.
-Thus the measured benefit persists as mobility evolves through the displacement,
-with the same explicit transport restriction and pressure tolerance.
-\Cref{fig:full-impes} shows the final saturation and the distribution of
-measured cost between pressure solves and the remaining time-stepping work.
-
-Across the complete trajectories, the largest true pressure residual is
-\num{\FullIMPESMaxResidual}, the largest absolute cell-balance residual is
-\num{\FullIMPESMaxBalance}, and the largest water-inventory discrepancy is
-\num{\FullIMPESMaxMassError}. Relative to CPU FFT--CG, the maximum absolute differences in final
-saturation and pressure are
-\num{\FullIMPESSaturationDifference} and \num{\FullIMPESPressureDifference},
-respectively. The saved pressure is the pressure used in the last IMPES update;
-the saved saturation is the result of that update. These comparisons check
-implementation agreement and conservation at the larger grid size. The
-separate refinement study below assesses discretization accuracy.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{full_impes.pdf}
-\caption{Complete million-node displacement. Left: water saturation at
-$t=\num{\FullIMPESFinalTime}$ from GPU FFT--CG; the markers identify the
-injection and production centers. Right: single-run time stepping for each
-solver/device combination, with pressure solves separated from the remaining
-work. Setup and final field reconstruction and transfer are excluded.}
-\label{fig:full-impes}
-\end{figure}
-
-\subsubsection{Coupled transport refinement}
-
-We also refine the coupled saturation solution in space and time.
-\Cref{tab:periodic-refinement} uses a
-$\PeriodicSpatialReferenceN\times\PeriodicSpatialReferenceN$ numerical
-reference for the spatial comparison and time step
-$\num{\PeriodicTemporalReferenceDt}$ for the temporal reference.
-All errors are evaluated at $t=\num{\PeriodicFinalTime}$. The spatial
-study holds the maximum time step at $\num{\PeriodicSpatialDtMax}$ on every
-grid, including the reference; the temporal study holds the grid at
-$\PeriodicTemporalN\times\PeriodicTemporalN$. The reported $L^1$ and $L^2$
-errors are the mean absolute and root-mean-square differences in saturation;
-neither is normalized by the reference field.
-The spatial comparison samples coincident lattice locations; it measures
-the represented saturation field rather than an exact cell average.
-Both error measures decrease under refinement. This is convergence evidence
-against a finer numerical solution, complementing the analytical
-Buckley--Leverett check, rather than experimental validation.
-
-\begin{table}[t]
-\centering
-\caption{Refinement of the coupled periodic displacement. Resolution is
-cells per side for the spatial study and maximum time step for the temporal
-study. Errors are measured against the corresponding finer numerical reference.}
+\caption{Refinement of the coupled displacement. Resolution is cells per side
+(spatial) or maximum time step (temporal).}
 \label{tab:periodic-refinement}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Study & Resolution & Saturation $L^1$ error & Saturation $L^2$ error\\
 \midrule
 \PeriodicRefinementRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pressure solves on larger lattices}
+\label{sec:results-scaling}
+
+To see how the solvers behave as the lattice grows, we solve the initial
+pressure problem of the displacement on \ScalingGrids{} particles per side,
+from a zero initial guess, to true relative residual \num{\ScalingTolerance}
+(\cref{tab:scaling,fig:pressure-scaling}; implementation). Sparse LU of the
+direct assembly is run up to $n=\ScalingSparseMax$. At $n=\ScalingLUN$ it
+takes \num{\ScalingLUTime} seconds, against \num{\ScalingLUCGTime} seconds for
+fast-convolving CG. At $n=\ScalingFinestN$, with \num[round-mode=none]{\ScalingFinestUnknowns}
+pressure coefficients, CG takes \num{\ScalingCGTime} seconds in
+\ScalingCGIterations{} iterations and relaxation \num{\ScalingRelaxationTime}
+seconds in \ScalingRelaxationIterations{} iterations. The CG iteration count
+barely grows with the lattice, which is consistent with a cost dominated by the $\mathcal O(N\log N)$ transforms. Every solution agrees with the CG pressure to
+\num{\ScalingPressureDifference}. The largest absolute cell residual is
+\num{\ScalingMaxBalance}. Because the balance rows are rows of the linear
+system, an iterative solve can balance the cells only to about its residual
+tolerance times the load norm. We therefore require every cell residual to
+stay below $2\,\mathrm{rtol}\,\|b\|_2$; the largest recorded ratio to that
+bound is \num{\ScalingBalanceRatio}. An earlier run of this study
+used an absolute bound of $10^{-12}$ that ignored this scale and failed it; that
+record is retained.
+
+\begin{table}[t]
+\centering
+\caption{Single pressure solves of the initial displacement problem on one CPU
+thread (median of \ScalingRepeats{} for the iterative solvers). Sparse LU uses
+the direct image-particle assembly.}
+\label{tab:scaling}
+\begin{tabular}{@{}rcccrr@{}}
+\toprule
+Particles & Sparse LU (s) & FC--CG (s) & FC relaxation (s) & CG its. & Relax. its.\\
+\midrule
+\ScalingTimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\figureimport{pressure_scaling}
+\caption{Single pressure solves on growing periodic lattices, one CPU thread.
+Symbols are medians and bars span the recorded repetitions.}
+\label{fig:pressure-scaling}
+\end{figure}
+
+\subsection{Same-host CPU and GPU pressure solves}
+\label{sec:results-gpu}
+
+The batched array form of the operator runs unchanged on a GPU through CuPy.
+We repeated the pressure solves of \cref{sec:results-scaling} on one host, an
+AMD Ryzen AI MAX+ processor with an integrated GPU (\HamiltonFCDevice),
+using one CPU thread and the GPU through the HIP runtime (CuPy
+\HamiltonFCCuPy) (\cref{tab:hamilton-fc}; implementation). The lattices have
+\HamiltonFCGrids{} particles per side, and times are medians of
+\HamiltonFCRepeats{} solves after a warm solve. The CPU and GPU operator
+actions differ by at most \num{\HamiltonFCOperatorDifference} relative to the
+largest entry, and the pressures by \num{\HamiltonFCPressureDifference}. At
+$n=\HamiltonFCFinestN$, the GPU solves CG \num{\HamiltonFCCGSpeedup} times
+and relaxation \num{\HamiltonFCRelaxationSpeedup} times faster than one CPU
+thread. The CPU remains faster for CG on the lattices with
+\HamiltonFCCPUFasterGrids{} particles per side.
+
+A single solve does not capture a displacement, in which mobility changes and
+the pressure is solved again at every step. We therefore ran the complete
+IMPES displacement of \cref{sec:results-periodic} to
+$t=\num{\HamiltonIMPESFinalTime}$ with FC--CG on both devices, on
+\HamiltonIMPESGrids{} particles per side, one measured trajectory each after a
+short warm run (\cref{tab:hamilton-impes}). At $n=\HamiltonIMPESFinestN$ the
+GPU completes the trajectory \num{\HamiltonIMPESSpeedup} times faster than one
+CPU thread. The final saturations differ by at most
+\num{\HamiltonIMPESSaturationDifference}, and the water inventory is conserved
+to \num{\HamiltonIMPESMassError} on both devices. These measurements concern one
+device and one problem; they do not establish a general GPU speedup.
+
+\begin{table}[t]
+\centering
+\caption{Complete IMPES displacement with FC--CG on one host: one CPU thread
+versus the integrated GPU. Times in seconds for a single trajectory; the
+ratio is CPU/GPU time, and the last column is the largest difference in final
+saturation.}
+\label{tab:hamilton-impes}
+\begin{tabular}{@{}rrcccc@{}}
+\toprule
+Particles & Steps & CPU & GPU & Ratio & Saturation difference\\
+\midrule
+\HamiltonIMPESRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Same-host pressure solves with the fast-convolving operator: one CPU
+thread versus the integrated GPU (HIP). Times in seconds, medians of
+\HamiltonFCRepeats{} solves; the last two columns are CPU/GPU time ratios.}
+\label{tab:hamilton-fc}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+Particles & CG CPU & CG GPU & Relax.\ CPU & Relax.\ GPU & CG ratio & Relax.\ ratio\\
+\midrule
+\HamiltonFCRows
 \bottomrule
 \end{tabular}
 \end{table}

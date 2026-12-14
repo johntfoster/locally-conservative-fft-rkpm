@@ -1,0 +1,66 @@
+\section{Fast-convolving implementation}
+\label{sec:appendix:fc}
+
+\paragraph{Box and kernels.}
+The unit square with $n$ cell-centered particles per side is extended on the
+positive side of each axis by $\lfloor a/h\rfloor+1$ spacings
+\cite[Eqs.~(64)--(66)]{jafarzadeh2024fastconvolving}. The resulting length is
+rounded up to an FFT-efficient size. The gap between the last particle and
+the periodic image of the first then exceeds the support radius, so no
+support wraps. Each fixed kernel ($K_p$, $\partial_jK_p$, $K_{pq}$,
+$\partial_jK_{pq}$ and the support indicator) is tabulated on the box at the
+wrapped integer offsets $\mbf r=h\,(I-J)$, with offsets reduced to
+$[-N/2,N/2)$ in each direction. This is the adjustment of
+\cite[Eq.~(68)]{jafarzadeh2024fastconvolving}. Points on the support edge,
+where the window vanishes, are included in the indicator by a relative
+tolerance of $10^{-12}$; the direct implementation uses the same rule.
+
+\paragraph{Setup.}
+The kernel transforms are computed once. The moment matrices and their
+derivatives come from $s(s+1)/2$ and $s(s+1)d/2$ distinct convolutions with
+the volume field (the implementation computes all $s^2$ and $s^2d$ for
+simplicity). At every node, a batched $s\times s$ inversion then gives the
+interpolation correction $\bvec$, the implicit-gradient corrections
+$\boldsymbol\beta^{(i)}$, and their gradients. Nodes outside the domain carry
+the identity moment matrix, and their corrections are set to zero. The VC
+column sums and support volumes are one transposed gradient and one
+indicator convolution of the volume field. The boundary target $\mbf t_J$,
+the CWF--II boundary matrices and the constraint matrix are assembled by
+direct support sums over the boundary points.
+
+\paragraph{Operator application.}
+For coefficient fields $(p,c)$ and mobility $k$, one application of the
+enriched pressure operator proceeds as follows:
+\begin{enumerate}
+\item Transform $Vp$ once, multiply by the cached transforms of the $s(d+1)$
+kernels, and invert them in one batch.
+\item Combine the fields pointwise with $\nabla\bvec$, $\bvec$,
+$\nabla\boldsymbol\beta^{(i)}$ and $\boldsymbol\beta^{(i)}$ to form the gradient
+and the NSNI derivative \eqref{eq:fc-generic}.
+\item Form the face fluxes \eqref{eq:fc-face-flux} and the cell residual by
+one-spacing shifts, masked by $\chi_I\chi_{I+\mbf e_j}$.
+\item Form the test-side fields: the weighted flux $V k\,\mbf Gp$, the
+face-averaged adjoint jump field, and $(h^4/12)\,k\,\mbf Hp$. Group their
+pointwise products with the corrections by kernel, transform them in one
+batch, multiply by conjugate kernel transforms, sum, and invert once
+\eqref{eq:fc-adjoint}.
+\item Add the consistency correction
+$\boldsymbol\delta_J\cdot(\Delta\conv V k\,\mbf Gp)_J$ by one indicator
+convolution per component, and add the sparse boundary and constraint terms.
+\end{enumerate}
+The pressure reconstruction for output uses the value fields of step 1.
+
+\paragraph{Periodic special case.}
+With $\chi_I=1$, the corrections are uniform, and the same code evaluates the
+periodic operator. The constant-mobility Fourier symbols used for
+preconditioning are read off the convolution route by applying it to a unit
+impulse. The batched array implementation in
+\texttt{rkpm/spectral\_pressure.py} runs on NumPy or, optionally, on a CuPy
+device; only CPU execution is reported here.
+
+\paragraph{Bounded solver.}
+The bounded GMRES preconditioner embeds a residual in the box, applies the
+constant-mobility periodic inverse at the geometric mean mobility, and
+restricts the result to the particles. The constraint block is handled by the dense Schur complement $CPC^{\mathsf T}$ of \cref{sec:fc-solvers}, formed column by column (one box solve per constraint row, batched 64 rows at a time) and factored once. GMRES uses
+classical Gram--Schmidt with reorthogonalization and right preconditioning, so
+its stopping test uses the true residual of \eqref{eq:cwf-quotient}.

@@ -1,0 +1,328 @@
+\section{Fast-convolving form of the pressure operator}
+\label{sec:fc}
+
+During a two-phase calculation, the saturation changes the mobility at every
+time step, and the pressure equations must be solved again before the next
+transport update. Most of that work lies in the overlapping RK supports: every
+particle sums over its neighbors to build its shape functions, their
+derivatives and the nodally integrated operators. On a uniform lattice these
+neighbor sums have a structure that a direct implementation does not use.
+Every support is a translate of every other one, so the same weighted sum is
+repeated at each particle. A repeated weighted sum is a discrete convolution,
+and a fast Fourier transform (FFT) evaluates a convolution without forming or
+storing neighbor lists.
+
+\citet{jafarzadeh2024fastconvolving} built the fast-convolving reproducing
+kernel particle method (FC-RKPM) on this observation. Their key step is to
+separate each RK shape function into a pointwise correction, which changes from
+particle to particle near a boundary, and a fixed kernel, which does not. A
+bounded domain is embedded in a periodic box and marked by a characteristic
+function, so that boundary-truncated supports are still represented exactly.
+They derived the convolution form for interpolation, implicit gradients, and
+the directly nodally integrated Poisson operator, and left stabilized
+integration to future work. In this section we derive the same form for every
+term of the enriched VC--NSNI pressure equations of
+\cref{sec:formulation,sec:nodal}. These terms are the directly differentiated
+gradient, the support-wise consistency correction, the NSNI stabilization and
+the enrichment couplings. We then identify the terms that do not have a convolution form and explain why.
+
+\subsection{Lattice, box and characteristic function}
+\label{sec:fc-lattice}
+
+Consider a periodic box $\mathbb T$ covered by a uniform lattice of spacing
+$h$, with nodes $\mbf x_I$. Here the multi-index $I$ identifies a lattice
+node, and differences $I-J$ are taken modulo the box dimensions. The
+particles of the physical domain $\Omega$ are the nodes where the
+characteristic function
+\begin{equation}
+\chi_I=\begin{cases}1,&\mbf x_I\in\Omega,\\0,&\text{otherwise}\end{cases}
+\label{eq:fc-chi}
+\end{equation}
+equals one \cite[Eq.~(40)]{jafarzadeh2024fastconvolving}. In our examples
+$\Omega$ is the unit square and its particles are the centers of $n\times n$
+square cells, so $V_I=h^d\chi_I$. The box extends $\Omega$ on one side of
+each coordinate direction by at least $\lfloor a/h\rfloor+1$ spacings, which
+keeps every support from wrapping across the gap. A periodic problem is the
+special case $\chi_I=1$ at every node.
+
+For two lattice fields $f$ and $g$, we write the circular convolution as
+\begin{equation}
+(f\conv g)_I=\sum_J f(\mbf x_I-\mbf x_J)\,g_J .
+\label{eq:fc-convolution}
+\end{equation}
+The discrete Fourier transform $\Fop$ turns it into a product at each
+frequency, $\Fop[f\conv g]=\Fop[f]\odot\Fop[g]$. For a real kernel, the
+transposed sum $\sum_I f(\mbf x_I-\mbf x_J)g_I$ uses the reflected kernel
+$\bar f(\mbf r)=f(-\mbf r)$, whose transform is the complex conjugate
+$\overline{\Fop[f]}$ \cite[Eqs.~(55)--(57)]{jafarzadeh2024fastconvolving}.
+
+\subsection{Shape functions as corrected kernels}
+\label{sec:fc-shape}
+
+The RK shape function in \eqref{eq:rkpm-approx} contains two kinds of
+factors. The window and the monomials depend only on the offset
+$\mbf x-\mbf x_J$; the correction vector $\bvec(\mbf x)$ depends on the
+particle arrangement around $\mbf x$. Writing the product of the window and
+each monomial as a kernel,
+\begin{equation}
+K_p(\mbf r)=P_p(\mbf r)\,\varphi_a(\mbf r),\qquad p=1,\dots,s,
+\label{eq:fc-kernel}
+\end{equation}
+separates the two. Here $s$ is the number of monomials, and $s=d+1$ for the
+linear basis. At a lattice node, the shape function and the moment matrix
+\eqref{eq:moment} become
+\begin{equation}
+\begin{aligned}
+\RKal_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{p=1}^{s} b_p(\mbf x_I)\,K_p(\mbf x_I-\mbf x_J),\\
+M_{pq}(\mbf x_I)&=(1-\chi_I)\,\delta_{pq}+\chi_I\,\big(K_{pq}\conv V\big)_I,
+\qquad K_{pq}=P_pP_q\varphi_a ,
+\end{aligned}
+\label{eq:fc-shape}
+\end{equation}
+with $\bvec=\Mmat^{-1}\Pvec(\mbf 0)$ as before
+\cite[Eqs.~(41), (49)]{jafarzadeh2024fastconvolving}. The factor $V_J$ is
+retained in the moment sum, as in \eqref{eq:moment}; this is the only
+difference from the cited form, which uses uniform weights. The identity on
+nodes outside $\Omega$ keeps $\Mmat$ invertible there; those nodes are
+removed by $\chi_I$ in every result. The moment matrix itself is a
+convolution of the fixed kernels $K_{pq}$ with the volume field; by symmetry it
+needs $s(s+1)/2$ distinct convolutions, computed once per lattice.
+
+Substituting \eqref{eq:fc-shape} into the RK approximation gives the
+interpolated field at every node,
+\begin{equation}
+u_h(\mbf x_I)=\chi_I\sum_{p=1}^{s} b_p(\mbf x_I)\,\big(K_p\conv V u\big)_I .
+\label{eq:fc-interpolation}
+\end{equation}
+In other words, interpolation is $s$ convolutions with fixed kernels followed
+by a pointwise combination with the corrections
+\cite[Eq.~(63)]{jafarzadeh2024fastconvolving}. Near the boundary, $\bvec$
+changes from node to node and the truncated supports are reproduced exactly;
+in the interior, $\bvec$ is the same at every node. The reproducing conditions \eqref{eq:reproducing} therefore hold exactly on the truncated supports as well.
+
+\subsection{Derivatives}
+\label{sec:fc-derivatives}
+
+The VC--NSNI operator needs three derivative-type quantities: the directly
+differentiated gradient $\mbf G_{IJ}=\nabla\RKal_J(\mbf x_I)$, the implicit
+gradient $\mbf U_J$, and its spatial derivative $\mbf H_{IJ}$. Each one has
+the same corrected-kernel structure.
+
+\paragraph{Direct gradient.}
+Differentiating the shape function with respect to $\mbf x$ acts on both the
+kernel and the correction. With
+$\nabla\bvec=-\Mmat^{-1}(\nabla\Mmat)\,\bvec$,
+\begin{equation}
+\begin{aligned}
+\nabla\RKal_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{p=1}^{s}
+\Big[\nabla b_p(\mbf x_I)\,K_p(\mbf x_I-\mbf x_J)
++b_p(\mbf x_I)\,\nabla K_p(\mbf x_I-\mbf x_J)\Big],\\
+\partial_j M_{pq}(\mbf x_I)&=\chi_I\,\big(\partial_jK_{pq}\conv V\big)_I .
+\end{aligned}
+\label{eq:fc-gradient}
+\end{equation}
+The derivative of the moment matrix is again a convolution with fixed
+kernels. A gradient therefore needs the $s$ value convolutions of
+\eqref{eq:fc-interpolation} plus $sd$ convolutions with $\partial_jK_p$.
+\Citet{jafarzadeh2024fastconvolving} used implicit gradients for the
+Galerkin operator. Our test-gradient correction and interface fluxes use the
+direct gradient, so this form is needed here.
+
+\paragraph{Implicit gradient and its derivative.}
+The implicit gradient \eqref{eq:nsni-implicit} replaces $\Pvec(\mbf 0)$ by
+$-\partial_i\Pvec(\mbf 0)$ in the correction
+\cite[Eqs.~(42)--(47)]{jafarzadeh2024fastconvolving}. Its $i$th component
+and the NSNI derivative $H^{(ij)}_{IJ}=\partial_jU^{(i)}_J(\mbf x_I)$ are
+\begin{equation}
+\begin{aligned}
+U^{(i)}_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{p=1}^{s}\beta^{(i)}_p(\mbf x_I)\,
+K_p(\mbf x_I-\mbf x_J),\qquad
+\boldsymbol\beta^{(i)}=-\Mmat^{-1}\partial_i\Pvec(\mbf 0),\\
+H^{(ij)}_{IJ}&=\chi_I\chi_J V_J\sum_{p=1}^{s}
+\Big[\partial_j\beta^{(i)}_p(\mbf x_I)\,K_p(\mbf x_I-\mbf x_J)
++\beta^{(i)}_p(\mbf x_I)\,\partial_jK_p(\mbf x_I-\mbf x_J)\Big],
+\end{aligned}
+\label{eq:fc-implicit}
+\end{equation}
+with $\partial_j\boldsymbol\beta^{(i)}=-\Mmat^{-1}(\partial_j\Mmat)\,
+\boldsymbol\beta^{(i)}$. The NSNI derivative includes the derivative of the
+moment correction, exactly as in \cref{sec:named-volume}; it is not an
+ordinary second derivative of a shape function.
+
+\paragraph{One set of convolutions for all operators.}
+Every operator in \eqref{eq:fc-interpolation}--\eqref{eq:fc-implicit} has the
+form
+\begin{equation}
+(\mc L w)_I=\chi_I\sum_{p=1}^{s}\Big[A_p(\mbf x_I)\,\big(K_p\conv Vw\big)_I
++\sum_{j=1}^{d}B_{pj}(\mbf x_I)\,\big(\partial_jK_p\conv Vw\big)_I\Big],
+\label{eq:fc-generic}
+\end{equation}
+in which only the pointwise coefficient arrays $A_p$ and $B_{pj}$ differ:
+they are $b_p$, $\nabla b_p$, $\beta^{(i)}_p$ or $\nabla\beta^{(i)}_p$. One
+forward transform of $Vw$ and $s(d+1)$ inverse transforms therefore produce
+the interpolant, both gradients, the implicit gradient and all NSNI
+derivatives of a coefficient field together. The transposed operator, which
+acts on the test-function side of the weak form, follows from the reflected
+kernels:
+\begin{equation}
+\sum_I(\mc L)_{IJ}\,g_I=\chi_JV_J\sum_{p=1}^{s}\Big[\big(\bar K_p\conv\chi A_pg\big)_J
++\sum_{j=1}^{d}\big(\partial_j\bar K_p\conv\chi B_{pj}g\big)_J\Big].
+\label{eq:fc-adjoint}
+\end{equation}
+When several transposed operators act at once, their pointwise products are
+grouped by kernel before transforming. The whole test side then costs
+$s(d+1)$ forward transforms and one inverse transform
+\cite[Eq.~(91)]{jafarzadeh2024fastconvolving}.
+
+\subsection{Nodally integrated pressure operator}
+\label{sec:fc-operator}
+
+We now apply this structure to the enriched pressure equations
+\eqref{eq:mixed-weak}. Let $p$ be the smooth coefficients, $c$ the cell
+corrections, and $k_I$ a scalar mobility. The lattice cells are full squares,
+so the cell moments in \eqref{eq:nsni-moments} are
+$\mbf M_I=(h^4/12)\mbf I$.
+
+\paragraph{Volume flow and stabilization.}
+The first sum in \eqref{eq:nsni-volume} uses the corrected test gradient
+$\widetilde{\mbf G}_{IJ}=\mbf G_{IJ}+\Delta_{IJ}\boldsymbol\delta_J$. With
+the weighted flux field $\mbf g_I=V_Ik_I(\mbf Gp)_I$, it splits into a
+transposed gradient and a support sum:
+\begin{equation}
+\sum_I V_I\widetilde{\mbf G}_{IJ}\cdot k_I(\mbf Gp)_I
+=\big(\mbf G^{\mathsf T}\mbf g\big)_J+\boldsymbol\delta_J\cdot\big(\Delta\conv\mbf g\big)_J .
+\label{eq:fc-flow}
+\end{equation}
+The support indicator \eqref{eq:nsni-support-indicator} depends only on
+$\mbf x_I-\mbf x_J$, so the second term is a convolution with the fixed
+kernel $\Delta(\mbf r)=1$ for $\|\mbf r\|\le a$. The stabilization term is
+the transposed NSNI derivative applied to
+$W^{(ij)}_I=(h^4/12)\,k_I\,(H^{(ij)}p)_I$. Both terms use the same
+convolved fields as \eqref{eq:fc-generic}, and the mobility multiplies in
+physical space between the forward and transposed operators. The transforms
+therefore act on the full heterogeneous operator, not on a uniform-mobility
+approximation.
+
+\paragraph{Consistency correction.}
+The vector $\boldsymbol\delta_J$ in \eqref{eq:nsni-test-correction} needs the
+column sums $\sum_IV_I\mbf G_{IJ}$ and the support volume
+$\sum_IV_I\Delta_{IJ}$. The column sums are the transposed gradient
+\eqref{eq:fc-adjoint} applied to the constant field $V$, and the support
+volume is $(\Delta\conv V)_J$. Both are computed once per lattice. The
+boundary target $\mbf t_J=\sum_f|f|\RKal_J(\mbf x^f)\mbf n^f$ is not a
+convolution; we return to it below.
+
+\paragraph{Enrichment couplings.}
+On the lattice, two physical particles $I$ and $I+\mbf e_j$ share a face
+when $\chi_I\chi_{I+\mbf e_j}=1$. The jump of the cell correction, the
+average normal flux, and the penalty in \eqref{eq:mixed-weak} act only
+between these nearest neighbors:
+\begin{equation}
+F_{I,j}=h\Big[-\tfrac12\big(k_I(\mbf Gp)_{I}+k_{I+\mbf e_j}(\mbf Gp)_{I+\mbf e_j}\big)\cdot\mbf e_j
++\tau_{I,j}\,(c_I-c_{I+\mbf e_j})\Big]\chi_I\chi_{I+\mbf e_j},
+\label{eq:fc-face-flux}
+\end{equation}
+with $\tau_{I,j}=\eta(k_I+k_{I+\mbf e_j})/(2h)$ from
+\eqref{eq:penalty-scaling}. The face flux reuses the gradient field already
+produced by \eqref{eq:fc-generic}. The adjoint coupling to the smooth test
+functions is the transposed gradient of a face-averaged jump field. These
+operations are shifts by one lattice spacing; they cost $\mathcal O(N)$ and
+need no transform. The cell-balance row of particle $I$ is
+$\sum_j(F_{I,j}-F_{I-\mbf e_j,j})$ plus its boundary reaction flux, exactly
+the balance \eqref{eq:local-balance}.
+
+\paragraph{Load.}
+The smooth load $\sum_IV_Iq_I\RKal_J(\mbf x_I)$ is the transposed
+interpolation \eqref{eq:fc-adjoint} applied to $Vq$
+\cite[Eq.~(60)]{jafarzadeh2024fastconvolving}, and the cell load is
+$V_Jq_J$.
+
+\subsection{Terms without a convolution form}
+\label{sec:fc-limits}
+
+Three parts of the method cannot be written as lattice convolutions; for each, we give the reason and the direct evaluation used.
+
+\paragraph{Physical-boundary terms.}
+The CWF--II consistency terms \eqref{eq:cwf-boundary}, the boundary target
+$\mbf t_J$ of the consistency correction, and the total-pressure constraints
+evaluate RK functions at edge quadrature points $\mbf x^f$ and at side
+midpoints. The particles are cell centers, so the physical boundary lies half
+a spacing outside the outermost particles, and the Gauss points lie at positions that are not lattice nodes. The offsets $\mbf x^f-\mbf x_J$ are
+therefore not lattice offsets, and $\Mmat(\mbf x^f)$ is not a lattice
+convolution. \Citet[Appendix~A]{jafarzadeh2024fastconvolving} write a
+boundary integral as a convolution only when its quadrature points are
+lattice nodes. We instead evaluate these terms by direct support sums,
+which cost $\mathcal O(N_\Gamma M_\Gamma)$ for $N_\Gamma$ boundary points
+and $M_\Gamma$ neighbors, and store them as sparse matrices; their
+section~5.4.2 allows this choice. Because $N_\Gamma$ grows like $n^{d-1}$,
+this part costs less than the volume terms as the lattice is refined.
+
+\paragraph{Constraints and multipliers.}
+The total-pressure constraints and the mean condition in
+\eqref{eq:cwf-quotient} add $\mathcal O(n^{d-1})$ multipliers. They enter the
+solver as sparse rows and columns, not as convolutions.
+
+\paragraph{Irregular particles.}
+On a perturbed cloud, $\RKal_J(\mbf x_I)$ does not depend on
+$\mbf x_I-\mbf x_J$ alone, and the Voronoi cells differ from particle to
+particle. The convolution theorem does not apply
+\cite[Section~3]{jafarzadeh2024fastconvolving}, and every perturbed-cloud
+result in this paper uses direct support sums.
+
+\medskip
+\noindent
+The conservative transport update of \cref{sec:transport} is not a
+convolution either: the upstream saturation is selected by the sign of each
+face flux. It is a pointwise operation on the face fluxes
+\eqref{eq:fc-face-flux}, costs $\mathcal O(N)$, and needs no acceleration.
+
+\subsection{Solvers}
+\label{sec:fc-solvers}
+
+The fast-convolving form supplies the action of the pressure matrix, not its
+entries. We therefore use Krylov iterations, which need only that action.
+
+\paragraph{Periodic square.}
+With $\chi_I=1$, the moment matrix, the corrections and their derivatives
+are the same at every node. Each sum in \eqref{eq:fc-generic} then collapses
+to a single translation-invariant stencil, and the constant-mobility system
+is diagonal in Fourier space, with one $2\times2$ block per frequency for
+$(p,c)$. The periodic operator is symmetric, because the consistency
+correction vanishes when every gradient column sums to zero and there is no
+physical boundary. We solve it with conjugate gradients (CG), preconditioned
+by the exact constant-mobility inverse at the arithmetic mean mobility $\overline k$. For comparison,
+we also use damped relaxation with the same reference inverse $P^{-1}$,
+\begin{equation}
+z^{m+1}=z^m+\omega P^{-1}(b-Az^m),\qquad
+\omega=0.8\,\frac{\overline{k}}{\max_I k_I},
+\label{eq:fc-relaxation}
+\end{equation}
+where $z=(p,c)$, $A$ is the full matrix and $b$ its load. Relaxation
+advances a pressure correction in an artificial time; it does not represent
+fluid compressibility. Both iterations remove the means of $p$ and $c$ after
+each update. One mean condition removes the redundant constant of
+\cref{sec:formulation}; the other fixes the pressure level, which a periodic
+problem leaves free.
+
+\paragraph{Bounded domain.}
+With a physical boundary, the test-gradient correction and the CWF--II terms
+make the matrix nonsymmetric, and the constraints add a saddle-point block.
+We use restarted GMRES with right preconditioning, so the monitored residual
+is the true residual of the constrained system. The preconditioner embeds
+the residual in the box and applies the exact constant-mobility periodic inverse there, at the geometric mean mobility. A small dense Schur complement handles the constraint block;
+with the constraint matrix $C=[T;a^{\mathsf T}]$ of \eqref{eq:cwf-quotient} and the box inverse $P$, the complement $CPC^{\mathsf T}$ is formed once, from one box solve per constraint row. Every operator
+application retains the variable mobility, the boundary terms and the
+constraints.
+
+\paragraph{Cost.}
+One application of the volume operator costs one forward and $s(d+1)$
+inverse transforms for the forward operators, and $s(d+1)$ forward and one
+inverse transform for the transposed operators, all of box size
+$N_{\mathbb T}$. On a bounded domain, the support sums of the consistency
+correction add $2d$ transforms. The cost is $\mathcal O(N_{\mathbb T}\log N_{\mathbb T})$
+and does not depend on the number of particles in a support. A sparse matrix
+of the same operator has a stencil of radius $2a$ and requires
+$\mathcal O(NM^2)$ work to assemble for $M$ support neighbors. Its products
+then cost $\mathcal O(NM)$ each. Whether the transform route is faster
+depends on the support size, the lattice size and the number of operator
+applications. We measure that trade-off in \cref{sec:results-fc}.

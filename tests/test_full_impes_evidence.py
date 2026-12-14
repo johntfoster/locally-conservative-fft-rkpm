@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 from check_full_impes_evidence import ARCHIVE, EXPERIMENT, check
+from historical_sources import historical_bytes, historical_tree
 
 
 def test_missing_full_trajectory_archive_rejected(tmp_path):
@@ -17,8 +18,10 @@ def test_missing_full_trajectory_archive_rejected(tmp_path):
         check(tmp_path)
 
 
-def test_actual_full_impes_fields():
-    protocol, rows, comparisons = check(ROOT, verify_fields=True)
+def test_actual_full_impes_fields(tmp_path):
+    recorded = json.loads((ROOT/ARCHIVE/'run-01/protocol.json').read_text())
+    protocol, rows, comparisons = check(historical_tree(tmp_path, recorded['source_sha256']),
+                                        verify_fields=True)
     assert protocol['nodes'] == 1_000_000
     assert len(rows) == len(comparisons) == 4
 
@@ -35,7 +38,7 @@ def evidence(tmp_path):
     for name in protocol['source_sha256']:
         target = tmp_path/name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT/name, target)
+        target.write_bytes(historical_bytes(name))
     return tmp_path
 
 

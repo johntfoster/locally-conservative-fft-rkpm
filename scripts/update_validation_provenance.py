@@ -16,22 +16,25 @@ ARTIFACTS = {
     'fft_equivalence': 'implementation',
     'buckley_leverett': 'analytical',
     'formulation_comparison': 'implementation',
+    'perturbed_sensitivity': 'convergence',
+    'fc_darcy_equivalence': 'implementation',
+    'fc_darcy_convergence': 'convergence',
     'periodic_flow_cpu': 'implementation',
     'periodic_transport_refinement': 'convergence',
+    'pressure_scaling': 'implementation',
 }
 REQUIRED = (
     'README.md', 'CITATION.cff', 'LICENSE', 'docs/SUPPLEMENT.md',
     'scripts/check_hamilton_evidence.py', 'docs/HAMILTON_GPU.md',
-    'scripts/check_scaling_evidence.py', 'figures/pressure_scaling.pdf',
-    'scripts/check_full_impes_evidence.py', 'figures/full_impes.pdf',
-    'scripts/package_supplement.py',
+    'scripts/check_scaling_evidence.py', 'scripts/check_full_impes_evidence.py',
+    'scripts/historical_sources.py', 'scripts/package_supplement.py',
     'provenance/conda-environment.yml', 'provenance/execution-environment.json',
     'Makefile', 'requirements.txt', 'environment.yml', 'research-project.yml',
     'paper/main.tex', 'paper/defs.tex', 'all.bib', 'docs/FORMULATION.md',
     'paper/generated/results_macros.tex', 'paper/generated/convergence_table.tex',
     'paper/generated/fft_timing_table.tex',
     'paper/generated/formulation_comparison_table.tex',
-    'paper/generated/conservation_table.tex', 'figures/buckley_leverett.png',
+    'paper/generated/conservation_table.tex', 'figure-style.json',
     'paper/build/main.pdf', 'paper/build/main.log', 'paper/build/main.fls',
     'scripts/plot_validation.py', 'scripts/plot_periodic_flow.py',
     'docs/PERIODIC_FFT_FLOW.md', 'validation/scripts/emit_paper_macros.py',
@@ -56,14 +59,15 @@ def publication_inputs(root):
     names = set(REQUIRED)
     names.update(p.relative_to(root).as_posix() for p in (root / 'validation/hardware/hamilton-20260926').rglob('*') if p.is_file())
     for directory in ('validation/hardware/hamilton-scaling-20260926', 'experiments/hamilton_scaling',
-                      'validation/hardware/hamilton-full-impes-20260928', 'experiments/hamilton_full_impes'):
+                      'validation/hardware/hamilton-full-impes-20260928', 'experiments/hamilton_full_impes',
+                      'validation/hardware/hamilton-fc-20261214', 'experiments/hamilton_fc'):
         names.update(p.relative_to(root).as_posix() for p in (root/directory).rglob('*')
                      if p.is_file() and '__pycache__' not in p.parts)
     if (root / 'LICENSES.md').is_file():
         names.add('LICENSES.md')
     names.update(f'validation/{name}.{ext}' for name in ARTIFACTS for ext in ('json', 'csv'))
     for pattern in ('rkpm/*.py', 'validation/scripts/*.py', 'paper/sections/*.tex',
-                    'paper/generated/*.tex', 'tests/*.py', 'figures/*.png', 'figures/*.pdf'):
+                    'paper/generated/*.tex', 'tests/*.py', 'figures/*.png', 'figures/*.pdf', 'figures/*.pgf'):
         names.update(p.relative_to(root).as_posix() for p in root.glob(pattern))
     return sorted(names)
 
@@ -82,41 +86,43 @@ def load_evidence(root):
             raise ValueError(f'{name}: empty results')
         if ('passes' in results and results['passes'] is not True) or ('passed' in results and results['passed'] is not True):
             raise ValueError(f'{name}: recorded scientific check failed')
-        if name in ('patch_test', 'cellwise_conservation', 'fft_equivalence', 'buckley_leverett', 'formulation_comparison') and results.get('passes') is not True:
+        if name in ('patch_test', 'cellwise_conservation', 'fft_equivalence', 'buckley_leverett', 'formulation_comparison',
+                    'fc_darcy_equivalence', 'fc_darcy_convergence') and results.get('passes') is not True:
             raise ValueError(f'{name}: missing required pass criterion')
-        if name in ('periodic_flow_cpu', 'periodic_transport_refinement') and results.get('passed', results.get('passes')) is not True:
+        if name in ('periodic_flow_cpu', 'periodic_transport_refinement', 'pressure_scaling') and results.get('passed', results.get('passes')) is not True:
             raise ValueError(f'{name}: missing required pass criterion')
         records[name] = value
     revisions = {v['git_revision'] for v in records.values()}
     if len(revisions) != 1:
         raise ValueError('mixed artifact source revisions; rerun the full validation suite')
     revision = revisions.pop()
-    tree = subprocess.run(['git', 'ls-tree', '-r', '--name-only', revision],
+    tree = subprocess.run(['git', 'cat-file', '-e', f'{revision}^{{commit}}'],
                           cwd=root, text=True, capture_output=True)
     if tree.returncode:
-        raise ValueError(f'unknown artifact source revision: {revision}')
-    recorded_sources = {name for name in tree.stdout.splitlines()
-                        if (name.startswith('rkpm/') and name.endswith('.py'))
-                        or (Path(name).parent == Path('validation/scripts') and name.endswith('.py')
-                            and name != 'validation/scripts/emit_paper_macros.py')
-                        or name in ('requirements.txt', 'environment.yml')}
-    if recorded_sources != set(numerical_inputs(root)):
+        raise ValueError(f'unknown artifact parent revision: {revision}')
+    # Evidence identity is the exact content of every numerical input at run
+    # time, recorded by rkpm.artifacts. The parent revision is informational:
+    # it lets a run of uncommitted sources be committed with its evidence.
+    digests = {json.dumps(v.get('numerical_source_sha256'), sort_keys=True) for v in records.values()}
+    if len(digests) != 1:
+        raise ValueError('mixed artifact source revisions; rerun the full validation suite')
+    recorded = json.loads(digests.pop())
+    if not isinstance(recorded, dict) or not recorded:
+        raise ValueError('stale numerical evidence: artifacts lack numerical source hashes')
+    if set(recorded) != set(numerical_inputs(root)):
         raise ValueError('stale numerical evidence: numerical source inventory changed')
     for name in numerical_inputs(root):
-        old = subprocess.run(['git', 'show', f'{revision}:{name}'], cwd=root, capture_output=True)
-        if old.returncode or old.stdout != (root / name).read_bytes():
-            raise ValueError(f'stale numerical evidence: {name} differs from {revision}')
+        if sha256(root / name) != recorded[name]:
+            raise ValueError(f'stale numerical evidence: {name} differs from the recorded source hash')
     return records
 
 
 def create_record(root, check_staged=False):
     records = load_evidence(root)
-    from check_hamilton_evidence import check
-    check(root)
-    from check_scaling_evidence import check as check_scaling
-    check_scaling(root)
-    from check_full_impes_evidence import check as check_full_impes
-    check_full_impes(root)
+    # The Hamilton CPU/HIP archives are historical evidence of revision
+    # 1b1493a and are not reported by the manuscript. They are hashed below as
+    # immutable inputs and audited against their recorded source by
+    # tests/test_*_evidence.py and validation/scripts/hillman_historical_audit.py.
     names = publication_inputs(root)
     for name in names:
         if not (root / name).is_file():

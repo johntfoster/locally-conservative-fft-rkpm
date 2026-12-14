@@ -224,7 +224,8 @@ def _domains_2d(X, limits, refine):
 
     def quadrature(i, start, end, normal):
         length = np.linalg.norm(end - start)
-        count = max(1, int(np.ceil(int(refine) * length / nominal_h)))
+        # Tolerance keeps roundoff in an edge length from adding a subdivision.
+        count = max(1, int(np.ceil(int(refine) * length / nominal_h - 1.e-9)))
         fractions = ((np.arange(count)[:, None] + gauss) / count).ravel()
         points = start + fractions[:, None] * (end - start)
         fo.extend([i] * len(points))

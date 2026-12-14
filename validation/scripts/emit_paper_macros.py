@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from rkpm import artifacts  # noqa: E402
+import numpy as np  # noqa: E402
 
 REQUIRED_ARTIFACTS = (
     "patch_test",
@@ -32,8 +33,12 @@ REQUIRED_ARTIFACTS = (
     "fft_equivalence",
     "buckley_leverett",
     "formulation_comparison",
+    "perturbed_sensitivity",
+    "fc_darcy_equivalence",
+    "fc_darcy_convergence",
     "periodic_flow_cpu",
     "periodic_transport_refinement",
+    "pressure_scaling",
 )
 
 #: ``(artifact, dotted field path, macro name)``.
@@ -59,9 +64,16 @@ SCALARS = (
     ("formulation_comparison", "results.setup.algebra_size", "ComparisonAlgebraGrid"),
     ("formulation_comparison", "results.setup.svd_relative_threshold", "ComparisonSVDThreshold"),
     ("formulation_comparison", "results.setup.tensor_angle_radians", "TensorAngle"),
-    ("fft_equivalence", "results.setup.timing_support_factors", "TimingRadiusFactors"),
-    ("fft_equivalence", "results.setup.timing_sizes_2d", "TimingSizes"),
+    ("fft_equivalence", "results.setup.timing_supports", "TimingRadiusFactors"),
+    ("fft_equivalence", "results.setup.timing_sizes", "TimingSizes"),
     ("fft_equivalence", "results.setup.timing_repeats", "TimingRepeats"),
+    ("fft_equivalence", "results.setup.dense_n", "FCDenseN"),
+    ("fft_equivalence", "results.setup.dense_supports", "FCDenseSupports"),
+    ("fft_equivalence", "results.setup.field_n", "FCFieldN"),
+    ("fft_equivalence", "results.setup.tolerance", "FCTolerance"),
+    ("fft_equivalence", "results.setup.periodic_support", "FCPeriodicSupport"),
+    ("fft_equivalence", "results.setup.bounded_support", "FCBoundedSupport"),
+    ("formulation_comparison", "results.seed", "ComparisonSeed"),
     ("fft_equivalence", "results.seed", "FFTSeed"),
     ("fft_equivalence", "results.timing_environment.cpu_model", "TimingCPU"),
     ("fft_equivalence", "results.timing_environment.thread_environment.OPENBLAS_NUM_THREADS", "TimingBLASThreads"),
@@ -95,11 +107,31 @@ SCALARS = (
     ("stabilization_spectrum", "results.cond_direct", "CondDirect"),
     ("stabilization_spectrum", "results.cond_stabilized", "CondStabilized"),
     ("stabilization_spectrum", "results.cond_improvement", "CondImprovement"),
-    ("fft_equivalence", "results.grid_n_per_direction", "FFTGridN"),
-    ("fft_equivalence", "results.fft_max_relative_error", "FFTMaxRelError"),
-    ("fft_equivalence", "results.derivative_max_relative_error", "FFTDerivativeMaxRelError"),
-    ("fft_equivalence", "results.derivative_stencil_vs_rkpm_error", "FFTDerivativeStencilError"),
-    ("fft_equivalence", "results.boundary_fraction_within_radius", "FFTBoundaryFraction"),
+    ("fft_equivalence", "results.dense_max_relative_error", "FCDenseError"),
+    ("fft_equivalence", "results.field_max_relative_error", "FCFieldError"),
+    ("fft_equivalence", "results.periodic_max_relative_error", "FCPeriodicError"),
+    ("fft_equivalence", "results.affine_reproduction_max_error", "FCAffineError"),
+    ("fft_equivalence", "results.affine_reproduction.interpolation", "FCAffineValueError"),
+    ("fft_equivalence", "results.affine_reproduction.direct_gradient", "FCAffineGradientError"),
+    ("fft_equivalence", "results.timing_max_relative_difference", "FCTimingDifference"),
+    ("fc_darcy_equivalence", "results.max_operator_relative_difference", "FCDarcyOperatorDifference"),
+    ("fc_darcy_equivalence", "results.max_pressure_difference", "FCDarcyPressureDifference"),
+    ("fc_darcy_equivalence", "results.max_fc_balance", "FCDarcyFCBalance"),
+    ("fc_darcy_equivalence", "results.max_direct_balance", "FCDarcyDirectBalance"),
+    ("fc_darcy_equivalence", "results.setup.gates.fc_balance", "FCDarcyBalanceGate"),
+    ("fc_darcy_equivalence", "results.setup.gates.residual", "FCDarcyResidualGate"),
+    ("fc_darcy_convergence", "results.fitted_rate", "FCDarcyRate"),
+    ("fc_darcy_convergence", "results.max_pressure_difference", "FCDarcyConvergencePressureDifference"),
+    ("fc_darcy_convergence", "results.max_fc_balance", "FCDarcyConvergenceBalance"),
+    ("fc_darcy_convergence", "results.max_fc_residual", "FCDarcyMaxResidual"),
+    ("fc_darcy_convergence", "results.setup.sizes", "FCDarcySizes"),
+    ("fc_darcy_convergence", "results.setup.direct_max", "FCDarcyDirectMax"),
+    ("pressure_scaling", "results.grids", "ScalingGrids"),
+    ("pressure_scaling", "results.sparse_max", "ScalingSparseMax"),
+    ("pressure_scaling", "results.repeats", "ScalingRepeats"),
+    ("pressure_scaling", "results.pressure_rtol", "ScalingTolerance"),
+    ("perturbed_sensitivity", "results.seeds", "SensitivitySeeds"),
+    ("perturbed_sensitivity", "results.sizes", "SensitivitySizes"),
     ("buckley_leverett", "results.bl_error_front_speed", "BLErrorFrontSpeed"),
     ("buckley_leverett", "results.bl_mass_balance_error", "BLMassBalanceError"),
     ("buckley_leverett", "results.bl_grid_n", "BLGridN"),
@@ -225,17 +257,18 @@ def emit_conservation_table(payloads, path):
 
 
 def emit_fft_timing_table(payloads, path):
-    """Measured cached-operator speedups, never claimed as universal."""
+    """FC gradient application versus compiled CSR products, as measured."""
     ensure_no_failed_checks(payloads)
-    cases = artifacts.fetch(payloads["fft_equivalence"], "results.timing_crossover")
-    grouped = {}
-    for case in cases:
-        key = (case["support_radius_in_spacings"], case["m"])
-        grouped.setdefault(key, {})[case["operator"]] = case["speedup"]
+    cases = artifacts.fetch(payloads["fft_equivalence"], "results.timing")
     rows = []
-    for (radius, m), operators in sorted(grouped.items()):
-        rows.append(" & ".join(latex_value(value) for value in
-                    (radius, m, operators["interpolation"], operators["gradient_x"])) + r" \\")
+    for case in sorted(cases, key=lambda c: (c["support_radius_in_spacings"], c["n"])):
+        rows.append(" & ".join([latex_value(case["support_radius_in_spacings"]), str(case["n"]),
+                                str(case["support_neighbors"]),
+                                latex_value(case["fc_gradient_seconds"]),
+                                latex_value(case["csr_gradient_seconds"]),
+                                latex_value(case["csr_to_fc_ratio"]),
+                                latex_value(case["fc_setup_seconds"]),
+                                latex_value(case["direct_setup_seconds"])]) + r" \\")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("% Generated by validation/scripts/emit_paper_macros.py -- do not edit.\n"
                  + "\\providecommand{\\FFTTimingTableRows}{%\n" + "\n".join(rows) + "\n}\n")
@@ -243,14 +276,20 @@ def emit_fft_timing_table(payloads, path):
 
 
 def comparison_scalars(payloads):
-    """Aggregate recorded comparison quantities, never infer acceptance."""
+    """Aggregate recorded comparison quantities, never infer acceptance.
+
+    The manuscript method (vc_nsni_cwf2) and the shared algebra/solvability
+    checks must pass. The SCNI/Nitsche baseline is reported with its recorded
+    gate outcome, including failures.
+    """
     ensure_no_failed_checks(payloads)
     result = artifacts.fetch(payloads["formulation_comparison"], "results")
     if result["passes"] is not True:
         raise SystemExit("formulation comparison must explicitly pass before emission")
     for group in ("cases", "convergence", "algebra", "stability"):
-        if not result[group] or any(item.get("passes") is not True for item in result[group]):
-            raise SystemExit(f"formulation comparison {group} contains missing/failed evidence")
+        named = [item for item in result[group] if item.get("path", "vc_nsni_cwf2") == "vc_nsni_cwf2"]
+        if not named or any(item.get("passes") is not True for item in named):
+            raise SystemExit(f"formulation comparison {group} contains missing/failed named-path evidence")
     scalars = {}
     for path, prefix in (("scni_nitsche", "BaselineComparison"),
                          ("vc_nsni_cwf2", "NamedComparison")):
@@ -264,12 +303,19 @@ def comparison_scalars(payloads):
             if len(matches) != 1:
                 raise ValueError(f"expected one {path}/{cloud} convergence result")
             scalars[prefix + "Rate" + suffix] = matches[0]["rate"]
+            scalars[prefix + "Gate" + suffix] = "passed" if matches[0]["passes"] else "failed"
         if path == "vc_nsni_cwf2":
             scalars[prefix + "TraceError"] = max(case["trace_error"] for case in cases)
             scalars[prefix + "ProjectedResidual"] = max(case["projected_equation_residual"] for case in cases)
             scalars[prefix + "AnisotropicBalanceError"] = max(
                 case["max_relative_balance_error"] for case in cases
                 if case["test"] == "anisotropic_conservation")
+    scalars["BaselineGateOutcome"] = "passed" if result["baseline_passes"] else "failed"
+    import math
+    seq = [c for c in result["convergence"] if c["path"] == "scni_nitsche" and c["cloud"] == "perturbed"][0]
+    e, n = seq["errors"], seq["sizes"]
+    scalars["BaselinePerturbedFirstRate"] = math.log(e[0] / e[1]) / math.log(n[1] / n[0])
+    scalars["BaselinePerturbedSecondRate"] = math.log(e[1] / e[2]) / math.log(n[2] / n[1])
     sequences = {tuple(case["sizes"]) for case in result["convergence"]}
     rates = {case["minimum_rate"] for case in result["convergence"]}
     if len(sequences) != 1 or len(rates) != 1:
@@ -283,6 +329,8 @@ def comparison_scalars(payloads):
     scalars["NamedComparisonContrast"] = max(case["contrast"] for case in anisotropic)
     scalars["NamedComparisonNullity"] = max(case["nullity"] for case in result["stability"])
     scalars["NamedComparisonConditionNumber"] = max(case["condition_number"] for case in result["stability"])
+    eta = {case["eta"] for case in result["cases"] if case.get("eta") is not None}
+    scalars["ComparisonEtaSweep"] = sorted(eta)
     return scalars
 
 
@@ -291,9 +339,12 @@ def emit_formulation_comparison_table(payloads, path):
     rows = []
     for label, prefix in (("SCNI--Nitsche", "BaselineComparison"),
                           ("VC--NSNI/CWF--II", "NamedComparison")):
-        row = [label] + [latex_value(values[prefix + suffix]) for suffix in
+        row = [label] + [r"\num{" + latex_value(values[prefix + suffix]) + "}" for suffix in
                         ("PatchError", "RateUniform", "RatePerturbed", "BalanceError")]
-        row.append(latex_value(values[prefix + "TraceError"]) if prefix == "NamedComparison" else "{---}")
+        if values[prefix + "GatePerturbed"] != "passed":
+            row[3] += r"\textsuperscript{$\dagger$}"
+        row.append(r"\num{" + latex_value(values[prefix + "TraceError"]) + "}"
+                   if prefix == "NamedComparison" else "{---}")
         rows.append(" & ".join(row) + r" \\")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("% Generated by validation/scripts/emit_paper_macros.py -- do not edit.\n"
@@ -341,7 +392,7 @@ def emit_periodic_results(path, payloads=None):
         values[macro] = parameters[field]
     values['PeriodicInjectionCenter'] = parameters['injection_center']
     values['PeriodicProductionCenter'] = parameters['production_center']
-    labels={'sparse-lu': 'Sparse LU', 'fft-cg': 'FFT--CG', 'fft-relaxation': 'FFT relaxation'}
+    labels={'sparse-lu': 'Sparse LU', 'fft-cg': 'FC--CG', 'fft-relaxation': 'FC relaxation'}
     timing=[]
     for row in rows:
         timing.append(' & '.join([str(row['n']), labels[row['solver']],
@@ -364,115 +415,209 @@ def emit_periodic_results(path, payloads=None):
 
 
 
-def emit_hamilton_results(path, root=None):
-    """Append only validated, archived same-host CPU/HIP observations."""
-    from pathlib import Path
-    from scripts.check_hamilton_evidence import check, ROOT
-    protocol, hardware, rows, difference = check(ROOT if root is None else Path(root))
-    all_rows = list(rows['cpu'].values()) + list(rows['cuda'].values())
-    values = {
-        'HamiltonRepeats': protocol['repeats'],
-        'HamiltonWarmupTime': protocol['warmup_final_time'],
-        'HamiltonDevice': hardware['device_properties']['name'],
-        'HamiltonCuPy': hardware['cupy'],
-        'HamiltonCrossDeviceDifference': difference,
-        'HamiltonMaxSaturationDifference': max(r['saturation_difference_from_sparse'] for r in all_rows),
-        'HamiltonMaxBalance': max(r['max_cell_balance'] for r in all_rows),
-        'HamiltonMaxMassError': max(r['max_water_mass_error'] for r in all_rows),
-    }
-    table=[]
-    for n in protocol['grids']:
-        # Preserve both independent sparse-reference batches as a range.
-        sparse = [rows[d][n,'sparse-lu']['runtime_median'] for d in ('cpu','cuda')]
-        fields = [str(n), r'\num{'+repr(min(sparse))+r'}--\num{'+repr(max(sparse))+'}']
-        for device, solver in [('cpu','fft-cg'),('cuda','fft-cg'),('cpu','fft-relaxation'),('cuda','fft-relaxation')]:
-            fields.append(r'\num{'+repr(rows[device][n,solver]['runtime_median'])+'}')
-        table.append(' & '.join(fields)+r' \\')
-    with open(path, 'a', encoding='utf-8') as stream:
-        stream.write('\n% Same-host CPU/HIP experiment, archived with its execution protocol.\n')
-        for name,value in values.items():
-            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
-        stream.write('\\providecommand{\\HamiltonTimingRows}{%\n'+'\n'.join(table)+'\n}\n')
-    return len(values)
+def _num(value):
+    return r"\num{" + latex_value(value) + "}"
 
 
-
-def emit_scaling_results(path, root=None):
-    """Generate all million-node manuscript quantities from validated JSON."""
-    from pathlib import Path
-    from scripts.check_scaling_evidence import check, ROOT
-    protocol, rows = check(ROOT if root is None else Path(root))
+def emit_fc_results(path, payloads):
+    """Bounded FC Darcy, perturbed-cloud sensitivity and pressure-scaling values."""
+    ensure_no_failed_checks(payloads)
+    lines = ["", "% FC-RKPM bounded Darcy, seed sensitivity and CPU pressure scaling."]
+    values = {}
+    conv = artifacts.fetch(payloads["fc_darcy_convergence"], "results")
+    rows = []
+    for case in conv["cases"]:
+        direct = ("direct_solve_seconds" in case)
+        rows.append(" & ".join([str(case["n"]), _num(case["l2_relative_error"]), str(case["fc_iterations"]),
+                                _num(case["fc_setup_seconds"] + case["fc_preconditioner_seconds"]),
+                                _num(case["fc_solve_seconds"]),
+                                _num(case["direct_assembly_seconds"]) if direct else "{---}",
+                                _num(case["direct_solve_seconds"]) if direct else "{---}"]) + r" \\")
+    values["FCDarcyFinestN"] = conv["cases"][-1]["n"]
+    values["FCDarcyFinestError"] = conv["cases"][-1]["l2_relative_error"]
+    values["FCDarcyFinestIterations"] = conv["cases"][-1]["fc_iterations"]
+    values["FCDarcyFirstIterations"] = conv["cases"][0]["fc_iterations"]
+    values["FCDarcyMinSuccessiveRate"] = min(conv["successive_rates"])
+    values["FCDarcyMaxSuccessiveRate"] = max(conv["successive_rates"])
+    largest_direct = [c for c in conv["cases"] if "direct_solve_seconds" in c][-1]
+    values["FCDarcyCompareN"] = largest_direct["n"]
+    values["FCDarcyCompareFCTotal"] = (largest_direct["fc_setup_seconds"] + largest_direct["fc_preconditioner_seconds"]
+                                       + largest_direct["fc_solve_seconds"])
+    values["FCDarcyCompareDirectTotal"] = largest_direct["direct_assembly_seconds"] + largest_direct["direct_solve_seconds"]
+    values["FCDarcyCompareFCApply"] = largest_direct["fc_apply_seconds"]
+    values["FCDarcyCompareCSRApply"] = largest_direct["csr_apply_seconds"]
+    eq = artifacts.fetch(payloads["fc_darcy_equivalence"], "results")
+    values["FCDarcyEquivalenceSizes"] = sorted({c["n"] for c in eq["cases"]})
+    values["FCDarcyEquivalenceSupports"] = sorted({c["support_radius_in_spacings"] for c in eq["cases"]})
+    values["FCDarcyMaxIterationsEquivalence"] = max(c["fc_iterations"] for c in eq["cases"])
+    sens = artifacts.fetch(payloads["perturbed_sensitivity"], "results")
+    sens_rows = []
+    labels = {"scni_nitsche": "SCNI--Nitsche", "vc_nsni_cwf2": "VC--NSNI/CWF--II"}
+    for method in ("vc_nsni_cwf2", "scni_nitsche"):
+        for n in sens["sizes"]:
+            item = sens["summary"][f"{method}_{n}"]
+            sens_rows.append(" & ".join([labels[method], str(n), _num(item["median"]), _num(item["minimum"]),
+                                         _num(item["maximum"])]) + r" \\")
+    for method, prefix in (("vc_nsni_cwf2", "Named"), ("scni_nitsche", "Baseline")):
+        monotone = [seed for seed in sens["seeds"] if sens["summary"][f"{method}_seed{seed}_monotone"]]
+        values[prefix + "SensitivityMonotoneCount"] = len(monotone)
+        worst = max((c for c in sens["cases"] if c["path"] == method), key=lambda c: c["max_nodal_error"])
+        values[prefix + "SensitivityWorstNodal"] = worst["max_nodal_error"]
+        values[prefix + "SensitivityWorstSeed"] = worst["seed"]
+        values[prefix + "SensitivityWorstN"] = worst["n"]
+        values[prefix + "SensitivityWorstDistance"] = worst["max_error_boundary_distance_in_spacings"]
+        distances = [c["max_error_boundary_distance_in_spacings"] for c in sens["cases"] if c["path"] == method]
+        values[prefix + "WorstDistanceMedian"] = float(np.median(distances))
+        values[prefix + "WorstWithinOneSpacing"] = sum(d < 1.0 for d in distances)
+    values["SensitivityCaseCount"] = len([c for c in sens["cases"] if c["path"] == "vc_nsni_cwf2"])
+    values["SensitivityMinAppreciableTrace"] = min(c["min_appreciable_trace"] for c in sens["cases"])
+    values["SensitivityCasesAtMinAppreciable"] = sum(c["min_appreciable_trace"] == values["SensitivityMinAppreciableTrace"]
+                                                     for c in sens["cases"])
+    values["SensitivityAllCases"] = len(sens["cases"])
+    values["SensitivityMaxTraceCond"] = max(c["max_cond_trace"] for c in sens["cases"])
+    values["SensitivitySeedCount"] = len(sens["seeds"])
+    values["SensitivityAppreciableFraction"] = sens["appreciable_window_fraction"]
+    seven = {(c["path"], c["n"]): c for c in sens["cases"] if c["seed"] == 7}
+    values["NamedSeedSevenThirtyTwo"] = seven[("vc_nsni_cwf2", 32)]["l2_relative_error"]
+    values["NamedSeedSevenSixtyFour"] = seven[("vc_nsni_cwf2", 64)]["l2_relative_error"]
+    values["BaselineSeedSevenThirtyTwo"] = seven[("scni_nitsche", 32)]["l2_relative_error"]
+    values["BaselineSeedSevenSixtyFour"] = seven[("scni_nitsche", 64)]["l2_relative_error"]
     import json
-    inventory = json.loads((Path(ROOT if root is None else root)/
-        'validation/hardware/hamilton-scaling-20260926/cpu-inventory.json').read_text())
-    model = next(item['data'] for item in inventory['lscpu'] if item['field']=='Model name:')
-    finest = max(protocol['grids'])
-    values = {
-        'ScalingCPUModelNumber': model.split('MAX+ ')[1].split()[0],
-        'ScalingFinestN': finest, 'ScalingFinestNodes': finest**2,
-        'ScalingFinestUnknowns': 2*finest**2, 'ScalingRepeats': protocol['repeats'],
-        'ScalingTolerance': protocol['pressure_rtol'],
-        'ScalingMaxResidual': max(max(r['residuals']) for r in rows.values()),
-        'ScalingMaxBalance': max(r['balance_max'] for r in rows.values()),
-        'ScalingPressureDifference': max(r['cpu_gpu_pressure_difference'] for r in rows.values() if r['device']=='cuda'),
-        'ScalingGrids': ', '.join(str(n) for n in protocol['grids']),
-    }
-    for method, label in [('cg','CG'), ('relaxation','Relaxation')]:
-        c,g=[rows[finest,d,method] for d in ('cpu','cuda')]
-        values['Scaling'+label+'Speedup'] = c['runtime_median']/g['runtime_median']
-        values['Scaling'+label+'CPUTime'] = c['runtime_median']
-        values['Scaling'+label+'GPUTime'] = g['runtime_median']
-        values['Scaling'+label+'Iterations'] = c['iterations'][0]
-    table=[]
-    for n in protocol['grids']:
-        fields=[str(n*n)]
-        for method in ('cg','relaxation'):
-            fields.extend(r'\num{'+repr(rows[n,d,method]['runtime_median'])+'}' for d in ('cpu','cuda'))
-        table.append(' & '.join(fields)+r' \\')
-    with open(path,'a',encoding='utf-8') as stream:
-        stream.write('\n% Archived million-node CPU/HIP pressure scaling.\n')
-        for name,value in values.items():
-            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
-        stream.write('\\providecommand{\\ScalingTimingRows}{%\n'+'\n'.join(table)+'\n}\n')
+    failed = os.path.join(artifacts.VALIDATION_DIR, "failed",
+                          "fft_equivalence_output_relative_metric_2026-12-14.json")
+    with open(failed, encoding="utf-8") as stream:
+        record = json.load(stream)
+    if record["results"]["passes"] is not False:
+        raise SystemExit("expected the retained output-relative FC record to be a failed run")
+    values["FCFailedOutputRelative"] = record["results"]["bounded_fields"]["smooth"]["implicit_gradient_derivative"]
+    values["FCFailedOutputTolerance"] = record["results"]["setup"]["tolerance"]
+    timing = artifacts.fetch(payloads["fft_equivalence"], "results.timing")
+    supports = sorted({c["support_radius_in_spacings"] for c in timing})
+    faster = sorted((c["support_radius_in_spacings"], c["n"]) for c in timing if c["csr_to_fc_ratio"] > 1)
+    values["FCTimingFasterCases"] = (", ".join(f"$({a:g},{n})$" for a, n in faster) if faster else "none")
+    values["FCTimingFasterCount"] = len(faster)
+    values["FCTimingCaseCount"] = len(timing)
+    values["FCTimingMinRatio"] = min(c["csr_to_fc_ratio"] for c in timing)
+    values["FCTimingMaxRatio"] = max(c["csr_to_fc_ratio"] for c in timing)
+    setup = [c["direct_setup_seconds"] / c["fc_setup_seconds"] for c in timing]
+    values["FCSetupRatioMin"] = min(setup)
+    values["FCSetupRatioMax"] = max(setup)
+    fc_times = [c["fc_gradient_seconds"] for c in timing if c["n"] == max(c2["n"] for c2 in timing if c2["support_radius_in_spacings"] == supports[-1])]
+    values["FCTimingCompareN"] = max(c["n"] for c in timing if c["support_radius_in_spacings"] == supports[-1])
+    values["FCTimingFlatMin"] = min(fc_times)
+    values["FCTimingFlatMax"] = max(fc_times)
+    scaling = artifacts.fetch(payloads["pressure_scaling"], "results")
+    table = {}
+    for row in scaling["rows"]:
+        table.setdefault(row["n"], {})[row["method"]] = row
+    scale_rows = []
+    for n in sorted(table):
+        entry = table[n]
+        cells = [str(n * n)]
+        for method in ("sparse-lu", "cg", "relaxation"):
+            cells.append(_num(entry[method]["runtime_median"]) if method in entry else "{---}")
+        cells += [str(entry["cg"]["iterations"]), str(entry["relaxation"]["iterations"])]
+        scale_rows.append(" & ".join(cells) + r" \\")
+    finest = max(table)
+    values["ScalingFinestN"] = finest
+    values["ScalingFinestNodes"] = finest * finest
+    values["ScalingFinestUnknowns"] = 2 * finest * finest
+    values["ScalingCGTime"] = table[finest]["cg"]["runtime_median"]
+    values["ScalingRelaxationTime"] = table[finest]["relaxation"]["runtime_median"]
+    values["ScalingCGIterations"] = table[finest]["cg"]["iterations"]
+    values["ScalingRelaxationIterations"] = table[finest]["relaxation"]["iterations"]
+    largest_lu = max(n for n in table if "sparse-lu" in table[n])
+    values["ScalingLUN"] = largest_lu
+    values["ScalingLUTime"] = table[largest_lu]["sparse-lu"]["runtime_median"]
+    values["ScalingLUCGTime"] = table[largest_lu]["cg"]["runtime_median"]
+    values["ScalingMaxResidual"] = max(r["residual"] for r in scaling["rows"])
+    values["ScalingMaxBalance"] = max(r["balance"] for r in scaling["rows"])
+    values["ScalingBalanceRatio"] = max(r["balance"] / r["balance_limit"] for r in scaling["rows"])
+    values["ScalingPressureDifference"] = max(r["pressure_difference_from_cg"] for r in scaling["rows"])
+    with open(path, "a", encoding="utf-8") as stream:
+        stream.write("\n".join(lines) + "\n")
+        for name, value in values.items():
+            stream.write("\\providecommand{\\" + name + "}{" + latex_value(value) + "}\n")
+        for name, table_rows in (("FCDarcyTableRows", rows), ("SensitivityTableRows", sens_rows),
+                                 ("ScalingTimingRows", scale_rows)):
+            stream.write("\\providecommand{\\" + name + "}{%\n" + "\n".join(table_rows) + "\n}\n")
     return len(values)
 
 
+HAMILTON_FC = os.path.join(artifacts.VALIDATION_DIR, "hardware", "hamilton-fc-20261214", "summary.json")
 
-def emit_full_impes_results(path, root=None):
-    """Append single-run full-trajectory quantities only after archive checks."""
-    from pathlib import Path
-    from scripts.check_full_impes_evidence import check, ROOT
-    protocol, rows, comparisons = check(ROOT if root is None else Path(root))
-    values = {
-        'FullIMPESNodes': protocol['nodes'],
-        'FullIMPESN': protocol['n'],
-        'FullIMPESUnknowns': protocol['pressure_coefficients'],
-        'FullIMPESFinalTime': protocol['final_time'],
-        'FullIMPESRepeats': protocol['repeats'],
-        'FullIMPESMaxResidual': max(r['max_pressure_residual'] for r in rows.values()),
-        'FullIMPESMaxBalance': max(r['max_cell_balance'] for r in rows.values()),
-        'FullIMPESMaxMassError': max(r['max_water_mass_error'] for r in rows.values()),
-        'FullIMPESSaturationDifference': max(r['saturation_difference'] for r in comparisons.values()),
-        'FullIMPESPressureDifference': max(r['pressure_difference'] for r in comparisons.values()),
-    }
-    table = []
-    for solver, label, macro in [('fft-cg', 'FFT--CG', 'CG'),
-                                 ('fft-relaxation', 'FFT relaxation', 'Relaxation')]:
-        c, g = [rows[d, solver] for d in ('cpu', 'cuda')]
-        values['FullIMPES'+macro+'Speedup'] = c['runtime_seconds']/g['runtime_seconds']
-        for device, device_label in [('cpu', 'CPU'), ('cuda', 'GPU')]:
-            row = rows[device, solver]
-            values['FullIMPES'+macro+device_label+'Time'] = row['runtime_seconds']
-            values['FullIMPES'+macro+device_label+'Steps'] = row['steps']
-            table.append(' & '.join([label, device_label,
-                r'\num{'+repr(row['runtime_seconds'])+'}',
-                r'\num{'+repr(row['pressure_seconds'])+'}',
-                str(row['steps']), str(row['pressure_iterations'])])+r' \\')
-    with open(path, 'a', encoding='utf-8') as stream:
-        stream.write('\n% Full million-node IMPES single-run CPU/HIP comparison.\n')
+
+def emit_hamilton_fc(path):
+    """Same-host CPU/HIP FC pressure solves (archived hardware evidence)."""
+    import json
+    import hashlib
+    with open(HAMILTON_FC, encoding="utf-8") as stream:
+        record = json.load(stream)
+    if record.get("passed") is not True or record.get("hip") is not True:
+        raise SystemExit("Hamilton FC hardware record missing, not HIP, or failed")
+    sources = record["source_sha256"]
+    for name, digest in sources.items():
+        if name.startswith("rkpm/") or name.startswith("validation/"):
+            with open(os.path.join(artifacts.ROOT, name), "rb") as fh:
+                if hashlib.sha256(fh.read()).hexdigest() != digest:
+                    raise SystemExit(f"Hamilton FC record was produced from a different {name}")
+    rows = record["rows"]
+    table = {}
+    for r in rows:
+        table.setdefault(r["n"], {})[(r["device"], r["method"])] = r
+    lines, values = [], {}
+    for n in sorted(table):
+        e = table[n]
+        cells = [str(n * n)] + [_num(e[(d, m)]["runtime_median"]) for m in ("cg", "relaxation") for d in ("cpu", "cuda")]
+        cells += [_num(e[("cpu", m)]["runtime_median"] / e[("cuda", m)]["runtime_median"]) for m in ("cg", "relaxation")]
+        lines.append(" & ".join(cells) + r" \\")
+    finest = max(table)
+    values["HamiltonFCDevice"] = record["device"]
+    values["HamiltonFCCuPy"] = record["cupy"]
+    values["HamiltonFCRepeats"] = record["repeats"]
+    values["HamiltonFCGrids"] = ", ".join(str(n) for n in sorted(table))
+    values["HamiltonFCFinestN"] = finest
+    values["HamiltonFCCGSpeedup"] = table[finest][("cpu", "cg")]["runtime_median"] / table[finest][("cuda", "cg")]["runtime_median"]
+    values["HamiltonFCRelaxationSpeedup"] = (table[finest][("cpu", "relaxation")]["runtime_median"]
+                                            / table[finest][("cuda", "relaxation")]["runtime_median"])
+    values["HamiltonFCCGGPUTime"] = table[finest][("cuda", "cg")]["runtime_median"]
+    values["HamiltonFCCGCPUTime"] = table[finest][("cpu", "cg")]["runtime_median"]
+    values["HamiltonFCPressureDifference"] = max(r["cpu_gpu_pressure_difference"] for r in rows)
+    values["HamiltonFCOperatorDifference"] = max(r["cpu_gpu_operator_relative_difference"] for r in rows)
+    values["HamiltonFCMaxResidual"] = max(r["residual"] for r in rows)
+    values["HamiltonFCBalanceRatio"] = max(r["balance"] / r["balance_limit"] for r in rows)
+    smaller = [n for n in sorted(table) if table[n][("cuda", "cg")]["runtime_median"] > table[n][("cpu", "cg")]["runtime_median"]]
+    values["HamiltonFCCPUFasterGrids"] = ", ".join(str(n) for n in smaller) if smaller else "none"
+    impes_path = os.path.join(os.path.dirname(HAMILTON_FC), "impes.json")
+    with open(impes_path, encoding="utf-8") as stream:
+        impes = json.load(stream)
+    if impes.get("passed") is not True or impes.get("hip") is not True:
+        raise SystemExit("Hamilton FC IMPES record missing, not HIP, or failed")
+    for name, digest in impes["source_sha256"].items():
+        if name.startswith("rkpm/"):
+            with open(os.path.join(artifacts.ROOT, name), "rb") as fh:
+                if hashlib.sha256(fh.read()).hexdigest() != digest:
+                    raise SystemExit(f"Hamilton IMPES record was produced from a different {name}")
+    run = {(r["n"], r["device"]): r for r in impes["rows"]}
+    grids = sorted({r["n"] for r in impes["rows"]})
+    impes_lines = []
+    for n in grids:
+        c, g = run[(n, "cpu")], run[(n, "cuda")]
+        impes_lines.append(" & ".join([str(n * n), str(c["steps"]), _num(c["runtime_seconds"]),
+                                       _num(g["runtime_seconds"]), _num(c["runtime_seconds"] / g["runtime_seconds"]),
+                                       _num(c["cpu_gpu_saturation_difference"])]) + r" \\")
+    values["HamiltonIMPESGrids"] = ", ".join(str(n) for n in grids)
+    values["HamiltonIMPESFinalTime"] = impes["final_time"]
+    values["HamiltonIMPESFinestN"] = grids[-1]
+    values["HamiltonIMPESSpeedup"] = run[(grids[-1], "cpu")]["runtime_seconds"] / run[(grids[-1], "cuda")]["runtime_seconds"]
+    values["HamiltonIMPESSaturationDifference"] = max(r["cpu_gpu_saturation_difference"] for r in impes["rows"])
+    values["HamiltonIMPESMassError"] = max(r["max_water_mass_error"] for r in impes["rows"])
+    with open(path, "a", encoding="utf-8") as stream:
+        stream.write("\\providecommand{\\HamiltonIMPESRows}{%\n" + "\n".join(impes_lines) + "\n}\n")
+        stream.write("\n% Hamilton same-host CPU/HIP FC pressure solves.\n")
         for name, value in values.items():
-            stream.write('\\providecommand{\\'+name+'}{'+latex_value(value)+'}\n')
-        stream.write('\\providecommand{\\FullIMPESTimingRows}{%\n'+'\n'.join(table)+'\n}\n')
+            stream.write("\\providecommand{\\" + name + "}{" + latex_value(value) + "}\n")
+        stream.write("\\providecommand{\\HamiltonFCRows}{%\n" + "\n".join(lines) + "\n}\n")
     return len(values)
 
 
@@ -483,9 +628,8 @@ def main():
 
     n_macros = emit_scalars(payloads, os.path.join(out, "results_macros.tex"))
     n_macros += emit_periodic_results(os.path.join(out, "results_macros.tex"), payloads)
-    n_macros += emit_hamilton_results(os.path.join(out, "results_macros.tex"))
-    n_macros += emit_scaling_results(os.path.join(out, "results_macros.tex"))
-    n_macros += emit_full_impes_results(os.path.join(out, "results_macros.tex"))
+    n_macros += emit_fc_results(os.path.join(out, "results_macros.tex"), payloads)
+    n_macros += emit_hamilton_fc(os.path.join(out, "results_macros.tex"))
     n_conv = emit_convergence_table(payloads, os.path.join(out, "convergence_table.tex"))
     n_cons = emit_conservation_table(payloads, os.path.join(out, "conservation_table.tex"))
     n_fft = emit_fft_timing_table(payloads, os.path.join(out, "fft_timing_table.tex"))
@@ -499,8 +643,9 @@ def main():
     print(f"wrote {n_fft} timing rows to paper/generated/fft_timing_table.tex")
     print(f"wrote {n_comparison} formulation rows to paper/generated/formulation_comparison_table.tex")
     print(f"artifact revisions: {sorted(unique)}")
-    if len(unique) != 1 or "unknown" in unique:
-        print("WARNING: artifacts were not all produced from the same commit")
+    sources = {str(sorted(payloads[name].get("numerical_source_sha256", {}).items())) for name in REQUIRED_ARTIFACTS}
+    if len(unique) != 1 or "unknown" in unique or len(sources) != 1:
+        print("WARNING: artifacts were not all produced from the same numerical source")
 
 
 if __name__ == "__main__":

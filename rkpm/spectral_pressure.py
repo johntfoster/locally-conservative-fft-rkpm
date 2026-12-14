@@ -1,14 +1,26 @@
-"""Batched FFT pressure assembly/application on NumPy or optional CuPy arrays.
+"""Batched FC-RKPM pressure operator on NumPy or optional CuPy arrays.
 
-The stored Fourier symbols assemble the fixed RK and stabilization operators.
-Heterogeneous mobility is applied in physical space. Krylov and relaxation
-vectors stay on the selected device. Host scalar convergence checks synchronize;
-no vector is copied to the host during a solve. GPU execution requires separate
-hardware verification, not merely passing the NumPy tests of this backend.
+This is the array-backend implementation of :class:`rkpm.periodic_flow.PeriodicDarcy`
+in the fast-convolving form of Jafarzadeh and Hillman (arXiv:2403.19854):
+
+* one forward FFT of ``V p`` and one batched inverse FFT of the ``s (d + 1)``
+  kernel products give the convolved fields ``K_p * (V p)`` and
+  ``grad K_p * (V p)``;
+* pointwise corrections ``b`` and ``grad b`` combine them into the direct
+  gradient and the NSNI implicit-gradient derivative (JH(63), extended);
+* mobility multiplies in physical space;
+* the transposed operators are grouped by kernel, transformed once in a batch,
+  multiplied by conjugate kernel transforms and inverted once (JH(57), (91)).
+
+Krylov and relaxation vectors stay on the selected device. Host scalar
+convergence checks synchronize; no vector is copied to the host during a
+solve. A GPU result needs execution on GPU hardware; passing NumPy tests of this
+backend does not verify device execution.
 """
 from __future__ import annotations
 
 import numpy as np
+from scipy import fft as spfft
 
 
 class SpectralPressure:
@@ -18,22 +30,30 @@ class SpectralPressure:
         elif device == 'cuda':
             import cupy as xp
             if xp.cuda.runtime.getDeviceCount() < 1:
-                raise RuntimeError('no CUDA device available')
+                raise RuntimeError('no CUDA/HIP device available')
         else:
             raise ValueError('device must be cpu or cuda')
         self.xp, self.device = xp, device
         self.n, self.h = host_operator.n, host_operator.h
         self.volume, self.penalty = host_operator.volume, host_operator.penalty
-        self.g = xp.asarray(np.stack([s.symbol for s in host_operator.G]))
-        self.hs = xp.asarray(np.array([[s.symbol for s in row] for row in host_operator.H]))
-        self.s = xp.asarray(host_operator.S.symbol)
+        self.moment = host_operator.moment
+        lat = host_operator.lattice
+        self.s_terms = lat.s
+        self.kernel = xp.asarray(lat.kernel_hat)                       # (s, n, n)
+        self.kernel_grad = xp.asarray(lat.kernel_grad_hat)             # (s, 2, n, n)
+        self.b = xp.asarray(lat.correction)                            # (s, 3, n, n)
+        self.db = xp.asarray(lat.correction_grad)                      # (s, 3, 2, n, n)
         host_operator.constant_inverse(np.zeros(2 * self.n**2))
         self.inverse = tuple(xp.asarray(v) for v in host_operator._inverse_symbols)
 
     def fft(self, a):
+        if self.device == 'cpu':
+            return spfft.fftn(a, axes=(-2, -1), workers=1)
         return self.xp.fft.fftn(a, axes=(-2, -1))
 
     def ifft(self, a):
+        if self.device == 'cpu':
+            return spfft.ifftn(a, axes=(-2, -1), workers=1).real
         return self.xp.fft.ifftn(a, axes=(-2, -1)).real
 
     def project(self, z):
@@ -47,26 +67,71 @@ class SpectralPressure:
         out[:, 0, 0] = 0.
         return self.ifft(out)
 
+    # ------------------------------------------------------- FC operators
+    def convolved(self, p):
+        xp = self.xp
+        ph = self.fft(self.volume * p)
+        s = self.s_terms
+        stacked = xp.concatenate([self.kernel * ph, (self.kernel_grad * ph).reshape(2 * s, self.n, self.n)])
+        fields = self.ifft(stacked)
+        return fields[:s], fields[s:].reshape(s, 2, self.n, self.n)
+
+    # Pointwise combinations use explicit sums over the s basis terms and d
+    # directions (both small); they are cheaper than einsum on large lattices.
+    def _gradient(self, C, dC):
+        s = self.s_terms
+        return self.xp.stack([sum(self.db[p, 0, r] * C[p] + self.b[p, 0] * dC[p, r] for p in range(s))
+                              for r in range(2)])
+
+    def _hessian(self, C, dC):
+        s = self.s_terms
+        return self.xp.stack([self.xp.stack([
+            sum(self.db[p, 1 + t, r] * C[p] + self.b[p, 1 + t] * dC[p, r] for p in range(s))
+            for r in range(2)]) for t in range(2)])
+
+    def gradient(self, p):
+        C, dC = self.convolved(p)
+        return self._gradient(C, dC)
+
+    def gradient_and_hessian(self, p):
+        C, dC = self.convolved(p)
+        return self._gradient(C, dC), self._hessian(C, dC)
+
+    def value(self, p):
+        C, _ = self.convolved(p)
+        return sum(self.b[q, 0] * C[q] for q in range(self.s_terms))
+
+    def adjoint(self, gradient, hessian):
+        xp = self.xp
+        s = self.s_terms
+        A, B = [], []
+        for p in range(s):
+            A.append(sum(self.db[p, 0, r] * gradient[r] for r in range(2))
+                     + sum(self.db[p, 1 + t, r] * hessian[t, r] for t in range(2) for r in range(2)))
+            for r in range(2):
+                B.append(self.b[p, 0] * gradient[r]
+                         + sum(self.b[p, 1 + t] * hessian[t, r] for t in range(2)))
+        transformed = self.fft(xp.stack(A + B))
+        total = (xp.sum(transformed[:s] * self.kernel.conj(), axis=0)
+                 + xp.sum(transformed[s:].reshape(s, 2, self.n, self.n)
+                          * self.kernel_grad.conj(), axis=(0, 1)))
+        return self.volume * self.ifft(total)
+
     def apply(self, z, k):
         xp = self.xp
-        c, o = z.reshape(2, self.n, self.n)
-        ch = self.fft(c)
-        gradient = self.ifft(self.g * ch)
-        curvature = self.ifft(self.hs * ch)
-        rc = self.volume * xp.sum(self.g.conj() * self.fft(k * gradient), axis=0)
-        rc += self.h**4 / 12 * xp.sum(self.hs.conj() * self.fft(k * curvature), axis=(0, 1))
-        ro = xp.zeros_like(o)
-        adjoint_load = []
+        p, c = z.reshape(2, self.n, self.n)
+        grad, hess = self.gradient_and_hessian(p)
+        test, rc = [], xp.zeros_like(c)
         for q in range(2):
-            jump = o - xp.roll(o, -1, axis=q)
-            kg = k * gradient[q]
+            jump = c - xp.roll(c, -1, axis=q)
+            kg = k * grad[q]
             average = .5 * (kg + xp.roll(kg, -1, axis=q))
             tau = self.penalty / self.h * .5 * (k + xp.roll(k, -1, axis=q))
             flux = self.h * (-average + tau * jump)
-            ro += flux - xp.roll(flux, 1, axis=q)
-            adjoint_load.append(k * .5 * (jump + xp.roll(jump, 1, axis=q)))
-        rc -= self.h * xp.sum(self.g.conj() * self.fft(xp.stack(adjoint_load)), axis=0)
-        return xp.stack([self.ifft(rc), ro])
+            rc += flux - xp.roll(flux, 1, axis=q)
+            test.append(self.volume * kg - self.h * k * .5 * (jump + xp.roll(jump, 1, axis=q)))
+        rp = self.adjoint(xp.stack(test), self.moment * k * hess)
+        return xp.stack([rp, rc])
 
     def solve(self, source, mobility=1., method='cg', rtol=1.e-10,
               maxiter=10000, initial=None):
@@ -79,7 +144,8 @@ class SpectralPressure:
             raise ValueError('periodic source must have zero mean')
         if method not in ('cg', 'relaxation'):
             raise ValueError('method must be cg or relaxation')
-        rhs = self.project(self.volume * xp.stack([self.ifft(self.s.conj() * self.fft(source)), source]))
+        load = self.adjoint_value(self.volume * source)
+        rhs = self.project(xp.stack([load, self.volume * source]))
         z = xp.zeros_like(rhs) if initial is None else self.project(xp.asarray(initial).copy())
         norm = float(xp.linalg.norm(rhs))
         if norm == 0:
@@ -121,18 +187,28 @@ class SpectralPressure:
                 rho = rho_next
         raise RuntimeError(f'{method} failed: iterations={maxiter}, residual={residual}')
 
+    def adjoint_value(self, w):
+        """``sum_I Psi_J(x_I) w_I`` (JH(60)); ``w`` carries the quadrature weight."""
+        xp = self.xp
+        transformed = self.fft(self.b[:, 0] * w)
+        return self.volume * self.ifft(xp.sum(transformed * self.kernel.conj(), axis=0))
+
     def fluxes(self, z, mobility=1.):
         xp = self.xp
         k = xp.broadcast_to(xp.asarray(mobility), (self.n, self.n))
-        c, o = z.reshape(2, self.n, self.n)
-        gradient = self.ifft(self.g * self.fft(c))
+        p, c = z.reshape(2, self.n, self.n)
+        gradient = self.gradient(p)
         faces = []
         for q in range(2):
             kg = k * gradient[q]
             tau = self.penalty / self.h * .5 * (k + xp.roll(k, -1, axis=q))
             faces.append(self.h * (-.5 * (kg + xp.roll(kg, -1, axis=q))
-                         + tau * (o - xp.roll(o, -1, axis=q))))
+                         + tau * (c - xp.roll(c, -1, axis=q))))
         return xp.stack(faces)
+
+    def pressure(self, z):
+        p, c = z.reshape(2, self.n, self.n)
+        return self.value(p) + c
 
     def synchronize(self):
         if self.device == 'cuda':

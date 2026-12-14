@@ -56,21 +56,19 @@ CWF-II extension is maintained separately; see `docs/FORMULATION_COMPARISON.md`
 and its validation artifacts for its current verification status. The
 Buckley--Leverett benchmark checks constant-velocity transport analytically.
 The periodic two-dimensional displacement additionally updates mobility and
-resolves pressure at every IMPES step. The full FFT operator includes NSNI
-stabilization and both enrichment couplings; its implicit and relaxation
-solvers are compared against the same explicitly assembled sparse equations.
-See [the periodic flow formulation](docs/PERIODIC_FFT_FLOW.md) for scope,
-parameters and the CPU/GPU implementation distinction. The archived
-[Hamilton CPU/HIP experiment](docs/HAMILTON_GPU.md) verifies AMD GPU execution
-and compares it with CPU FFT and sparse LU on the same host. CPU FFT--CG
-is fastest on those small coupled grids. A separate
-[million-node pressure study](experiments/hamilton_scaling/REPORT.md) measures
-a GPU benefit at larger sizes, for individual pressure solves at initial
-saturation. The [full million-node IMPES comparison](experiments/hamilton_full_impes/REPORT.md)
-then measures complete evolving-mobility trajectories on both devices, with one
-run per solver/device combination. All four final fields and step histories
-are independently audited. These are implementation/performance observations;
-the separate refinement studies assess discretization accuracy.
+resolves pressure at every IMPES step.
+
+The FFT operators follow the fast-convolving RKPM (FC-RKPM) of Jafarzadeh and
+Hillman (arXiv:2403.19854): each RK shape function is a pointwise correction
+times a fixed kernel, so interpolation, direct and implicit gradients, the NSNI
+stabilization and the enrichment couplings are evaluated with FFTs on a
+periodic square or on a bounded square embedded in a periodic box
+(`rkpm/fcrkpm.py`, `rkpm/fc_darcy.py`, `rkpm/periodic_flow.py`). Boundary
+integrals and constraints at off-lattice points, and perturbed clouds, remain
+direct sums. See [the equation-to-code map](docs/FC_RKPM.md). The archived
+[Hamilton CPU/HIP experiments](docs/HAMILTON_GPU.md) measured an earlier
+(collapsed-stencil) implementation at revision `1b1493a`; they are audited
+against that source and are not reported for the current implementation.
 
 ## Manuscript acceptance
 

@@ -1,5 +1,11 @@
 # Same-host CPU and AMD GPU comparison
 
+> **Status (2026-12-14).** The periodic operator is now evaluated in the fast-convolving
+> form of Jafarzadeh and Hillman (see `docs/FC_RKPM.md`); the direct reference sums over
+> periodic image particles. Statements below about the collapsed-stencil FFT
+> implementation and its CPU/HIP measurements refer to revision `1b1493a` and are
+> historical; they are not reported for the current implementation.
+
 This optional experiment extends the default CPU reproduction with actual HIP
 execution on Hamilton, an AMD Ryzen AI MAX+ 395 host with Radeon 8060S integrated
 graphics (gfx1151). It is implementation verification and a timing measurement,

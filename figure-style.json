@@ -1,0 +1,2 @@
+{"texsystem": "pdflatex", "textwidth_pt": 469.75499, "font_size_pt": 9,
+ "preamble": ["\\usepackage[T1]{fontenc}", "\\usepackage{lmodern}", "\\usepackage{amsmath,amssymb,bm}"]}

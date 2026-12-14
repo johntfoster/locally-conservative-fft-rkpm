@@ -19,7 +19,7 @@ from rkpm.periodic_transport import displacement
 def run():
     metadata = dict(reference_kind='numerical refinement; no physical validation',
         source_sha256={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-                       for p in [ROOT/'rkpm/periodic_transport.py', ROOT/'rkpm/periodic_flow.py',
+                       for p in [ROOT/'rkpm/periodic_transport.py', ROOT/'rkpm/periodic_flow.py', ROOT/'rkpm/fcrkpm.py',
                                  ROOT/'rkpm/spectral_pressure.py', Path(__file__)]},
         final_time=.02, spatial_dt_max=.0001, temporal_n=24)
     spatial, temporal = [], []

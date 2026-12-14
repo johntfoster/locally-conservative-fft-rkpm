@@ -20,8 +20,8 @@ from rkpm.periodic_transport import displacement
 
 
 def run(device='cpu', grids=(12, 24, 48), repeats=3, final_time=.02):
-    source_paths = ['rkpm/periodic_flow.py', 'rkpm/spectral_pressure.py',
-                    'rkpm/periodic_transport.py', 'rkpm/fft.py', 'rkpm/nsni.py',
+    source_paths = ['rkpm/periodic_flow.py', 'rkpm/spectral_pressure.py', 'rkpm/fcrkpm.py',
+                    'rkpm/periodic_transport.py', 'rkpm/nsni.py',
                     'rkpm/kernel.py', 'rkpm/window.py', 'validation/scripts/check_periodic_flow.py']
     hashes = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in source_paths}
     metadata = dict(source_sha256=hashes, platform=platform.platform(),

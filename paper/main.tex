@@ -10,6 +10,7 @@
 \sisetup{detect-all=true,group-digits=false,round-mode=figures,round-precision=3,round-pad=false}
 \usepackage{graphicx}
 \usepackage{pgf}
+\usepackage{import}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{placeins}
@@ -19,6 +20,8 @@
 % Permit builds from the repository root and from paper/ (LaTeX Workshop).
 \newcommand{\paperinput}[1]{\IfFileExists{paper/#1}{\input{paper/#1}}{\input{#1}}}
 \newcommand{\figureinput}[1]{\IfFileExists{figures/#1}{\input{figures/#1}}{\input{../figures/#1}}}
+% Matplotlib PGF figures (scripts/plot_*.py via texfig), included unscaled.
+\newcommand{\figureimport}[1]{\IfFileExists{figures/#1.pgf}{\import{figures/}{#1.pgf}}{\import{../figures/}{#1.pgf}}}
 % Generated, machine-written values.  Emitted by
 % validation/scripts/emit_paper_macros.py from the recorded validation
 % artifacts; never hand-edited.  Input is optional so the manuscript still
@@ -27,8 +30,11 @@
   \IfFileExists{paper/generated/results_macros.tex}{\input{paper/generated/results_macros.tex}}{%
   \IfFileExists{generated/results_macros.tex}{\input{generated/results_macros.tex}}{}}%
 }
-\IfFileExists{paper/generated/fft_timing_table.tex}{\input{paper/generated/fft_timing_table.tex}}{%
-  \IfFileExists{generated/fft_timing_table.tex}{\input{generated/fft_timing_table.tex}}{}}
+\newcommand{\generatedinput}[1]{%
+  \IfFileExists{paper/generated/#1}{\input{paper/generated/#1}}{%
+  \IfFileExists{generated/#1}{\input{generated/#1}}{}}}
+\generatedinput{fft_timing_table.tex}
+\generatedinput{formulation_comparison_table.tex}
 \paperinput{defs.tex}
 \graphicspath{{figures/}{../figures/}}
 
@@ -50,48 +56,42 @@
 \maketitle
 
 \begin{abstract}
-Pressure-driven transport requires a flow rate that balances the fluid source
-in every control volume. A smooth reproducing-kernel approximation does not
-supply those local balance equations using its usual smooth weighting functions.
-We add a
-constant pressure correction in each nodal domain and solve it together with
-the smooth reconstruction. The resulting shared interface flux conserves the
-discrete source cell by cell and transfers directly to an upwind saturation
-update. We use variationally consistent naturally stabilized nodal integration
-(VC--NSNI) for the smooth pressure operator and constrain the total pressure
-at boundary points. The enriched formulation retains the implicit-gradient
-stabilization and includes boundary reactions in the local flux balance. On a periodic uniform lattice, we evaluate the complete
-stabilized pressure operator by FFTs, including both couplings to the cell
-corrections. Spatially varying mobility is applied in physical space, and a
-constant-mobility reference problem, solved separately at each Fourier
-frequency, speeds convergence of the implicit pressure solve. A heterogeneous
-two-dimensional water-displacement example compares
-this approach with sparse factorization and FFT pressure relaxation within
-the same IMPES update. The solvers produce matching pressure and saturation
-fields; the recorded CPU timings favor the implicit FFT solve on the larger
-tested grids. Archived million-node IMPES runs on an earlier numerical revision reduce the
-measured AMD GPU stepping time relative to one CPU thread by factors of
-\num{\FullIMPESCGSpeedup} for CG and \num{\FullIMPESRelaxationSpeedup}
-for relaxation, with matching final fields at the same pressure tolerance.
-Each full-run timing is a single measurement and has not been reverified for
-the current source. Patch tests, manufactured pressure solutions, a Buckley--Leverett
-benchmark, and coupled spatial and temporal refinement distinguish local
-conservation from pressure and transport accuracy. The results demonstrate
-how a conservative RK pressure approximation can support two-phase transport
-while retaining the computational benefit of translated operators on a
-periodic lattice.
+In two-phase flow through porous media, a pressure solve supplies the total
+flow, and a saturation update moves the phases with it. The update conserves
+fluid only if that flow balances the source in every control volume.
+Reproducing kernel particle methods (RKPM) give smooth, accurate pressures, but
+their Galerkin equations do not state these local balances. We add a constant
+pressure correction in each nodal cell, both to the approximation and to the
+weighting functions, and solve for it together with the smooth reconstruction.
+The equations weighted by the cell indicators are then the fluid balances of the cells,
+including the reaction flux on prescribed-pressure boundaries, and their
+shared face fluxes drive a conservative upwind saturation update directly. The
+smooth operator uses variationally consistent naturally stabilized nodal
+integration (VC--NSNI), and the boundary uses a consistent weak form extended
+to the enriched space with constraints on the total pressure.
+
+On a uniform lattice every RK support is a translate of every other, so the neighbor sums are convolutions. Following Jafarzadeh and Hillman, we write each shape function as a pointwise correction times a fixed kernel; then shape functions, direct and implicit gradients,
+the NSNI stabilization and the enrichment couplings are evaluated with FFTs,
+on a periodic square and on a bounded square embedded in a periodic box.
+Integrals and constraints at boundary points off the lattice, and irregular
+particle clouds, remain direct sums. The convolution form reproduces the
+direct operators to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded problem; its advantage comes from avoiding assembly and factorization, not from a cheaper single operator product. On one integrated GPU the unchanged operator completes a full displacement several times faster than one CPU thread. Patch tests, manufactured
+solutions, independently recomputed cell balances, a Buckley--Leverett
+solution and a refined two-dimensional displacement separate conservation
+from accuracy. Conservation holds to roundoff in every direct solve, and to
+the solver tolerance in the iterative ones. For two-dimensional manufactured problems on uniform lattices the method converges at second order; on some perturbed clouds the error grows at a few particles next to the boundary, for reasons not yet identified.
 \end{abstract}
 
 \noindent\textbf{Keywords:} reproducing kernel particle method; local
 conservation; nodal integration; variationally consistent integration;
-enriched Galerkin; fast Fourier transform; two-phase flow
+enriched Galerkin; fast convolution; fast Fourier transform; two-phase flow
 
 
 \paperinput{sections/introduction.tex}
 \paperinput{sections/enriched_formulation.tex}
 \paperinput{sections/nodal_integration.tex}
 \paperinput{sections/transport.tex}
-\paperinput{sections/fft_rkpm.tex}
+\paperinput{sections/fc_rkpm.tex}
 \paperinput{sections/results.tex}
 \paperinput{sections/conclusions.tex}
 
@@ -101,7 +101,7 @@ enriched Galerkin; fast Fourier transform; two-phase flow
 
 \appendix
 \paperinput{sections/conservation_appendix.tex}
-\paperinput{sections/fft_appendix.tex}
+\paperinput{sections/fc_appendix.tex}
 \paperinput{sections/reproduction_appendix.tex}
 
 \bibliographystyle{plainnat}

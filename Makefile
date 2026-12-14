@@ -30,16 +30,17 @@ validate:
 	$(PYTHON) $(VALIDATION)/check_fft_equivalence.py
 	$(PYTHON) $(VALIDATION)/check_buckley_leverett.py
 	$(PYTHON) $(VALIDATION)/check_formulation_comparison.py
+	$(PYTHON) $(VALIDATION)/check_perturbed_sensitivity.py
+	$(PYTHON) $(VALIDATION)/check_fc_darcy.py
 	$(PYTHON) $(VALIDATION)/check_periodic_flow.py
 	$(PYTHON) $(VALIDATION)/check_periodic_transport_refinement.py
+	$(PYTHON) $(VALIDATION)/check_pressure_scaling.py
 	$(PYTHON) $(VALIDATION)/emit_paper_macros.py
 
 figures: validate
 	mkdir -p "$(MPLCONFIGDIR)" figures
 	$(PYTHON) scripts/plot_validation.py
 	$(PYTHON) scripts/plot_periodic_flow.py
-	$(PYTHON) experiments/hamilton_scaling/report.py
-	$(PYTHON) experiments/hamilton_full_impes/report.py
 
 paper:
 	mkdir -p "$(TEXMFVAR)" "$(TEXMFCACHE)"

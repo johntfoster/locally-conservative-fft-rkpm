@@ -21,9 +21,16 @@
 \providecommand{\ComparisonAlgebraGrid}{6}
 \providecommand{\ComparisonSVDThreshold}{1e-10}
 \providecommand{\TensorAngle}{0.37}
-\providecommand{\TimingRadiusFactors}{2.0, 4.0}
-\providecommand{\TimingSizes}{32, 64, 128, 256, 512}
-\providecommand{\TimingRepeats}{3}
+\providecommand{\TimingRadiusFactors}{2.0, 3.0, 4.0, 6.0, 8.0}
+\providecommand{\TimingSizes}{64, 128, 256, 512}
+\providecommand{\TimingRepeats}{5}
+\providecommand{\FCDenseN}{12}
+\providecommand{\FCDenseSupports}{2.0, 2.5}
+\providecommand{\FCFieldN}{64}
+\providecommand{\FCTolerance}{1e-12}
+\providecommand{\FCPeriodicSupport}{2.5}
+\providecommand{\FCBoundedSupport}{2.0}
+\providecommand{\ComparisonSeed}{7}
 \providecommand{\FFTSeed}{20260924}
 \providecommand{\TimingCPU}{Intel(R) Core(TM) i7-5960X CPU @ 3.00GHz}
 \providecommand{\TimingBLASThreads}{1}
@@ -44,23 +51,43 @@
 \providecommand{\PatchTestDirectError}{0.5189891636874364}
 \providecommand{\PatchTestVCIError}{1.2256862191861728e-13}
 \providecommand{\PatchTestAssembledError}{7.58726415028832e-13}
-\providecommand{\ConvRateRegular}{2.0471300597331274}
-\providecommand{\ConvRatePerturbed}{1.8125219238345154}
-\providecommand{\ConvErrorFinest}{0.0029725853819245313}
+\providecommand{\ConvRateRegular}{1.983270902542141}
+\providecommand{\ConvRatePerturbed}{1.608699352381069}
+\providecommand{\ConvErrorFinest}{0.0015657311503095134}
 \providecommand{\ConservationContrast}{1000.0}
-\providecommand{\ConservationMaxResidual}{5.004859374158066e-12}
-\providecommand{\ConservationMaxRelativeError}{5.54470008542172e-13}
+\providecommand{\ConservationMaxResidual}{2.7836444954632e-11}
+\providecommand{\ConservationMaxRelativeError}{3.072366399668791e-13}
 \providecommand{\ConservationEtaValues}{0.01, 0.1, 1.0, 10.0}
 \providecommand{\NullModeDirect}{0}
 \providecommand{\NullModeStabilized}{0}
 \providecommand{\CondDirect}{3970.2943884588326}
 \providecommand{\CondStabilized}{939.0290520473976}
 \providecommand{\CondImprovement}{2.9646499501375416}
-\providecommand{\FFTGridN}{64}
-\providecommand{\FFTMaxRelError}{6.098199175054312e-16}
-\providecommand{\FFTDerivativeMaxRelError}{3.893596195846164e-15}
-\providecommand{\FFTDerivativeStencilError}{0.0}
-\providecommand{\FFTBoundaryFraction}{0.12109375}
+\providecommand{\FCDenseError}{1.812366502424169e-14}
+\providecommand{\FCFieldError}{1.1612925818488534e-15}
+\providecommand{\FCPeriodicError}{5.577333274858366e-16}
+\providecommand{\FCAffineError}{1.1642679160663823e-10}
+\providecommand{\FCAffineValueError}{4.440892098500626e-15}
+\providecommand{\FCAffineGradientError}{6.821210263296962e-13}
+\providecommand{\FCTimingDifference}{6.0091551263159605e-15}
+\providecommand{\FCDarcyOperatorDifference}{1.7045470780238435e-15}
+\providecommand{\FCDarcyPressureDifference}{2.024801008283783e-12}
+\providecommand{\FCDarcyFCBalance}{2.1326701697457313e-11}
+\providecommand{\FCDarcyDirectBalance}{9.73664310150575e-18}
+\providecommand{\FCDarcyBalanceGate}{1e-07}
+\providecommand{\FCDarcyResidualGate}{1e-11}
+\providecommand{\FCDarcyRate}{1.9425184270570752}
+\providecommand{\FCDarcyConvergencePressureDifference}{3.2119818957343504e-12}
+\providecommand{\FCDarcyConvergenceBalance}{6.565031611166207e-09}
+\providecommand{\FCDarcyMaxResidual}{7.482361277145777e-13}
+\providecommand{\FCDarcySizes}{16, 32, 64, 128, 256}
+\providecommand{\FCDarcyDirectMax}{128}
+\providecommand{\ScalingGrids}{64, 128, 256, 512, 1024}
+\providecommand{\ScalingSparseMax}{256}
+\providecommand{\ScalingRepeats}{3}
+\providecommand{\ScalingTolerance}{1e-10}
+\providecommand{\SensitivitySeeds}{7, 19, 41, 101, 211}
+\providecommand{\SensitivitySizes}{16, 32, 64}
 \providecommand{\BLErrorFrontSpeed}{0.003847699859810192}
 \providecommand{\BLMassBalanceError}{5.556056952054951e-15}
 \providecommand{\BLGridN}{200}
@@ -68,17 +95,24 @@
 \providecommand{\BLProfileTime}{0.4}
 \providecommand{\BLWelgeSpeed}{2.011844634774995}
 \providecommand{\BLDiscreteFrontSpeed}{2.019585609094179}
-\providecommand{\BaselineComparisonPatchError}{6.268319197033634e-13}
-\providecommand{\BaselineComparisonBalanceError}{1.7269732372322915e-12}
-\providecommand{\BaselineComparisonRateUniform}{2.069427771975511}
-\providecommand{\BaselineComparisonRatePerturbed}{1.7092166926161123}
+\providecommand{\BaselineComparisonPatchError}{3.4283687000424834e-13}
+\providecommand{\BaselineComparisonBalanceError}{4.360141702267203e-12}
+\providecommand{\BaselineComparisonRateUniform}{1.9722227409145605}
+\providecommand{\BaselineComparisonGateUniform}{passed}
+\providecommand{\BaselineComparisonRatePerturbed}{1.3879625094353982}
+\providecommand{\BaselineComparisonGatePerturbed}{failed}
 \providecommand{\NamedComparisonPatchError}{3.0664836989102717e-13}
 \providecommand{\NamedComparisonBalanceError}{4.532420385089154e-16}
 \providecommand{\NamedComparisonRateUniform}{1.8564209476592894}
+\providecommand{\NamedComparisonGateUniform}{passed}
 \providecommand{\NamedComparisonRatePerturbed}{2.4840194896294494}
+\providecommand{\NamedComparisonGatePerturbed}{passed}
 \providecommand{\NamedComparisonTraceError}{1.3010426069826053e-18}
 \providecommand{\NamedComparisonProjectedResidual}{6.909338637060186e-16}
 \providecommand{\NamedComparisonAnisotropicBalanceError}{4.150254603126738e-16}
+\providecommand{\BaselineGateOutcome}{failed}
+\providecommand{\BaselinePerturbedFirstRate}{1.2348461991877309}
+\providecommand{\BaselinePerturbedSecondRate}{1.5410788196830656}
 \providecommand{\ComparisonSizes}{8, 16, 32}
 \providecommand{\ComparisonMinRate}{1.5}
 \providecommand{\ComparisonPatchTolerance}{1e-11}
@@ -87,6 +121,7 @@
 \providecommand{\NamedComparisonContrast}{1000.0}
 \providecommand{\NamedComparisonNullity}{0}
 \providecommand{\NamedComparisonConditionNumber}{2127.7808814889713}
+\providecommand{\ComparisonEtaSweep}{0.01, 0.1, 1.0, 10.0}
 
 % Full periodic pressure and coupled transport artifacts.
 \providecommand{\PeriodicFinestN}{48}
@@ -94,14 +129,14 @@
 \providecommand{\PeriodicTimingRepeats}{3}
 \providecommand{\PeriodicPressureTolerance}{1e-10}
 \providecommand{\PeriodicMaxBalance}{5.169195627097167e-11}
-\providecommand{\PeriodicMaxMassError}{1.0408340855860843e-17}
-\providecommand{\PeriodicMaxSaturationDifference}{2.7860824758363378e-11}
+\providecommand{\PeriodicMaxMassError}{1.3877787807814457e-17}
+\providecommand{\PeriodicMaxSaturationDifference}{2.7860602713758453e-11}
 \providecommand{\PeriodicMaxOperatorDifference}{5.684341886080802e-14}
-\providecommand{\PeriodicMinimumPressureRate}{1.974844591622769}
-\providecommand{\PeriodicMaximumPressureRate}{1.9935215849060717}
-\providecommand{\PeriodicSparseTime}{75.28466132818721}
-\providecommand{\PeriodicCGTime}{2.623044507112354}
-\providecommand{\PeriodicRelaxationTime}{13.846139978151768}
+\providecommand{\PeriodicMinimumPressureRate}{1.974844591622787}
+\providecommand{\PeriodicMaximumPressureRate}{1.9935215849058305}
+\providecommand{\PeriodicSparseTime}{127.33608594199177}
+\providecommand{\PeriodicCGTime}{5.571443362001446}
+\providecommand{\PeriodicRelaxationTime}{30.062893285998143}
 \providecommand{\PeriodicSpatialDtMax}{0.0001}
 \providecommand{\PeriodicTemporalN}{24}
 \providecommand{\PeriodicPressureGrids}{12, 24, 48}
@@ -119,91 +154,144 @@
 \providecommand{\PeriodicInjectionCenter}{0.25, 0.5}
 \providecommand{\PeriodicProductionCenter}{0.75, 0.5}
 \providecommand{\PeriodicTimingRows}{%
-12 & Sparse LU & \num{0.3351946189068258} & 24 & 24 \\
-12 & FFT--CG & \num{0.575253106188029} & 24 & 552 \\
-12 & FFT relaxation & \num{3.032577543053776} & 24 & 3231 \\
-24 & Sparse LU & \num{2.5154686660971493} & 29 & 29 \\
-24 & FFT--CG & \num{0.8534112528432161} & 29 & 693 \\
-24 & FFT relaxation & \num{4.443614748073742} & 29 & 3975 \\
-48 & Sparse LU & \num{75.28466132818721} & 55 & 55 \\
-48 & FFT--CG & \num{2.623044507112354} & 55 & 1289 \\
-48 & FFT relaxation & \num{13.846139978151768} & 55 & 7427 \\
+12 & Sparse LU & \num{0.6938296209991677} & 24 & 24 \\
+12 & FC--CG & \num{1.228895060994546} & 24 & 552 \\
+12 & FC relaxation & \num{5.17519210500177} & 24 & 3231 \\
+24 & Sparse LU & \num{5.405583510000724} & 29 & 29 \\
+24 & FC--CG & \num{1.8346081210038392} & 29 & 693 \\
+24 & FC relaxation & \num{9.739684150001267} & 29 & 3975 \\
+48 & Sparse LU & \num{127.33608594199177} & 55 & 55 \\
+48 & FC--CG & \num{5.571443362001446} & 55 & 1289 \\
+48 & FC relaxation & \num{30.062893285998143} & 55 & 7427 \\
 }
 \providecommand{\PeriodicRefinementRows}{%
-Spatial & \num{12} & \num{0.0248229364357251} & \num{0.04102155887054903} \\
-Spatial & \num{24} & \num{0.012786496937140497} & \num{0.024495436776338163} \\
-Spatial & \num{48} & \num{0.005064853653148357} & \num{0.01166652614313569} \\
-Temporal & \num{0.0004} & \num{0.0014152964682456494} & \num{0.0024652927073193906} \\
-Temporal & \num{0.0002} & \num{0.0005983947740984001} & \num{0.0010375364373189338} \\
-Temporal & \num{0.0001} & \num{0.0001981518089894963} & \num{0.000342795027961741} \\
+Spatial & \num{12} & \num{0.0248229364357251} & \num{0.041021558870549035} \\
+Spatial & \num{24} & \num{0.012786496937140492} & \num{0.024495436776338163} \\
+Spatial & \num{48} & \num{0.005064853653148354} & \num{0.011666526143135694} \\
+Temporal & \num{0.0004} & \num{0.0014152964682456468} & \num{0.0024652927073193867} \\
+Temporal & \num{0.0002} & \num{0.0005983947740983953} & \num{0.0010375364373189267} \\
+Temporal & \num{0.0001} & \num{0.00019815180898949408} & \num{0.00034279502796173635} \\
 }
 
-% Same-host CPU/HIP experiment, archived with its execution protocol.
-\providecommand{\HamiltonRepeats}{3}
-\providecommand{\HamiltonWarmupTime}{0.002}
-\providecommand{\HamiltonDevice}{AMD Radeon 8060S Graphics}
-\providecommand{\HamiltonCuPy}{14.2.0}
-\providecommand{\HamiltonCrossDeviceDifference}{9.992007221626409e-16}
-\providecommand{\HamiltonMaxSaturationDifference}{2.7860602713758453e-11}
-\providecommand{\HamiltonMaxBalance}{5.169195627097167e-11}
-\providecommand{\HamiltonMaxMassError}{1.0408340855860843e-17}
-\providecommand{\HamiltonTimingRows}{%
-12 & \num{0.10063793000153964}--\num{0.10383678799553309} & \num{0.10546531400177628} & \num{1.007887045998359} & \num{0.548543011995207} & \num{4.067754427000182} \\
-24 & \num{1.0593182390002767}--\num{1.115349168998364} & \num{0.1626926720055053} & \num{1.0950002089957707} & \num{0.835836856997048} & \num{4.97657670800254} \\
-48 & \num{29.63079608100088}--\num{29.87113577400305} & \num{0.5889354309983901} & \num{2.1515432259984664} & \num{3.0718887820039527} & \num{9.321510567999212} \\
-}
-
-% Archived million-node CPU/HIP pressure scaling.
-\providecommand{\ScalingCPUModelNumber}{395}
-\providecommand{\ScalingFinestN}{1000}
-\providecommand{\ScalingFinestNodes}{1000000}
-\providecommand{\ScalingFinestUnknowns}{2000000}
-\providecommand{\ScalingRepeats}{3}
-\providecommand{\ScalingTolerance}{1e-10}
-\providecommand{\ScalingMaxResidual}{9.959426039511771e-11}
-\providecommand{\ScalingMaxBalance}{8.35743453608817e-12}
-\providecommand{\ScalingPressureDifference}{2.220446049250313e-15}
-\providecommand{\ScalingGrids}{64, 128, 256, 512, 1000}
-\providecommand{\ScalingCGSpeedup}{5.503581562081191}
-\providecommand{\ScalingCGCPUTime}{11.5645885450067}
-\providecommand{\ScalingCGGPUTime}{2.1012841209958424}
+% FC-RKPM bounded Darcy, seed sensitivity and CPU pressure scaling.
+\providecommand{\FCDarcyFinestN}{256}
+\providecommand{\FCDarcyFinestError}{5.612475593240129e-06}
+\providecommand{\FCDarcyFinestIterations}{53}
+\providecommand{\FCDarcyFirstIterations}{23}
+\providecommand{\FCDarcyMinSuccessiveRate}{1.8790628710313615}
+\providecommand{\FCDarcyMaxSuccessiveRate}{1.9829363446936612}
+\providecommand{\FCDarcyCompareN}{128}
+\providecommand{\FCDarcyCompareFCTotal}{3.426799016990117}
+\providecommand{\FCDarcyCompareDirectTotal}{66.3924954719987}
+\providecommand{\FCDarcyCompareFCApply}{0.01985402699210681}
+\providecommand{\FCDarcyCompareCSRApply}{0.0019800509908236563}
+\providecommand{\FCDarcyEquivalenceSizes}{8, 12, 16}
+\providecommand{\FCDarcyEquivalenceSupports}{2.0, 2.5}
+\providecommand{\FCDarcyMaxIterationsEquivalence}{47}
+\providecommand{\NamedSensitivityMonotoneCount}{4}
+\providecommand{\NamedSensitivityWorstNodal}{0.20440045509300547}
+\providecommand{\NamedSensitivityWorstSeed}{41}
+\providecommand{\NamedSensitivityWorstN}{16}
+\providecommand{\NamedSensitivityWorstDistance}{0.7002392205503938}
+\providecommand{\NamedWorstDistanceMedian}{0.7063736827912805}
+\providecommand{\NamedWorstWithinOneSpacing}{12}
+\providecommand{\BaselineSensitivityMonotoneCount}{5}
+\providecommand{\BaselineSensitivityWorstNodal}{0.058219873857350724}
+\providecommand{\BaselineSensitivityWorstSeed}{19}
+\providecommand{\BaselineSensitivityWorstN}{16}
+\providecommand{\BaselineSensitivityWorstDistance}{6.33011139911658}
+\providecommand{\BaselineWorstDistanceMedian}{13.404810426544202}
+\providecommand{\BaselineWorstWithinOneSpacing}{0}
+\providecommand{\SensitivityCaseCount}{15}
+\providecommand{\SensitivityMinAppreciableTrace}{2}
+\providecommand{\SensitivityCasesAtMinAppreciable}{30}
+\providecommand{\SensitivityAllCases}{30}
+\providecommand{\SensitivityMaxTraceCond}{2344041.272912238}
+\providecommand{\SensitivitySeedCount}{5}
+\providecommand{\SensitivityAppreciableFraction}{0.05}
+\providecommand{\NamedSeedSevenThirtyTwo}{0.00023078061936964694}
+\providecommand{\NamedSeedSevenSixtyFour}{0.001636337072491209}
+\providecommand{\BaselineSeedSevenThirtyTwo}{0.0016818393524700573}
+\providecommand{\BaselineSeedSevenSixtyFour}{0.0004016324910178436}
+\providecommand{\FCFailedOutputRelative}{1.2895908646042288e-12}
+\providecommand{\FCFailedOutputTolerance}{1e-12}
+\providecommand{\FCTimingFasterCases}{$(8,128)$}
+\providecommand{\FCTimingFasterCount}{1}
+\providecommand{\FCTimingCaseCount}{18}
+\providecommand{\FCTimingMinRatio}{0.07739033530656936}
+\providecommand{\FCTimingMaxRatio}{2.048065972915889}
+\providecommand{\FCSetupRatioMin}{2.2641735327059047}
+\providecommand{\FCSetupRatioMax}{25.29710552085331}
+\providecommand{\FCTimingCompareN}{256}
+\providecommand{\FCTimingFlatMin}{0.032057543998234905}
+\providecommand{\FCTimingFlatMax}{0.048309360005077906}
+\providecommand{\ScalingFinestN}{1024}
+\providecommand{\ScalingFinestNodes}{1048576}
+\providecommand{\ScalingFinestUnknowns}{2097152}
+\providecommand{\ScalingCGTime}{74.91841926700727}
+\providecommand{\ScalingRelaxationTime}{424.3532424229925}
 \providecommand{\ScalingCGIterations}{39}
-\providecommand{\ScalingRelaxationSpeedup}{6.4848776491390865}
-\providecommand{\ScalingRelaxationCPUTime}{63.36691357199743}
-\providecommand{\ScalingRelaxationGPUTime}{9.771489455997653}
 \providecommand{\ScalingRelaxationIterations}{231}
+\providecommand{\ScalingLUN}{256}
+\providecommand{\ScalingLUTime}{549.4382982929965}
+\providecommand{\ScalingLUCGTime}{3.4612488870043308}
+\providecommand{\ScalingMaxResidual}{9.962164427418629e-11}
+\providecommand{\ScalingMaxBalance}{8.357476169451594e-12}
+\providecommand{\ScalingBalanceRatio}{0.3338101989055438}
+\providecommand{\ScalingPressureDifference}{1.0805534245150739e-10}
+\providecommand{\FCDarcyTableRows}{%
+16 & \num{0.0012186192851117905} & 23 & \num{0.06615703599527478} & \num{0.09093339600076433} & \num{0.4042659919941798} & \num{0.025976834003813565} \\
+32 & \num{0.0003312941436160404} & 30 & \num{0.14495366100163665} & \num{0.16811047299415804} & \num{1.3868223369936459} & \num{0.21534579900617246} \\
+64 & \num{8.668918111152208e-05} & 35 & \num{0.46578206100093666} & \num{0.40202659599890467} & \num{5.168584587998339} & \num{3.6154080760024954} \\
+128 & \num{2.2185937472253115e-05} & 48 & \num{1.9926443779986585} & \num{1.4341546389914583} & \num{14.144210047001252} & \num{52.24828542499745} \\
+256 & \num{5.612475593240129e-06} & 53 & \num{11.701990898000076} & \num{6.945365956999012} & {---} & {---} \\
+}
+\providecommand{\SensitivityTableRows}{%
+VC--NSNI/CWF--II & 16 & \num{0.002286438823810987} & \num{0.0014073525725648401} & \num{0.010063919388052851} \\
+VC--NSNI/CWF--II & 32 & \num{0.00042927786335439166} & \num{0.00023078061936964694} & \num{0.0008159417764200187} \\
+VC--NSNI/CWF--II & 64 & \num{9.279187808193308e-05} & \num{8.445879488802279e-05} & \num{0.001636337072491209} \\
+SCNI--Nitsche & 16 & \num{0.004801066118327993} & \num{0.0044252525838039255} & \num{0.005692008222344302} \\
+SCNI--Nitsche & 32 & \num{0.0013919076917358326} & \num{0.001325049436837707} & \num{0.0016818393524700573} \\
+SCNI--Nitsche & 64 & \num{0.0003956054385801187} & \num{0.00038079499949965546} & \num{0.00040324768821013083} \\
+}
 \providecommand{\ScalingTimingRows}{%
-4096 & \num{0.022869064996484667} & \num{0.061505625999416225} & \num{0.12976905699906638} & \num{0.27440637699328363} \\
-16384 & \num{0.09714270399854286} & \num{0.08088314699853072} & \num{0.5823110000055749} & \num{0.3756314600032056} \\
-65536 & \num{0.6694910499936668} & \num{0.16557317799743032} & \num{4.193068737004069} & \num{0.7287404229937238} \\
-262144 & \num{3.4752500519971363} & \num{0.38212489199941047} & \num{19.068543303001206} & \num{2.7512263969983906} \\
-1000000 & \num{11.5645885450067} & \num{2.1012841209958424} & \num{63.36691357199743} & \num{9.771489455997653} \\
+4096 & \num{9.365939404000528} & \num{0.22674478600674774} & \num{1.3376385390001815} & 37 & 230 \\
+16384 & \num{78.85126718701213} & \num{0.6221630220097722} & \num{4.354474231004133} & 37 & 231 \\
+65536 & \num{549.4382982929965} & \num{3.4612488870043308} & \num{16.714368701999774} & 38 & 231 \\
+262144 & {---} & \num{16.296514822999598} & \num{92.64035706600407} & 39 & 231 \\
+1048576 & {---} & \num{74.91841926700727} & \num{424.3532424229925} & 39 & 231 \\
+}
+\providecommand{\HamiltonIMPESRows}{%
+16384 & 140 & \num{12.68068469100399} & \num{6.739059453946538} & \num{1.8816698053580618} & \num{3.7192471324942744e-15} \\
+65536 & 277 & \num{114.06208806496579} & \num{22.358844903996214} & \num{5.10143026416268} & \num{5.10702591327572e-15} \\
+262144 & 551 & \num{1439.9250317219994} & \num{163.6911617909791} & \num{8.796596077439244} & \num{1.8984813721090177e-14} \\
 }
 
-% Full million-node IMPES single-run CPU/HIP comparison.
-\providecommand{\FullIMPESNodes}{1000000}
-\providecommand{\FullIMPESN}{1000}
-\providecommand{\FullIMPESUnknowns}{2000000}
-\providecommand{\FullIMPESFinalTime}{0.02}
-\providecommand{\FullIMPESRepeats}{1}
-\providecommand{\FullIMPESMaxResidual}{9.999644768863816e-11}
-\providecommand{\FullIMPESMaxBalance}{3.155331096506792e-14}
-\providecommand{\FullIMPESMaxMassError}{1.5265566588595902e-15}
-\providecommand{\FullIMPESSaturationDifference}{1.7749432479341465e-10}
-\providecommand{\FullIMPESPressureDifference}{5.383390955238099e-11}
-\providecommand{\FullIMPESCGSpeedup}{5.205922522660078}
-\providecommand{\FullIMPESCGCPUTime}{6066.746399176999}
-\providecommand{\FullIMPESCGCPUSteps}{1073}
-\providecommand{\FullIMPESCGGPUTime}{1165.3547229660007}
-\providecommand{\FullIMPESCGGPUSteps}{1073}
-\providecommand{\FullIMPESRelaxationSpeedup}{5.645218407293657}
-\providecommand{\FullIMPESRelaxationCPUTime}{28960.567943640996}
-\providecommand{\FullIMPESRelaxationCPUSteps}{1073}
-\providecommand{\FullIMPESRelaxationGPUTime}{5130.105844305999}
-\providecommand{\FullIMPESRelaxationGPUSteps}{1073}
-\providecommand{\FullIMPESTimingRows}{%
-FFT--CG & CPU & \num{6066.746399176999} & \num{6014.443797750055} & 1073 & 23314 \\
-FFT--CG & GPU & \num{1165.3547229660007} & \num{1148.9695377630178} & 1073 & 23314 \\
-FFT relaxation & CPU & \num{28960.567943640996} & \num{28908.097721403003} & 1073 & 121986 \\
-FFT relaxation & GPU & \num{5130.105844305999} & \num{5113.438522764012} & 1073 & 121985 \\
+% Hamilton same-host CPU/HIP FC pressure solves.
+\providecommand{\HamiltonFCDevice}{AMD Radeon 8060S Graphics}
+\providecommand{\HamiltonFCCuPy}{14.2.0}
+\providecommand{\HamiltonFCRepeats}{3}
+\providecommand{\HamiltonFCGrids}{64, 128, 256, 512, 1024}
+\providecommand{\HamiltonFCFinestN}{1024}
+\providecommand{\HamiltonFCCGSpeedup}{8.469232331729241}
+\providecommand{\HamiltonFCRelaxationSpeedup}{9.275074147704911}
+\providecommand{\HamiltonFCCGGPUTime}{2.5119321779930033}
+\providecommand{\HamiltonFCCGCPUTime}{21.274137216969393}
+\providecommand{\HamiltonFCPressureDifference}{2.220446049250313e-15}
+\providecommand{\HamiltonFCOperatorDifference}{1.4154996466673492e-16}
+\providecommand{\HamiltonFCMaxResidual}{9.962176062076123e-11}
+\providecommand{\HamiltonFCBalanceRatio}{0.33380999104313047}
+\providecommand{\HamiltonFCCPUFasterGrids}{64}
+\providecommand{\HamiltonIMPESGrids}{128, 256, 512}
+\providecommand{\HamiltonIMPESFinalTime}{0.02}
+\providecommand{\HamiltonIMPESFinestN}{512}
+\providecommand{\HamiltonIMPESSpeedup}{8.796596077439244}
+\providecommand{\HamiltonIMPESSaturationDifference}{1.8984813721090177e-14}
+\providecommand{\HamiltonIMPESMassError}{1.5439038936193583e-16}
+\providecommand{\HamiltonFCRows}{%
+4096 & \num{0.03172294801333919} & \num{0.07427090598503128} & \num{0.18386130698490888} & \num{0.3899884669808671} & \num{0.4271248289300888} & \num{0.4714531904194212} \\
+16384 & \num{0.1320788399898447} & \num{0.07141737098572776} & \num{0.7787534879753366} & \num{0.3987855009618215} & \num{1.8493937562647007} & \num{1.9528129435425288} \\
+65536 & \num{0.6477338169934228} & \num{0.1286717529874295} & \num{3.7787288690451533} & \num{0.6827112030005082} & \num{5.034001651137082} & \num{5.534886277590995} \\
+262144 & \num{4.274475016049109} & \num{0.4898787750280462} & \num{24.137394743040204} & \num{2.5896114410134032} & \num{8.725577089565455} & \num{9.320855770390951} \\
+1048576 & \num{21.274137216969393} & \num{2.5119321779930033} & \num{117.82482172799064} & \num{12.70338326698402} & \num{8.469232331729241} & \num{9.275074147704911} \\
 }

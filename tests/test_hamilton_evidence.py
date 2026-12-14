@@ -8,6 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_hamilton_evidence import ARCHIVE, check
+from historical_sources import historical_bytes
 
 
 @pytest.fixture
@@ -17,7 +18,8 @@ def archive(tmp_path):
     for name in metadata['source_sha256']:
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / name, target)
+        # Archived runs are verified against their recorded historical source.
+        target.write_bytes(historical_bytes(name))
     return tmp_path
 
 

@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.sparse import csr_matrix, diags
+from scipy.spatial import cKDTree
 
 from .kernel import _padded_supports, basis, basis_grad, shape_functions
 from .window import cubic_spline, cubic_spline_grad
 from .domains import boundary_facets
+from .fcrkpm import SUPPORT_TOLERANCE
 
 
 def sparse_shapes(points, X, V, radius):
@@ -110,13 +112,14 @@ def operators(X, domains, radius, kappa=1., correction=True, stabilization=True)
     V = np.asarray(domains['volume'])
     S, G = sparse_shapes(X, X, V, radius)
     U, H = implicit_gradient(X, X, V, radius)
-    sf = shape_functions(X, X, V, radius)
-    rows = np.repeat(np.arange(n), sf['idx'].shape[1])
-    keep = np.arange(sf['idx'].shape[1])[None, :] < sf['count'][:, None]
-    # The support indicator includes zero-value points at the compact edge,
-    # exactly as Eq. 48; padding is never an additional support contribution.
-    R = csr_matrix((keep.ravel().astype(float), (rows, sf['idx'].ravel())), shape=(n, n))
-    R.eliminate_zeros()
+    # Support indicator of Eq. nsni-support-indicator. Points on the compact
+    # edge, where the window vanishes, are included; the relative tolerance
+    # makes that decision independent of coordinate roundoff and identical to
+    # the kernel of rkpm.fcrkpm.
+    pairs = cKDTree(X).query_ball_point(X, radius * (1. + SUPPORT_TOLERANCE))
+    rows = np.repeat(np.arange(n), [len(p) for p in pairs])
+    cols = np.concatenate([np.asarray(p, dtype=int) for p in pairs])
+    R = csr_matrix((np.ones(len(cols)), (rows, cols)), shape=(n, n))
     bf = boundary_facets(domains)
     Sb, _ = sparse_shapes(np.asarray(domains['face_center'])[bf], X, V, radius)
     weighted_normal = (np.asarray(domains['face_length'])[bf, None]

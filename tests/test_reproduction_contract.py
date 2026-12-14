@@ -64,9 +64,11 @@ def evidence(tmp_path):
     git(root, 'add', '.', ':(glob,exclude)**/*.npz')
     git(root, 'commit', '-m', 'fixture source')
     revision = git(root, 'rev-parse', 'HEAD')
+    hashes = {name: provenance.sha256(root / name) for name in provenance.numerical_inputs(root)}
     for name, category in provenance.ARTIFACTS.items():
         (root / f'validation/{name}.json').write_text(json.dumps({
             'name': name, 'verification_category': category, 'git_revision': revision,
+            'numerical_source_sha256': hashes,
             'results': {'passes': True} if name not in ('manufactured_convergence', 'stabilization_spectrum') else {'measured': 1},
         }))
         (root / f'validation/{name}.csv').write_text('x,error\n1,0\n')
@@ -125,7 +127,7 @@ def test_failed_scientific_gate_rejected(evidence):
 
 
 def test_missing_required_input_rejected(evidence):
-    (evidence / 'figures/buckley_leverett.png').unlink()
+    (evidence / 'figure-style.json').unlink()
     with pytest.raises(ValueError, match='missing provenance input'):
         provenance.create_record(evidence)
 
@@ -190,10 +192,13 @@ def test_manuscript_audit_requires_current_error_free_build(evidence):
     log.write_text('Output written on paper/build/main.pdf (1 page).\n')
     fls.write_text('INPUT paper/main.tex\n')
     source = evidence / 'paper/main.tex'
-    figure = evidence / 'figures/buckley_leverett.png'
-    artifact = evidence / 'validation/buckley_leverett.json'
-    os.utime(artifact, ns=(1_000_000_000, 1_000_000_000))
-    os.utime(figure, ns=(2_000_000_000, 2_000_000_000))
+    for name, origin in audit.FIGURE_SOURCES:
+        figure = evidence / f'figures/{name}.pgf'
+        figure.parent.mkdir(parents=True, exist_ok=True)
+        figure.write_text('% fixture\n')
+        artifact = evidence / f'validation/{origin}.json'
+        os.utime(artifact, ns=(1_000_000_000, 1_000_000_000))
+        os.utime(figure, ns=(2_000_000_000, 2_000_000_000))
     os.utime(source, ns=(2_000_000_000, 2_000_000_000))
     os.utime(pdf, ns=(3_000_000_000, 3_000_000_000))
     audit.audit_manuscript(evidence)

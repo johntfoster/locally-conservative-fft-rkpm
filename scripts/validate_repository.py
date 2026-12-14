@@ -15,6 +15,14 @@ import tempfile
 from update_validation_provenance import ROOT, ARTIFACTS, create_record, load_evidence
 
 
+#: Manuscript figures (PGF) and the artifact each one plots.
+FIGURE_SOURCES = (('buckley_leverett', 'buckley_leverett'), ('fc_cost', 'fc_darcy_convergence'),
+                  ('perturbed_sensitivity', 'perturbed_sensitivity'),
+                  ('pressure_scaling', 'pressure_scaling'),
+                  ('periodic_displacement', 'periodic_flow_cpu'),
+                  ('periodic_solver_timing', 'periodic_flow_cpu'))
+
+
 def audit_artifacts(root=ROOT):
     records = load_evidence(root)
     for name in ARTIFACTS:
@@ -43,9 +51,8 @@ def audit_generated(root=ROOT):
             function(payloads, str(destination))
             if filename == 'results_macros.tex':
                 emitter.emit_periodic_results(str(destination), payloads)
-                emitter.emit_hamilton_results(str(destination), root)
-                emitter.emit_scaling_results(str(destination), root)
-                emitter.emit_full_impes_results(str(destination), root)
+                emitter.emit_fc_results(str(destination), payloads)
+                emitter.emit_hamilton_fc(str(destination))
             if destination.read_bytes() != (root / 'paper/generated' / filename).read_bytes():
                 raise ValueError(f'stale generated manuscript data: {filename}')
 
@@ -55,10 +62,11 @@ def audit_manuscript(root=ROOT):
     log = root / 'paper/build/main.log'
     if not pdf.is_file() or not pdf.read_bytes().startswith(b'%PDF-'):
         raise ValueError('missing or invalid manuscript PDF')
-    figure = root / 'figures/buckley_leverett.png'
-    artifact = root / 'validation/buckley_leverett.json'
-    if not figure.is_file() or figure.stat().st_mtime_ns < artifact.stat().st_mtime_ns:
-        raise ValueError('transport figure is missing or older than its source artifact')
+    for figure, source in FIGURE_SOURCES:
+        pgf = root / f'figures/{figure}.pgf'
+        artifact = root / f'validation/{source}.json'
+        if not pgf.is_file() or pgf.stat().st_mtime_ns < artifact.stat().st_mtime_ns:
+            raise ValueError(f'figure {figure} is missing or older than its source artifact')
     text = log.read_text(errors='replace')
     if re.search(r'^!|undefined|Fatal error|Emergency stop', text, re.M | re.I):
         raise ValueError('manuscript log contains an error or unresolved reference')
@@ -77,7 +85,7 @@ def audit_manuscript(root=ROOT):
     if (root / 'paper/main.tex').resolve() not in local_inputs:
         raise ValueError('TeX recorder does not identify this manuscript')
     for path in local_inputs:
-        if path.suffix in ('.tex', '.bib', '.png', '.pdf', '.sty') and path.stat().st_mtime_ns > pdf.stat().st_mtime_ns:
+        if path.suffix in ('.tex', '.bib', '.png', '.pdf', '.sty', '.pgf') and path.stat().st_mtime_ns > pdf.stat().st_mtime_ns:
             raise ValueError(f'manuscript PDF is older than its input: {path.relative_to(root)}')
 
 
