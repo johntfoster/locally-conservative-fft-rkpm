@@ -60,6 +60,9 @@ def main():
                 X, _, a = perturbed_2d(n, n, seed=seed)
                 dom = build_domains(X)
                 _, _, _, p, diag = execute(path, X, dom, a, SOURCE, EXACT)
+                affine = lambda x: 1 + 2 * x[:, 0] + 3 * x[:, 1]
+                _, _, _, p_affine, _ = execute(path, X, dom, a, None, affine)
+                patch_error = float(np.max(np.abs(p_affine - affine(X))))
                 V = dom['volume']
                 err = np.abs(p - EXACT(X))
                 i = int(np.argmax(err))
@@ -69,6 +72,7 @@ def main():
                     max_error_boundary_distance_in_spacings=float(min(X[i, 0], 1 - X[i, 0], X[i, 1], 1 - X[i, 1]) * n),
                     median_nodal_error=float(np.median(err)),
                     max_relative_balance_error=diag['max_relative_balance_error'],
+                    affine_patch_error=patch_error,
                     **boundary_support(X, dom, a, X[i])))
                 print(path, seed, n, rows[-1]['l2_relative_error'], rows[-1]['max_nodal_error'], flush=True)
     summary = {}

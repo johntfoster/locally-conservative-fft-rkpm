@@ -96,7 +96,7 @@ def fc_cost():
     low, high = ax.get_ylim()
     ax.set_ylim(low, high * 3)   # keep the largest direct point clear of the frame and legend
     ax.grid(True, which="both", alpha=0.2)
-    ax.legend(loc="upper left")
+    ax.legend(loc="lower right")
     texfig.save(fig, FIG / "fc_cost")
 
 
@@ -139,7 +139,7 @@ def pressure_scaling():
         ax.errorbar(x, med, yerr=err, marker="o", ms=3, capsize=2, color=f"C{i}", label=labels[method])
     ax.set(xscale="log", yscale="log", xlabel="particles", ylabel="pressure solve (s)")
     ax.grid(True, which="both", alpha=0.2)
-    ax.legend(loc="upper left")
+    ax.legend(loc="lower right")
     texfig.save(fig, FIG / "pressure_scaling")
 
 

@@ -1,6 +1,6 @@
 {
   "generated_by": "validation/scripts",
-  "git_revision": "af39494589e60e9103d02f2297be3472515d8ef6",
+  "git_revision": "fc61b0a724667623278f35ed3fcaf5bb4fb4d87e",
   "name": "perturbed_sensitivity",
   "numerical_source_sha256": {
     "environment.yml": "6d4646e4aa688f0e7d5607450b5bd8c0c22266d83d67201bb0882b1a9cbea364",
@@ -27,12 +27,12 @@
     "validation/scripts/check_cellwise_conservation.py": "8cf6afe8bcd3af877f8baaf464d9ecd63fb9886709347356abcbc02cfbe7a9cd",
     "validation/scripts/check_fc_darcy.py": "dfd07408da4419ea7a817b063ea74de16ef17472a90ad197f3eca43707ada729",
     "validation/scripts/check_fft_equivalence.py": "ff7988d99f820d26be83b1573b69b75fc0e2d264e33d72a07f690ccbadf9b209",
-    "validation/scripts/check_formulation_comparison.py": "c0241b68044ba5cc4bb8042c9e9a6f7a1cecc6fe8ae3b617eecd19bfce1b69c9",
+    "validation/scripts/check_formulation_comparison.py": "403a5f6683b8c98ac651ffadc7d23a6ca53fd72100f71f372ae31d757779c679",
     "validation/scripts/check_manufactured_convergence.py": "0ebab1488b17e2c047b2f8ea4a5f16cf1e4260039ecb71e235e0f6464da98f46",
     "validation/scripts/check_patch_test.py": "aa9db366857bc343c8738a9892b053d09107ecbec2dc05cf9f0eb8bfc0bdc332",
     "validation/scripts/check_periodic_flow.py": "0f80f84bb74a02bd37da76b1cbf806676e8134c7c225c9bf9dab5e023e17b2e5",
     "validation/scripts/check_periodic_transport_refinement.py": "24a2ed5cedae82ffec631b067705c6dc49819df03f450821943f8c2f9326fe30",
-    "validation/scripts/check_perturbed_sensitivity.py": "82d6d04abb85586fdd862f98b948aeccbea8f1d6e1bf98188c73bc77a86a9f9d",
+    "validation/scripts/check_perturbed_sensitivity.py": "26943e064ff2da3634190e9dfa31575e07e57d0f1ce19627091d2ac27598f5e5",
     "validation/scripts/check_pressure_scaling.py": "e34bb77f3aa2a7121c0c266d6125b0e7b416f40717d29ebed810e46d1c32ef4f",
     "validation/scripts/check_stabilization_spectrum.py": "bcbad917f0af494ed58a87a20c68b1535cca61faf659c741b813535f11d41ff9",
     "validation/scripts/hillman_boundary_quadrature.py": "2e4782787843d0f64292c26eb31d8a49d1d84f6934a095d7090d390094ce6226",
@@ -47,6 +47,7 @@
     "appreciable_window_fraction": 0.05,
     "cases": [
       {
+        "affine_patch_error": 7.593925488436071e-14,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.0048943549307678075,
         "max_cond_facet": 147675.79968952318,
@@ -67,6 +68,7 @@
         "seed": 7
       },
       {
+        "affine_patch_error": 1.4832579608992091e-13,
         "appreciable_at_trace_nearest_worst": 2,
         "l2_relative_error": 0.0016818393524700573,
         "max_cond_facet": 249348.81383406144,
@@ -87,6 +89,7 @@
         "seed": 7
       },
       {
+        "affine_patch_error": 1.4210854715202004e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0004016324910178436,
         "max_cond_facet": 3626601.3481352623,
@@ -107,6 +110,7 @@
         "seed": 7
       },
       {
+        "affine_patch_error": 8.704148513061227e-14,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.005692008222344302,
         "max_cond_facet": 66715.86406895831,
@@ -127,6 +131,7 @@
         "seed": 19
       },
       {
+        "affine_patch_error": 9.14823772291129e-14,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0013919076917358326,
         "max_cond_facet": 507805.6037804673,
@@ -147,6 +152,7 @@
         "seed": 19
       },
       {
+        "affine_patch_error": 2.4158453015843406e-13,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.00038079499949965546,
         "max_cond_facet": 3311932.6943408353,
@@ -167,6 +173,7 @@
         "seed": 19
       },
       {
+        "affine_patch_error": 1.0391687510491465e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.004673210520390948,
         "max_cond_facet": 153542.0714025635,
@@ -187,6 +194,7 @@
         "seed": 41
       },
       {
+        "affine_patch_error": 1.1368683772161603e-13,
         "appreciable_at_trace_nearest_worst": 2,
         "l2_relative_error": 0.0013443723455108518,
         "max_cond_facet": 599644.4475104995,
@@ -207,6 +215,7 @@
         "seed": 41
       },
       {
+        "affine_patch_error": 2.7711166694643907e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.00040324768821013083,
         "max_cond_facet": 4355738.204284903,
@@ -227,6 +236,7 @@
         "seed": 41
       },
       {
+        "affine_patch_error": 8.038014698286133e-14,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.004801066118327993,
         "max_cond_facet": 300800.4831066983,
@@ -247,6 +257,7 @@
         "seed": 101
       },
       {
+        "affine_patch_error": 7.283063041541027e-14,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.0015526386938012112,
         "max_cond_facet": 939521.8244468799,
@@ -267,6 +278,7 @@
         "seed": 101
       },
       {
+        "affine_patch_error": 2.6778579353958776e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0003956054385801187,
         "max_cond_facet": 2134151.91346568,
@@ -287,6 +299,7 @@
         "seed": 101
       },
       {
+        "affine_patch_error": 6.128431095930864e-14,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0044252525838039255,
         "max_cond_facet": 314809.2014113816,
@@ -307,6 +320,7 @@
         "seed": 211
       },
       {
+        "affine_patch_error": 1.1191048088221578e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.001325049436837707,
         "max_cond_facet": 610953.5467969322,
@@ -327,6 +341,7 @@
         "seed": 211
       },
       {
+        "affine_patch_error": 1.8429702208777599e-13,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.000390124269082455,
         "max_cond_facet": 2469785.702288205,
@@ -347,6 +362,7 @@
         "seed": 211
       },
       {
+        "affine_patch_error": 1.4359607253267015e-14,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0024320370304789975,
         "max_cond_facet": 147675.79968952318,
@@ -367,6 +383,7 @@
         "seed": 7
       },
       {
+        "affine_patch_error": 1.954708096774116e-14,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.00023078061936964694,
         "max_cond_facet": 249348.81383406144,
@@ -387,6 +404,7 @@
         "seed": 7
       },
       {
+        "affine_patch_error": 1.3837802431693191e-12,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.001636337072491209,
         "max_cond_facet": 3626601.3481352623,
@@ -407,6 +425,7 @@
         "seed": 7
       },
       {
+        "affine_patch_error": 1.9245889604224686e-14,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.0014073525725648401,
         "max_cond_facet": 66715.86406895831,
@@ -427,6 +446,7 @@
         "seed": 19
       },
       {
+        "affine_patch_error": 9.256991874428966e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.00042927786335439166,
         "max_cond_facet": 507805.6037804673,
@@ -447,6 +467,7 @@
         "seed": 19
       },
       {
+        "affine_patch_error": 1.2582686628737072e-13,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.00011764581296282509,
         "max_cond_facet": 3311932.6943408353,
@@ -467,6 +488,7 @@
         "seed": 19
       },
       {
+        "affine_patch_error": 6.8648001779608725e-12,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.010063919388052851,
         "max_cond_facet": 153542.0714025635,
@@ -487,6 +509,7 @@
         "seed": 41
       },
       {
+        "affine_patch_error": 4.2377906739332616e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.000575631415739009,
         "max_cond_facet": 599644.4475104995,
@@ -507,6 +530,7 @@
         "seed": 41
       },
       {
+        "affine_patch_error": 2.7202632507661306e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 8.640568779588165e-05,
         "max_cond_facet": 4355738.204284903,
@@ -527,6 +551,7 @@
         "seed": 41
       },
       {
+        "affine_patch_error": 1.4749484186088457e-12,
         "appreciable_at_trace_nearest_worst": 4,
         "l2_relative_error": 0.002286438823810987,
         "max_cond_facet": 300800.4831066983,
@@ -547,6 +572,7 @@
         "seed": 101
       },
       {
+        "affine_patch_error": 1.023686994547357e-12,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0008159417764200187,
         "max_cond_facet": 939521.8244468799,
@@ -567,6 +593,7 @@
         "seed": 101
       },
       {
+        "affine_patch_error": 2.5547424419014586e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 9.279187808193308e-05,
         "max_cond_facet": 2134151.91346568,
@@ -587,6 +614,7 @@
         "seed": 101
       },
       {
+        "affine_patch_error": 1.2674626972963843e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.0014544564122704862,
         "max_cond_facet": 314809.2014113816,
@@ -607,6 +635,7 @@
         "seed": 211
       },
       {
+        "affine_patch_error": 3.118907042354291e-13,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 0.00032390170283107695,
         "max_cond_facet": 610953.5467969322,
@@ -627,6 +656,7 @@
         "seed": 211
       },
       {
+        "affine_patch_error": 7.529372091086284e-14,
         "appreciable_at_trace_nearest_worst": 3,
         "l2_relative_error": 8.445879488802279e-05,
         "max_cond_facet": 2469785.702288205,

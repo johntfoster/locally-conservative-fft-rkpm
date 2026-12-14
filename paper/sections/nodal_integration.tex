@@ -123,7 +123,7 @@ into the cell balances are our extension; we verify them separately from the
 published smooth-space method.
 
 Interior faces carry two consistency couplings and a penalty, which enter the enriched form \eqref{eq:mixed-weak} below. The couplings use the direct gradients at the particles. With $\mbf n^{e}$
-oriented from cell $I$ to cell $J$, the penalty is
+oriented from cell $I$ to cell $J$ and a dimensionless, user-chosen interior-penalty coefficient $\eta>0$, the penalty is
 \begin{equation}
 \tau_e=\eta\,\frac{\mbf n^{e}\cdot\avg{\boldsymbol{\Lambda}}_e\mbf n^{e}}{h_e},\qquad
 h_e=\frac{V_I+V_J}{2|e|},
@@ -198,7 +198,7 @@ and added to the boundary-cell balance. Combining VC--NSNI with a Nitsche or str
 For the direct solver, each constrained system is equilibrated by row and
 column scaling, factored in double precision, and refined by residual
 correction. The residual is accumulated in NumPy's extended precision (the x87 80-bit format, with a 64-bit significand, on the recorded platform; on platforms where it equals double precision this step brings no gain). Large opposite flux
-contributions cancel in the cell balances at high mobility contrast, and the extended accumulation retains the small remainder. The cell-balance rows of the correction residual are evaluated from the recomputed face and reaction fluxes, so the refinement drives exactly the balance residual \eqref{eq:residual} toward zero; for the direct solves, the reported balance therefore measures how far this refinement converged, not an independent check of an unrefined solve. The reported balance and trace errors are also evaluated on the extended-precision solution vector; after rounding that solution to double precision, cancellation limits the balance to double-precision accuracy relative to the face fluxes. An earlier double-precision implementation without this refinement (revision \texttt{\OldBalanceRevision}, retained in \texttt{validation/failed/}) failed \OldFailedCases{} of its conservation cases (\OldFailedScalarCases{} with scalar and \OldFailedTensorCases{} with tensor mobility, on the balance or the trace tolerance), with flux-relative balance residuals up to \num{\OldBalanceWorst}. The physical parameters and tolerances are unchanged by this choice. The matrix-free solver of
+contributions cancel in the cell balances at high mobility contrast, and the extended accumulation retains the small remainder. The cell-balance rows of the correction residual are evaluated from the recomputed face and reaction fluxes, so the refinement drives exactly the balance residual \eqref{eq:residual} toward zero; for the direct solves, the reported balance therefore measures how far this refinement converged, not an independent check of an unrefined solve. The reported balance and trace errors are also evaluated on the extended-precision solution vector; after rounding that solution to double precision, as a transport step would use it, the largest flux-relative balance residual is \num{\NamedDoublePrecisionBalance}. An earlier double-precision implementation without this refinement (revision \texttt{\OldBalanceRevision}, retained in \texttt{validation/failed/}) failed \OldFailedCases{} of its conservation cases (\OldFailedScalarCases{} with scalar and \OldFailedTensorCases{} with tensor mobility, on the balance or the trace tolerance), with flux-relative balance residuals up to \num{\OldBalanceWorst}. The physical parameters and tolerances are unchanged by this choice. The matrix-free solver of
 \cref{sec:fc-solvers} uses double precision throughout.
 
 \subsection{Cellwise conservation}
@@ -217,7 +217,7 @@ the boundary reactions remain, and the equation reads
 \end{aligned}
 \label{eq:local-balance}
 \end{equation}
-This is the fluid balance of cell $I$: the outward flow across its interior
+Here $\mc N(I)$ is the set of cells that share an interior face with cell $I$. This is the fluid balance of cell $I$: the outward flow across its interior
 faces plus the outward flow across its physical-boundary sides equals the
 source injected into it (\cref{sec:appendix:conservation}). The interior flux
 combines the average Darcy flux with the pressure-jump term, and the boundary

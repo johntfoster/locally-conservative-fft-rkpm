@@ -17,6 +17,7 @@ edited by hand.
 from __future__ import annotations
 
 import math
+import re
 import os
 import sys
 
@@ -140,6 +141,15 @@ SCALARS = (
     ("buckley_leverett", "results.welge_speed", "BLWelgeSpeed"),
     ("buckley_leverett", "results.discrete_front_speed", "BLDiscreteFrontSpeed"),
 )
+
+
+def driver_constant(script, pattern):
+    """Read a gate constant from a driver's source, so the text never retypes it."""
+    with open(os.path.join(artifacts.ROOT, "validation", "scripts", script), encoding="utf-8") as fh:
+        match = re.search(pattern, fh.read())
+    if not match:
+        raise SystemExit(f"gate constant not found in {script}: {pattern}")
+    return float(match.group(1))
 
 
 def latex_value(value):
@@ -314,6 +324,9 @@ def comparison_scalars(payloads):
     mus = [abs(c["gauge_multiplier"]) for c in result["cases"]
            if c["path"] == "vc_nsni_cwf2" and c.get("gauge_multiplier") is not None]
     scalars["NamedMaxMeanMultiplier"] = max(mus)
+    double = [c["double_precision_balance"] for c in result["cases"]
+              if c["path"] == "vc_nsni_cwf2" and c.get("double_precision_balance") is not None]
+    scalars["NamedDoublePrecisionBalance"] = max(double)
     import json as _json
     with open(os.path.join(artifacts.VALIDATION_DIR, "failed", "formulation_comparison_41de66cbdf61.json"),
               encoding="utf-8") as fh:
@@ -497,6 +510,12 @@ def emit_fc_results(path, payloads):
     clouds = {(c["seed"], c["n"]): c["min_appreciable_trace"] for c in sens["cases"]}
     values["SensitivityCasesAtMinAppreciable"] = sum(v == values["SensitivityMinAppreciableTrace"] for v in clouds.values())
     values["SensitivityAllCases"] = len(clouds)
+    values["SensitivityMaxPatchError"] = max(c["affine_patch_error"] for c in sens["cases"])
+    values["NamedGateCloudPatchSixtyFour"] = [c for c in sens["cases"] if c["path"] == "vc_nsni_cwf2"
+                                              and c["seed"] == payloads["formulation_comparison"]["results"]["seed"]
+                                              and c["n"] == 64][0]["affine_patch_error"]
+    values["AffineReproductionGate"] = driver_constant("check_fft_equivalence.py", r"reproduction_max < ([0-9.eE+-]+)")
+    values["IMPESBalanceGateDriver"] = driver_constant("check_periodic_flow.py", r"max_cell_balance'\] < ([0-9.eE+-]+)")
     gate_seed = payloads["formulation_comparison"]["results"]["seed"]
     for method, prefix in (("vc_nsni_cwf2", "Named"), ("scni_nitsche", "Baseline")):
         for n, word in ((32, "ThirtyTwo"), (64, "SixtyFour")):
@@ -620,7 +639,7 @@ def emit_hamilton_fc(path):
     values["HamiltonFCDevice"] = record["device"]
     with open(os.path.join(os.path.dirname(HAMILTON_FC), "environment.txt"), encoding="utf-8") as fh:
         model = [l.split(":", 1)[1].strip() for l in fh if l.startswith("Model name")]
-    values["HamiltonCPUModel"] = model[0] if model else "unrecorded"
+    values["HamiltonCPUModel"] = (model[0].split(" w/")[0] if model else "unrecorded")
     values["HamiltonFCCuPy"] = record["cupy"]
     values["HamiltonFCRepeats"] = record["repeats"]
     values["HamiltonFCGrids"] = ", ".join(str(n) for n in sorted(table))
@@ -638,6 +657,12 @@ def emit_hamilton_fc(path):
     values["HamiltonFCCPUFasterGrids"] = ", ".join(str(n) for n in smaller) if smaller else "none"
     smaller_r = [n for n in sorted(table) if table[n][("cuda", "relaxation")]["runtime_median"] > table[n][("cpu", "relaxation")]["runtime_median"]]
     values["HamiltonFCCPUFasterGridsRelaxation"] = ", ".join(str(n) for n in smaller_r) if smaller_r else "none"
+    if smaller == smaller_r:
+        values["HamiltonFCCPUFasterSentence"] = (f"One CPU thread remains faster for both solvers on the lattice with {values['HamiltonFCCPUFasterGrids']} particles per side."
+                                                 if smaller else "The GPU is faster on every lattice.")
+    else:
+        values["HamiltonFCCPUFasterSentence"] = (f"One CPU thread remains faster on the lattices with {values['HamiltonFCCPUFasterGrids']} (CG) and "
+                                                 f"{values['HamiltonFCCPUFasterGridsRelaxation']} (relaxation) particles per side.")
     impes_path = os.path.join(os.path.dirname(HAMILTON_FC), "impes.json")
     with open(impes_path, encoding="utf-8") as stream:
         impes = json.load(stream)

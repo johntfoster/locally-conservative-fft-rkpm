@@ -43,6 +43,12 @@ def execute(path, X, dom, radius, source, exact, kappa=1., eta=4.):
         state = cwf.assemble(X, dom, radius, source=source, bc=exact, kappa=kappa, eta=eta)
         c, o, p = cwf.solve(state)
         diag = cwf.diagnostics(state, c, o)
+        # Balance of the solution rounded to double precision, the form a
+        # transport step would consume; the refined balance above is measured
+        # on the extended-precision solution that the refinement drives.
+        _, diag['double_precision_balance'] = cwf.balance(
+            state, np.asarray(c, dtype=float), np.asarray(o, dtype=float),
+            np.asarray(state['reactions'], dtype=float))
     else:
         state = eg.assemble_darcy(X, kappa, radius, dom, source=source, bc=exact, eta=eta)
         c, o, p = eg.solve_darcy(state)

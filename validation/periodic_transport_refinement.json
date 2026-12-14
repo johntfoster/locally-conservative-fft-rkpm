@@ -1,7 +1,7 @@
 {
   "final_time": 0.02,
   "generated_by": "validation/scripts",
-  "git_revision": "af39494589e60e9103d02f2297be3472515d8ef6",
+  "git_revision": "fc61b0a724667623278f35ed3fcaf5bb4fb4d87e",
   "name": "periodic_transport_refinement",
   "numerical_source_sha256": {
     "environment.yml": "6d4646e4aa688f0e7d5607450b5bd8c0c22266d83d67201bb0882b1a9cbea364",
@@ -28,12 +28,12 @@
     "validation/scripts/check_cellwise_conservation.py": "8cf6afe8bcd3af877f8baaf464d9ecd63fb9886709347356abcbc02cfbe7a9cd",
     "validation/scripts/check_fc_darcy.py": "dfd07408da4419ea7a817b063ea74de16ef17472a90ad197f3eca43707ada729",
     "validation/scripts/check_fft_equivalence.py": "ff7988d99f820d26be83b1573b69b75fc0e2d264e33d72a07f690ccbadf9b209",
-    "validation/scripts/check_formulation_comparison.py": "c0241b68044ba5cc4bb8042c9e9a6f7a1cecc6fe8ae3b617eecd19bfce1b69c9",
+    "validation/scripts/check_formulation_comparison.py": "403a5f6683b8c98ac651ffadc7d23a6ca53fd72100f71f372ae31d757779c679",
     "validation/scripts/check_manufactured_convergence.py": "0ebab1488b17e2c047b2f8ea4a5f16cf1e4260039ecb71e235e0f6464da98f46",
     "validation/scripts/check_patch_test.py": "aa9db366857bc343c8738a9892b053d09107ecbec2dc05cf9f0eb8bfc0bdc332",
     "validation/scripts/check_periodic_flow.py": "0f80f84bb74a02bd37da76b1cbf806676e8134c7c225c9bf9dab5e023e17b2e5",
     "validation/scripts/check_periodic_transport_refinement.py": "24a2ed5cedae82ffec631b067705c6dc49819df03f450821943f8c2f9326fe30",
-    "validation/scripts/check_perturbed_sensitivity.py": "82d6d04abb85586fdd862f98b948aeccbea8f1d6e1bf98188c73bc77a86a9f9d",
+    "validation/scripts/check_perturbed_sensitivity.py": "26943e064ff2da3634190e9dfa31575e07e57d0f1ce19627091d2ac27598f5e5",
     "validation/scripts/check_pressure_scaling.py": "e34bb77f3aa2a7121c0c266d6125b0e7b416f40717d29ebed810e46d1c32ef4f",
     "validation/scripts/check_stabilization_spectrum.py": "bcbad917f0af494ed58a87a20c68b1535cca61faf659c741b813535f11d41ff9",
     "validation/scripts/hillman_boundary_quadrature.py": "2e4782787843d0f64292c26eb31d8a49d1d84f6934a095d7090d390094ce6226",
@@ -53,7 +53,7 @@
         "mass_error": 6.938893903907228e-18,
         "n": 12,
         "reference_n": 96,
-        "runtime_seconds": 6.872721305000596,
+        "runtime_seconds": 7.912814130992047,
         "saturation_l1": 0.0248229364357251,
         "saturation_l2": 0.041021558870549035,
         "steps": 200
@@ -63,7 +63,7 @@
         "mass_error": 1.734723475976807e-17,
         "n": 24,
         "reference_n": 96,
-        "runtime_seconds": 11.483539039996685,
+        "runtime_seconds": 11.671136410004692,
         "saturation_l1": 0.012786496937140492,
         "saturation_l2": 0.024495436776338163,
         "steps": 200
@@ -73,7 +73,7 @@
         "mass_error": 1.0408340855860843e-17,
         "n": 48,
         "reference_n": 96,
-        "runtime_seconds": 21.482060110007296,
+        "runtime_seconds": 21.884933197012288,
         "saturation_l1": 0.005064853653148354,
         "saturation_l2": 0.011666526143135694,
         "steps": 200
@@ -85,7 +85,7 @@
         "dt_max": 0.0004,
         "mass_error": 1.3877787807814457e-17,
         "reference_dt": 5e-05,
-        "runtime_seconds": 1.8890860539977439,
+        "runtime_seconds": 1.8478237329982221,
         "saturation_l1": 0.0014152964682456468,
         "saturation_l2": 0.0024652927073193867,
         "steps": 50
@@ -95,7 +95,7 @@
         "dt_max": 0.0002,
         "mass_error": 1.734723475976807e-17,
         "reference_dt": 5e-05,
-        "runtime_seconds": 4.203367248002905,
+        "runtime_seconds": 3.550197834003484,
         "saturation_l1": 0.0005983947740983953,
         "saturation_l2": 0.0010375364373189267,
         "steps": 100
@@ -105,7 +105,7 @@
         "dt_max": 0.0001,
         "mass_error": 1.734723475976807e-17,
         "reference_dt": 5e-05,
-        "runtime_seconds": 8.130574965005508,
+        "runtime_seconds": 9.74980140000116,
         "saturation_l1": 0.00019815180898949408,
         "saturation_l2": 0.00034279502796173635,
         "steps": 200

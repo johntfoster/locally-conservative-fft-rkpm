@@ -79,8 +79,7 @@ M_{\alpha\gamma}(\mbf x_I)&=(1-\chi_I)\,\delta_{\alpha\gamma}+\chi_I\,\big(K_{\a
 \end{equation}
 with $\bvec=\Mmat^{-1}\Pvec(\mbf 0)$ as before
 \cite[Eqs.~(41), (49)]{jafarzadeh2024fastconvolving}. The factor $V_J$ is
-retained in the moment sum, as in \eqref{eq:moment}; this is the only
-difference from the cited form, which uses uniform weights. The identity on
+retained in the moment sum, as in \eqref{eq:moment}; this is the only difference from the cited form, which uses unit weights $\chi_J$; since $V_J=h^d\chi_J$ here, the shape functions coincide. The identity on
 nodes outside $\Omega$ keeps $\Mmat$ invertible there; those nodes are
 removed by $\chi_I$ in every result. The moment matrix itself is a
 convolution of the fixed kernels $K_{\alpha\gamma}$ with the volume field; by symmetry it
@@ -143,7 +142,7 @@ H^{(ij)}_{IJ}&=\chi_I\chi_J V_J\sum_{\alpha=1}^{s}
 \label{eq:fc-implicit}
 \end{equation}
 with $\partial_j\boldsymbol\beta^{(i)}=-\Mmat^{-1}(\partial_j\Mmat)\,
-\boldsymbol\beta^{(i)}$. The NSNI derivative includes the derivative of the
+\boldsymbol\beta^{(i)}$. In the matrix convention of \cref{sec:named-volume}, $H^{(ij)}_{IJ}$ is the $(j,i)$ entry of $\mbf H_{IJ}$. The NSNI derivative includes the derivative of the
 moment correction, exactly as in \cref{sec:named-volume}; it is not an
 ordinary second derivative of a shape function.
 
@@ -224,8 +223,7 @@ produced by \eqref{eq:fc-generic}. The adjoint coupling to the smooth test
 functions is the transposed gradient of a face-averaged jump field. These
 operations are shifts by one lattice spacing; they cost $\mathcal O(N)$ and
 need no transform. The cell-balance row of particle $I$ is
-$\sum_j(F_{I,j}-F_{I-\mbf e_j,j})$ plus its boundary reaction flux, exactly
-the balance \eqref{eq:local-balance}.
+$\sum_j(F_{I,j}-F_{I-\mbf e_j,j})$ plus its full boundary flux $F^D_f$ (Darcy part and reaction), exactly the balance \eqref{eq:local-balance}.
 
 \paragraph{Load.}
 The smooth load $\sum_IV_Iq_I\RKal_J(\mbf x_I)$ is the transposed
