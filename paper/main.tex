@@ -78,8 +78,7 @@ particle clouds, remain direct sums. The convolution form reproduces the
 direct operators to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded problem; its advantage comes from avoiding assembly and factorization, not from a cheaper single operator product. On one integrated GPU the unchanged operator completes a full displacement several times faster than one CPU thread. Patch tests, manufactured
 solutions, independently recomputed cell balances, a Buckley--Leverett
 solution and a refined two-dimensional displacement separate conservation
-from accuracy. Conservation holds to roundoff in every direct solve, and to
-the solver tolerance in the iterative ones. For two-dimensional manufactured problems on uniform lattices the method converges at second order; on some perturbed clouds the error grows at a few particles next to the boundary, for reasons not yet identified.
+from accuracy. Conservation holds to roundoff in every direct solve of the enriched system, and to the solver tolerance in the iterative ones. For two-dimensional manufactured problems on uniform lattices the method converges at second order; on some perturbed clouds the error grows at a few particles next to the boundary, for reasons not yet identified.
 \end{abstract}
 
 \noindent\textbf{Keywords:} reproducing kernel particle method; local

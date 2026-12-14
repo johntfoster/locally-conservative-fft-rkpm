@@ -37,8 +37,8 @@ error \num{\BaselineComparisonPatchError}.
 \caption{Gated pressure checks of the two discretizations. Rates are
 least-squares fits over \ComparisonSizes{} particles per direction; the gate
 requires decreasing errors and a rate of at least \num{\ComparisonMinRate}.
-Balance is the flux-relative cell residual \eqref{eq:balance-normalization}.
-A dagger marks a rate that fails its gate; the failure is retained.}
+Balance is the flux-relative cell residual \eqref{eq:balance-normalization}; the enriched method uses the refined solve of \cref{sec:named-boundary}, and the baseline a plain double-precision factorization.
+A dagger marks a rate that fails its gate; the failure is retained. A double dagger marks a gate sequence whose error rises on the next refinement ($n=64$, \cref{sec:results-convergence}).}
 \label{tab:formulation}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -72,8 +72,7 @@ measures pressure at the particles, not a continuous norm.
 
 \Cref{tab:formulation} lists the convergence rates and the acceptance criterion. On uniform lattices
 VC--NSNI/CWF--II converges at fitted rate
-\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the gate at
-\num{\NamedComparisonRatePerturbed}; both pass. The SCNI--Nitsche baseline
+\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the gate at \num{\NamedComparisonRatePerturbed}; both pass. The perturbed rate is inflated by an unusually small error at $n=32$: on the same cloud the error rises at $n=64$ (see below), so this pass should not be read as evidence of a higher-than-second-order rate. The SCNI--Nitsche baseline
 gives \num{\BaselineComparisonRateUniform} and
 \num{\BaselineComparisonRatePerturbed}. Its perturbed sequence fails the gate
 (recorded outcome: \BaselineGateOutcome), and we retain that failure. On the uniform
@@ -220,10 +219,9 @@ little with support size: at $n=\FCTimingCompareN$ it stays between
 while the time of the sparse product grows with the number of support
 neighbors. Across all cases the ratio of
 sparse to convolution time lies between \num{\FCTimingMinRatio} and
-\num{\FCTimingMaxRatio}. For a single application the sparse product is
-faster in most cases; the convolution form is faster in
+\num{\FCTimingMaxRatio}. For a single application the sparse product is faster in almost every case; the convolution form is faster only in
 \FCTimingFasterCount{} of the \FCTimingCaseCount{} cases, at
-$(a/h,n)=$ \FCTimingFasterCases. Building the
+$(a/h,n)=$ \FCTimingFasterCases, which may be a timing fluctuation on the shared host. Building the
 operators by convolution is
 \num{\FCSetupRatioMin}--\num{\FCSetupRatioMax} times cheaper than assembling
 the sparse gradient matrices. These are measurements of this NumPy and SciPy
@@ -267,9 +265,7 @@ largest relative difference between the two operator actions on a random
 vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
 most \num{\FCDarcyPressureDifference} in total pressure (implementation). The
 direct solution balances every cell to \num{\FCDarcyDirectBalance} relative
-to the local flux. The GMRES solution, stopped at true relative residual
-\num{\FCDarcyResidualGate}, balances every cell to \num{\FCDarcyFCBalance},
-within the declared \num{\FCDarcyBalanceGate}. Conservation is an identity of
+to the local flux. The GMRES solution, with true relative residual at most \num{\FCDarcyMaxResidual} (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
 the solved system, so an iterative solve satisfies it to the accuracy of its
 residual; the direct solve, with extended-precision refinement, reaches
 roundoff.
@@ -382,8 +378,7 @@ the Welge construction: a gradual rise behind a sharp advancing front.}
 
 The final example couples the pressure and transport steps: water is injected into and produced
 from a heterogeneous periodic square, the mobility changes as the water
-advances, and every IMPES step needs a new pressure solve with the complete
-stabilized enriched operator. The setup is given in
+advances, and every IMPES step needs a new pressure solve with the stabilized enriched operator. The domain is periodic, so this example has no boundary reactions; the transfer of boundary reaction fluxes to transport is formulated in \cref{sec:transport} but not exercised by a coupled example. The setup is given in
 \cref{sec:appendix:periodic-setup}. \Cref{fig:periodic-displacement} shows
 the permeability, the last pressure solution, and the water saturation at
 $t=\num{\PeriodicFinalTime}$ on the
@@ -403,7 +398,7 @@ saturation is the field after that step.}
 
 \paragraph{Three solvers, one solution.}
 The same IMPES calculation is advanced with three pressure solvers: sparse LU
-of the direct image-particle assembly, fast-convolving CG, and
+of the direct image-particle assembly (SciPy's SuperLU with its default column ordering), fast-convolving CG, and
 fast-convolving relaxation \eqref{eq:fc-relaxation}. The iterative solvers
 stop at true relative residual \num{\PeriodicPressureTolerance}. The largest
 saturation difference from the sparse-LU calculation is
@@ -484,8 +479,7 @@ Study & Resolution & Saturation $L^1$ error & Saturation $L^2$ error\\
 To see how the solvers behave as the lattice grows, we solve the initial
 pressure problem of the displacement on \ScalingGrids{} particles per side,
 from a zero initial guess, to true relative residual \num{\ScalingTolerance}
-(\cref{tab:scaling,fig:pressure-scaling}; implementation). Sparse LU of the
-direct assembly is run up to $n=\ScalingSparseMax$. At $n=\ScalingLUN$ it
+(\cref{tab:scaling,fig:pressure-scaling}; implementation). Sparse LU of the direct assembly (SciPy's SuperLU, default ordering) is run up to $n=\ScalingSparseMax$; the comparison concerns this factorization, not the best available sparse direct solver. At $n=\ScalingLUN$ it
 takes \num{\ScalingLUTime} seconds, against \num{\ScalingLUCGTime} seconds for
 fast-convolving CG. At $n=\ScalingFinestN$, with \num[round-mode=none]{\ScalingFinestUnknowns}
 pressure coefficients, CG takes \num{\ScalingCGTime} seconds in
@@ -495,11 +489,7 @@ barely grows with the lattice, which is consistent with a cost dominated by the 
 \num{\ScalingPressureDifference}. The largest absolute cell residual is
 \num{\ScalingMaxBalance}. Because the balance rows are rows of the linear
 system, an iterative solve can balance the cells only to about its residual
-tolerance times the load norm. We therefore require every cell residual to
-stay below $2\,\mathrm{rtol}\,\|b\|_2$; the largest recorded ratio to that
-bound is \num{\ScalingBalanceRatio}. An earlier run of this study
-used an absolute bound of $10^{-12}$ that ignored this scale and failed it; that
-record is retained.
+tolerance times the load norm. We first declared an absolute bound of $10^{-12}$ for this study and the GPU study of \cref{sec:results-gpu}, which ignored that scale: a preliminary $n=\SmokeN$ run on the GPU host recorded \num{\SmokeBalance} and failed it, and we retain that record. Before the recorded runs we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection); here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound. The largest recorded ratio of a cell residual to this bound is \num{\ScalingBalanceRatio}.
 
 \begin{table}[t]
 \centering
@@ -528,8 +518,7 @@ Symbols are medians and bars span the recorded repetitions.}
 \label{sec:results-gpu}
 
 The batched array form of the operator runs unchanged on a GPU through CuPy.
-We repeated the pressure solves of \cref{sec:results-scaling} on one host, an
-AMD Ryzen AI MAX+ processor with an integrated GPU (\HamiltonFCDevice),
+We repeated the pressure solves of \cref{sec:results-scaling} on a separate, otherwise idle host (\HamiltonCPUModel{} with an integrated \HamiltonFCDevice{} GPU; \cref{sec:appendix:reproduction}),
 using one CPU thread and the GPU through the HIP runtime (CuPy
 \HamiltonFCCuPy) (\cref{tab:hamilton-fc}; implementation). The lattices have
 \HamiltonFCGrids{} particles per side, and times are medians of
@@ -550,8 +539,7 @@ short warm run (\cref{tab:hamilton-impes}). At $n=\HamiltonIMPESFinestN$ the
 GPU completes the trajectory \num{\HamiltonIMPESSpeedup} times faster than one
 CPU thread. The final saturations differ by at most
 \num{\HamiltonIMPESSaturationDifference}, and the water inventory is conserved
-to \num{\HamiltonIMPESMassError} on both devices. These measurements concern one
-device and one problem; they do not establish a general GPU speedup.
+to \num{\HamiltonIMPESMassError} on both devices. These measurements concern one device and one problem; they do not establish a general GPU speedup. The CPU times here are lower than in \cref{tab:scaling} because this host was otherwise idle, while the workstation used for \cref{tab:scaling} was shared.
 
 \begin{table}[t]
 \centering

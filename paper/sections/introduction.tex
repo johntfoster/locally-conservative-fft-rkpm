@@ -55,8 +55,7 @@ sums are convolutions once each shape function is written as a pointwise
 correction times a fixed kernel. A bounded domain embedded in a periodic box
 and marked by a characteristic function keeps that structure. Their
 fast-convolving RKPM (FC-RKPM) evaluates the RK approximation and a directly
-nodally integrated Poisson operator with FFTs, and it leaves stabilized
-integration to future work. We extend that convolution form to every volume
+nodally integrated Poisson operator with FFTs, and it leaves stabilized integration to future work while anticipating that natural stabilization and consistency corrections can be treated the same way. We extend that convolution form to every volume
 term of the enriched VC--NSNI equations. These are the directly
 differentiated gradient, the support-wise consistency correction, the NSNI
 stabilization, and the couplings to the cell corrections, and the extension
@@ -69,12 +68,10 @@ The paper makes four contributions:
 \begin{enumerate}
 \item an enriched RK pressure approximation whose cell-indicator equations
 are local fluid balances, including the reaction flux on prescribed-pressure
-boundaries, so that its interface fluxes drive a conservative upwind
-saturation update directly;
+boundaries, so that its interface fluxes can drive a conservative upwind saturation update directly (the transfer of boundary reactions to transport is formulated but not exercised by a coupled example here);
 \item the extension of VC--NSNI and CWF--II to that enriched space, with the
 constraint and reaction-transfer terms it requires;
-\item the fast-convolving form of the complete enriched, stabilized,
-heterogeneous pressure operator, with matrix-free Krylov solvers, and an explicit list of the terms that do not admit that form;
+\item the fast-convolving form of every volume term of the enriched, stabilized, heterogeneous pressure operator, with matrix-free Krylov solvers, and an explicit list of the terms that do not admit that form;
 \item verification in which each property has its own test. Patch tests and
 manufactured solutions check accuracy. Independently recomputed cell
 balances check conservation. Entrywise comparisons with direct support sums

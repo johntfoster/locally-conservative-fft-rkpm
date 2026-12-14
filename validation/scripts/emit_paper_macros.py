@@ -311,6 +311,18 @@ def comparison_scalars(payloads):
                 case["max_relative_balance_error"] for case in cases
                 if case["test"] == "anisotropic_conservation")
     scalars["BaselineGateOutcome"] = "passed" if result["baseline_passes"] else "failed"
+    mus = [abs(c["gauge_multiplier"]) for c in result["cases"]
+           if c["path"] == "vc_nsni_cwf2" and c.get("gauge_multiplier") is not None]
+    scalars["NamedMaxMeanMultiplier"] = max(mus)
+    import json as _json
+    with open(os.path.join(artifacts.VALIDATION_DIR, "failed", "formulation_comparison_41de66cbdf61.json"),
+              encoding="utf-8") as fh:
+        old = _json.load(fh)
+    if old["results"]["passes"] is not False:
+        raise SystemExit("expected the retained double-precision record to be a failed run")
+    scalars["OldBalanceRevision"] = old["git_revision"][:7]
+    scalars["OldBalanceWorst"] = max(c["max_relative_balance_error"] for c in old["results"]["cases"]
+                                     if c["path"] == "vc_nsni_cwf2")
     import math
     seq = [c for c in result["convergence"] if c["path"] == "scni_nitsche" and c["cloud"] == "perturbed"][0]
     e, n = seq["errors"], seq["sizes"]
@@ -343,6 +355,11 @@ def emit_formulation_comparison_table(payloads, path):
                         ("PatchError", "RateUniform", "RatePerturbed", "BalanceError")]
         if values[prefix + "GatePerturbed"] != "passed":
             row[3] += r"\textsuperscript{$\dagger$}"
+        sens = payloads.get("perturbed_sensitivity", {}).get("results", {}).get("summary", {})
+        seed = payloads["formulation_comparison"]["results"]["seed"]
+        method = "vc_nsni_cwf2" if prefix == "NamedComparison" else "scni_nitsche"
+        if sens.get(f"{method}_seed{seed}_monotone") is False:
+            row[3] += r"\textsuperscript{$\ddagger$}"
         row.append(r"\num{" + latex_value(values[prefix + "TraceError"]) + "}"
                    if prefix == "NamedComparison" else "{---}")
         rows.append(" & ".join(row) + r" \\")
@@ -533,6 +550,16 @@ def emit_fc_results(path, payloads):
     values["ScalingMaxResidual"] = max(r["residual"] for r in scaling["rows"])
     values["ScalingMaxBalance"] = max(r["balance"] for r in scaling["rows"])
     values["ScalingBalanceRatio"] = max(r["balance"] / r["balance_limit"] for r in scaling["rows"])
+    values["ScalingBalanceFactor"] = scaling["gates"]["balance_factor"]
+    values["ScalingBalanceLimitMin"] = min(r["balance_limit"] for r in scaling["rows"])
+    values["ScalingBalanceLimitMax"] = max(r["balance_limit"] for r in scaling["rows"])
+    with open(os.path.join(artifacts.VALIDATION_DIR, "failed",
+                           "hamilton_fc_smoke_absolute_balance_gate_2026-12-14.json"), encoding="utf-8") as fh:
+        smoke = json.load(fh)
+    if smoke["passed"] is not False:
+        raise SystemExit("expected the retained absolute-balance smoke record to be a failed run")
+    values["SmokeBalance"] = max(r["balance"] for r in smoke["rows"])
+    values["SmokeN"] = max(r["n"] for r in smoke["rows"])
     values["ScalingPressureDifference"] = max(r["pressure_difference_from_cg"] for r in scaling["rows"])
     with open(path, "a", encoding="utf-8") as stream:
         stream.write("\n".join(lines) + "\n")
@@ -573,6 +600,9 @@ def emit_hamilton_fc(path):
         lines.append(" & ".join(cells) + r" \\")
     finest = max(table)
     values["HamiltonFCDevice"] = record["device"]
+    with open(os.path.join(os.path.dirname(HAMILTON_FC), "environment.txt"), encoding="utf-8") as fh:
+        model = [l.split(":", 1)[1].strip() for l in fh if l.startswith("Model name")]
+    values["HamiltonCPUModel"] = model[0] if model else "unrecorded"
     values["HamiltonFCCuPy"] = record["cupy"]
     values["HamiltonFCRepeats"] = record["repeats"]
     values["HamiltonFCGrids"] = ", ".join(str(n) for n in sorted(table))

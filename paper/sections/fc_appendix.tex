@@ -7,8 +7,8 @@ positive side of each axis by $\lfloor a/h\rfloor+1$ spacings
 \cite[Eqs.~(64)--(66)]{jafarzadeh2024fastconvolving}. The resulting length is
 rounded up to an FFT-efficient size. The gap between the last particle and
 the periodic image of the first then exceeds the support radius, so no
-support wraps. Each fixed kernel ($K_p$, $\partial_jK_p$, $K_{pq}$,
-$\partial_jK_{pq}$ and the support indicator) is tabulated on the box at the
+support wraps. Each fixed kernel ($K_\alpha$, $\partial_jK_\alpha$, $K_{\alpha\gamma}$,
+$\partial_jK_{\alpha\gamma}$ and the support indicator) is tabulated on the box at the
 wrapped integer offsets $\mbf r=h\,(I-J)$, with offsets reduced to
 $[-N/2,N/2)$ in each direction. This is the adjustment of
 \cite[Eq.~(68)]{jafarzadeh2024fastconvolving}. Points on the support edge,
@@ -56,11 +56,11 @@ periodic operator. The constant-mobility Fourier symbols used for
 preconditioning are read off the convolution route by applying it to a unit
 impulse. The batched array implementation in
 \texttt{rkpm/spectral\_pressure.py} runs on NumPy or, optionally, on a CuPy
-device; only CPU execution is reported here.
+device; \cref{sec:results-gpu} reports one such device.
 
 \paragraph{Bounded solver.}
 The bounded GMRES preconditioner embeds a residual in the box, applies the
 constant-mobility periodic inverse at the geometric mean mobility, and
-restricts the result to the particles. The constraint block is handled by the dense Schur complement $CPC^{\mathsf T}$ of \cref{sec:fc-solvers}, formed column by column (one box solve per constraint row, batched 64 rows at a time) and factored once. GMRES uses
+restricts the result to the particles. The constraint block is handled by the dense Schur complement $CP^{-1}C^{\mathsf T}$ of \cref{sec:fc-solvers}, formed column by column (one box solve per constraint row, batched 64 rows at a time) and factored once. GMRES uses
 classical Gram--Schmidt with reorthogonalization and right preconditioning, so
 its stopping test uses the true residual of \eqref{eq:cwf-quotient}.

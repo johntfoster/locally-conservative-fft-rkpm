@@ -108,8 +108,7 @@ $\boldsymbol\Lambda_I$ at particle $I$, the smooth volume matrix is
 \boldsymbol{\Lambda}_I\mbf H_{IL}\right).
 \label{eq:nsni-volume}
 \end{equation}
-The first term is the nodally integrated flow; the second weights the
-variation of the implicit gradient by mobility and cell moments. The stabilization contains no tunable parameter. For isotropic mobility this is scalar NSNI. The
+The first term is the nodally integrated flow; the second weights the variation of the implicit gradient by mobility and cell moments. Following the expansion of \citet[Eq.~(32)]{hillman2016accelerated}, the variation of the gradient along direction $i$ is represented by the gradient of the $i$th implicit component, $\partial_i\nabla p\approx\nabla\tilde p_{,i}$, so the moment $M_{I,ii}$ weights component $i$ of $\mbf U$ and the mobility contracts the spatial derivatives of that component. For exact derivatives the two index orderings coincide; for implicit gradients they differ on non-square cells, and we use the source's ordering. The stabilization contains no tunable parameter. For isotropic mobility this is scalar NSNI. The
 diagonal moments omit the first moments (the offset of a particle from its
 cell centroid) and the mixed second moments. Both vanish on square cells with
 centered particles and are generally nonzero on irregular Voronoi cells. The
@@ -143,8 +142,7 @@ a_{\partial}(p,v)&=-\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla p^{\m
 \end{aligned}
 \label{eq:cwf-boundary}
 \end{equation}
-where $\langle\cdot,\cdot\rangle_f$ is the edge quadrature, which uses direct
-gradients and the total pressure. No boundary penalty is added.
+where $\langle\cdot,\cdot\rangle_f$ is the edge quadrature, which uses direct gradients, the total pressure, and the mobility $\boldsymbol\Lambda_I$ of the cell that owns the boundary segment. No boundary penalty is added.
 
 For each boundary cell, we constrain the total pressure at one point on each of its physical sides: the length-weighted centroid (on a straight side, the midpoint) of that side segment. We call the quadrature points on that segment its constraint group $\ell$. The
 matrix $T=[S_{\partial},P_{\partial}]$ combines the RK values $S_\partial$ at
@@ -171,17 +169,16 @@ pressure jumps to the smooth test gradients, so the corrections affect the
 smooth equations as well as the cell balances.
 
 The constraints enter through reaction multipliers $\lambda$, and the mean
-condition through a multiplier $\mu$. Because $a=(V,0)$, the mean-condition multiplier acts only on the smooth test functions, and every cell-indicator equation is kept unchanged. With
+condition through a multiplier $\mu$. Because $e_V=(V,0)$, the mean-condition multiplier acts only on the smooth test functions, and every cell-indicator equation is kept unchanged. With
 $z=(p,c)$, the matrix $A_*$ and load $b_*$ of \eqref{eq:mixed-weak}, and
-$a=(V,0)$, the system is
+$e_V=(V,0)$, the system is
 \begin{equation}
-\begin{bmatrix}A_*&T^{\mathsf T}&a\\T&0&0\\a^{\mathsf T}&0&0\end{bmatrix}
+\begin{bmatrix}A_*&T^{\mathsf T}&e_V\\T&0&0\\e_V^{\mathsf T}&0&0\end{bmatrix}
 \begin{bmatrix}z\\\lambda\\\mu\end{bmatrix}
 =\begin{bmatrix}b_*\\g_{\partial}\\0\end{bmatrix}.
 \label{eq:cwf-quotient}
 \end{equation}
-Because the corrected test gradients can have a nonzero constant combination,
-$\mu$ need not vanish. The definitions of the residuals we check are given in
+Because the corrected test gradients can have a nonzero constant combination, $\mu$ need not vanish. The smooth rows of \eqref{eq:cwf-quotient} then read $A_*z+T^{\mathsf T}\lambda=b_*-e_V\mu$: the smooth equations \eqref{eq:mixed-weak} hold for every smooth test function orthogonal to $e_V$, that is, for the zero-weighted-mean test space, and not for the constant itself. The cell-indicator rows have no $\mu$ term, so the cell balances are unaffected. In the recorded cases $|\mu|$ reaches \num{\NamedMaxMeanMultiplier}. The definitions of the residuals we check are given in
 \cref{sec:appendix:residuals}.
 
 \paragraph{Boundary flux.}
@@ -204,11 +201,8 @@ the total pressure would need its own consistency and conservation analysis.
 \paragraph{Solution.}
 For the direct solver, each constrained system is equilibrated by row and
 column scaling, factored in double precision, and refined by residual
-correction. The residual is accumulated in extended precision (about 19
-significant digits on the recorded platform). Large opposite flux
-contributions cancel in the cell balances at high mobility contrast, and the
-extended accumulation retains the small remainder. The physical parameters
-and tolerances are unchanged by this choice. The matrix-free solver of
+correction. The residual is accumulated in NumPy's extended precision (the x87 80-bit format, with a 64-bit significand, on the recorded platform; on platforms where it equals double precision this step brings no gain). Large opposite flux
+contributions cancel in the cell balances at high mobility contrast, and the extended accumulation retains the small remainder. The cell-balance rows of the correction residual are evaluated from the recomputed face and reaction fluxes, so the refinement drives exactly the balance residual \eqref{eq:residual} toward zero; for the direct solves, the reported balance therefore measures how far this refinement converged, not an independent check of an unrefined solve. An earlier double-precision implementation without this refinement (revision \texttt{\OldBalanceRevision}, retained in \texttt{validation/failed/}) missed the balance tolerance of \cref{sec:results-conservation} in the tensor cases, with flux-relative residuals up to \num{\OldBalanceWorst}. The physical parameters and tolerances are unchanged by this choice. The matrix-free solver of
 \cref{sec:fc-solvers} uses double precision throughout.
 
 \subsection{Cellwise conservation}

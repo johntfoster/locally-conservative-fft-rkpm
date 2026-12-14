@@ -18,9 +18,7 @@ separate each RK shape function into a pointwise correction, which changes from
 particle to particle near a boundary, and a fixed kernel, which does not. A
 bounded domain is embedded in a periodic box and marked by a characteristic
 function, so that boundary-truncated supports are still represented exactly.
-They derived the convolution form for interpolation, implicit gradients, and
-the directly nodally integrated Poisson operator, and left stabilized
-integration to future work. In this section we derive the same form for every
+They derived the convolution form for interpolation, implicit gradients, and the directly nodally integrated Poisson operator. They left stabilized integration to future work, noting that their techniques extend readily to natural stabilization and node-based consistency corrections \cite[Section~4.2.4]{jafarzadeh2024fastconvolving}; here we carry out that extension for the enriched equations and verify it. In this section we derive the same form for every
 term of the enriched VC--NSNI pressure equations of
 \cref{sec:formulation,sec:nodal}. These terms are the directly differentiated
 gradient, the support-wise consistency correction, the NSNI stabilization and
@@ -65,7 +63,7 @@ $\mbf x-\mbf x_J$; the correction vector $\bvec(\mbf x)$ depends on the
 particle arrangement around $\mbf x$. Writing the product of the window and
 each monomial as a kernel,
 \begin{equation}
-K_p(\mbf r)=P_p(\mbf r)\,\varphi_a(\mbf r),\qquad p=1,\dots,s,
+K_\alpha(\mbf r)=P_\alpha(\mbf r)\,\varphi_a(\mbf r),\qquad \alpha=1,\dots,s,
 \label{eq:fc-kernel}
 \end{equation}
 separates the two. Here $s$ is the number of monomials, and $s=d+1$ for the
@@ -73,9 +71,9 @@ linear basis. At a lattice node, the shape function and the moment matrix
 \eqref{eq:moment} become
 \begin{equation}
 \begin{aligned}
-\RKal_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{p=1}^{s} b_p(\mbf x_I)\,K_p(\mbf x_I-\mbf x_J),\\
-M_{pq}(\mbf x_I)&=(1-\chi_I)\,\delta_{pq}+\chi_I\,\big(K_{pq}\conv V\big)_I,
-\qquad K_{pq}=P_pP_q\varphi_a ,
+\RKal_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{\alpha=1}^{s} b_\alpha(\mbf x_I)\,K_\alpha(\mbf x_I-\mbf x_J),\\
+M_{\alpha\gamma}(\mbf x_I)&=(1-\chi_I)\,\delta_{\alpha\gamma}+\chi_I\,\big(K_{\alpha\gamma}\conv V\big)_I,
+\qquad K_{\alpha\gamma}=P_\alpha P_\gamma\varphi_a ,
 \end{aligned}
 \label{eq:fc-shape}
 \end{equation}
@@ -85,13 +83,13 @@ retained in the moment sum, as in \eqref{eq:moment}; this is the only
 difference from the cited form, which uses uniform weights. The identity on
 nodes outside $\Omega$ keeps $\Mmat$ invertible there; those nodes are
 removed by $\chi_I$ in every result. The moment matrix itself is a
-convolution of the fixed kernels $K_{pq}$ with the volume field; by symmetry it
+convolution of the fixed kernels $K_{\alpha\gamma}$ with the volume field; by symmetry it
 needs $s(s+1)/2$ distinct convolutions, computed once per lattice.
 
 Substituting \eqref{eq:fc-shape} into the RK approximation gives the
 interpolated field at every node,
 \begin{equation}
-u_h(\mbf x_I)=\chi_I\sum_{p=1}^{s} b_p(\mbf x_I)\,\big(K_p\conv V u\big)_I .
+u_h(\mbf x_I)=\chi_I\sum_{\alpha=1}^{s} b_\alpha(\mbf x_I)\,\big(K_\alpha\conv V u\big)_I .
 \label{eq:fc-interpolation}
 \end{equation}
 In other words, interpolation is $s$ convolutions with fixed kernels followed
@@ -114,16 +112,16 @@ kernel and the correction. With
 $\nabla\bvec=-\Mmat^{-1}(\nabla\Mmat)\,\bvec$,
 \begin{equation}
 \begin{aligned}
-\nabla\RKal_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{p=1}^{s}
-\Big[\nabla b_p(\mbf x_I)\,K_p(\mbf x_I-\mbf x_J)
-+b_p(\mbf x_I)\,\nabla K_p(\mbf x_I-\mbf x_J)\Big],\\
-\partial_j M_{pq}(\mbf x_I)&=\chi_I\,\big(\partial_jK_{pq}\conv V\big)_I .
+\nabla\RKal_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{\alpha=1}^{s}
+\Big[\nabla b_\alpha(\mbf x_I)\,K_\alpha(\mbf x_I-\mbf x_J)
++b_\alpha(\mbf x_I)\,\nabla K_\alpha(\mbf x_I-\mbf x_J)\Big],\\
+\partial_j M_{\alpha\gamma}(\mbf x_I)&=\chi_I\,\big(\partial_jK_{\alpha\gamma}\conv V\big)_I .
 \end{aligned}
 \label{eq:fc-gradient}
 \end{equation}
 The derivative of the moment matrix is again a convolution with fixed
 kernels. A gradient therefore needs the $s$ value convolutions of
-\eqref{eq:fc-interpolation} plus $sd$ convolutions with $\partial_jK_p$.
+\eqref{eq:fc-interpolation} plus $sd$ convolutions with $\partial_jK_\alpha$.
 \Citet{jafarzadeh2024fastconvolving} used implicit gradients for the
 Galerkin operator. Our test-gradient correction and interface fluxes use the
 direct gradient, so this form is needed here.
@@ -135,12 +133,12 @@ $-\partial_i\Pvec(\mbf 0)$ in the correction
 and the NSNI derivative $H^{(ij)}_{IJ}=\partial_jU^{(i)}_J(\mbf x_I)$ are
 \begin{equation}
 \begin{aligned}
-U^{(i)}_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{p=1}^{s}\beta^{(i)}_p(\mbf x_I)\,
-K_p(\mbf x_I-\mbf x_J),\qquad
+U^{(i)}_J(\mbf x_I)&=\chi_I\chi_J V_J\sum_{\alpha=1}^{s}\beta^{(i)}_\alpha(\mbf x_I)\,
+K_\alpha(\mbf x_I-\mbf x_J),\qquad
 \boldsymbol\beta^{(i)}=-\Mmat^{-1}\partial_i\Pvec(\mbf 0),\\
-H^{(ij)}_{IJ}&=\chi_I\chi_J V_J\sum_{p=1}^{s}
-\Big[\partial_j\beta^{(i)}_p(\mbf x_I)\,K_p(\mbf x_I-\mbf x_J)
-+\beta^{(i)}_p(\mbf x_I)\,\partial_jK_p(\mbf x_I-\mbf x_J)\Big],
+H^{(ij)}_{IJ}&=\chi_I\chi_J V_J\sum_{\alpha=1}^{s}
+\Big[\partial_j\beta^{(i)}_\alpha(\mbf x_I)\,K_\alpha(\mbf x_I-\mbf x_J)
++\beta^{(i)}_\alpha(\mbf x_I)\,\partial_jK_\alpha(\mbf x_I-\mbf x_J)\Big],
 \end{aligned}
 \label{eq:fc-implicit}
 \end{equation}
@@ -153,20 +151,19 @@ ordinary second derivative of a shape function.
 Every operator in \eqref{eq:fc-interpolation}--\eqref{eq:fc-implicit} has the
 form
 \begin{equation}
-(\mc L w)_I=\chi_I\sum_{p=1}^{s}\Big[A_p(\mbf x_I)\,\big(K_p\conv Vw\big)_I
-+\sum_{j=1}^{d}B_{pj}(\mbf x_I)\,\big(\partial_jK_p\conv Vw\big)_I\Big],
+(\mc L w)_I=\chi_I\sum_{\alpha=1}^{s}\Big[A_\alpha(\mbf x_I)\,\big(K_\alpha\conv Vw\big)_I
++\sum_{j=1}^{d}B_{\alpha j}(\mbf x_I)\,\big(\partial_jK_\alpha\conv Vw\big)_I\Big],
 \label{eq:fc-generic}
 \end{equation}
-in which only the pointwise coefficient arrays $A_p$ and $B_{pj}$ differ:
-they are $b_p$, $\nabla b_p$, $\beta^{(i)}_p$ or $\nabla\beta^{(i)}_p$. One
+in which only the pointwise coefficient arrays $A_\alpha$ and $B_{\alpha j}$ differ:
+they are $b_\alpha$, $\nabla b_\alpha$, $\beta^{(i)}_\alpha$ or $\nabla\beta^{(i)}_\alpha$. One
 forward transform of $Vw$ and $s(d+1)$ inverse transforms therefore produce
 the interpolant, both gradients, the implicit gradient and all NSNI
 derivatives of a coefficient field together. The transposed operator, which
-acts on the test-function side of the weak form, follows from the reflected
-kernels:
+acts on the test-function side of the weak form, follows from the reflected kernels; note that the reflection of a derivative kernel is $\overline{\partial_jK_\alpha}(\mbf r)=\partial_jK_\alpha(-\mbf r)=-\partial_j\bar K_\alpha(\mbf r)$:
 \begin{equation}
-\sum_I(\mc L)_{IJ}\,g_I=\chi_JV_J\sum_{p=1}^{s}\Big[\big(\bar K_p\conv\chi A_pg\big)_J
-+\sum_{j=1}^{d}\big(\partial_j\bar K_p\conv\chi B_{pj}g\big)_J\Big].
+\sum_I(\mc L)_{IJ}\,g_I=\chi_JV_J\sum_{\alpha=1}^{s}\Big[\big(\bar K_\alpha\conv\chi A_\alpha g\big)_J
++\sum_{j=1}^{d}\big(\overline{\partial_jK_\alpha}\conv\chi B_{\alpha j}g\big)_J\Big].
 \label{eq:fc-adjoint}
 \end{equation}
 When several transposed operators act at once, their pointwise products are
@@ -180,8 +177,7 @@ $s(d+1)$ forward transforms and one inverse transform
 We now apply this structure to the enriched pressure equations
 \eqref{eq:mixed-weak}. Let $p$ be the smooth coefficients, $c$ the cell
 corrections, and $k_I$ a scalar mobility. The lattice cells are full squares,
-so the cell moments in \eqref{eq:nsni-moments} are
-$\mbf M_I=(h^4/12)\mbf I$.
+so in two dimensions the cell moments in \eqref{eq:nsni-moments} are $\mbf M_I=(h^4/12)\mbf I$.
 
 \paragraph{Volume flow and stabilization.}
 The first sum in \eqref{eq:nsni-volume} uses the corrected test gradient
@@ -310,7 +306,7 @@ make the matrix nonsymmetric, and the constraints add a saddle-point block.
 We use restarted GMRES with right preconditioning, so the monitored residual
 is the true residual of the constrained system. The preconditioner embeds
 the residual in the box and applies the exact constant-mobility periodic inverse there, at the geometric mean mobility. A small dense Schur complement handles the constraint block;
-with the constraint matrix $C=[T;a^{\mathsf T}]$ of \eqref{eq:cwf-quotient} and the box inverse $P$, the complement $CPC^{\mathsf T}$ is formed once, from one box solve per constraint row. Every operator
+with the constraint matrix $C=[T;e_V^{\mathsf T}]$ of \eqref{eq:cwf-quotient} and the box inverse $P^{-1}$, the complement $CP^{-1}C^{\mathsf T}$ is formed once, from one box solve per constraint row. Every operator
 application retains the variable mobility, the boundary terms and the
 constraints.
 

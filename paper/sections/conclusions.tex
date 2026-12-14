@@ -7,8 +7,7 @@ every control volume. Adding a constant correction in each nodal cell, to both
 the RK pressure approximation and the weighting functions, supplies those
 balance equations. The cell-indicator equations are the fluid balances of the
 cells. Next to a prescribed-pressure boundary they close only when the
-reaction of the total-pressure constraint is counted as boundary flow. With
-that reaction they hold to roundoff in every direct solve we tested, including
+reaction of the total-pressure constraint is counted as boundary flow. With that reaction they hold to roundoff (flux-relative residual at most \num{\NamedComparisonBalanceError}) in every direct solve of the enriched system we tested, including
 strong mobility contrast and rotated anisotropic mobility, and to the solver
 tolerance in the iterative solves. The same shared
 face fluxes drive an upwind saturation update that conserves water by
@@ -40,9 +39,7 @@ supports exact. The convolution form reproduces the direct operators entry by
 entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts remain direct by necessity: integrals and constraints at boundary points that are not lattice nodes, the multipliers, and every irregular particle cloud. The first two grow with the number of boundary points, like $n^{d-1}$.
 
 The measured costs are specific to this implementation and one CPU thread.
-For one operator application at small supports, a compiled sparse product
-remains faster than the transforms, whose cost does not depend on support
-size. The convolution form gains by avoiding assembly and factorization
+For one operator application, a compiled sparse product was faster than the transforms in all but one of the tested cases, up to $a/h=8$; the transform cost does not depend on support size, so the comparison shifts only for supports larger than those tested. The convolution form gains by avoiding assembly and factorization
 altogether, and the bounded and periodic solves at the larger tested sizes
 show that gain. In the two-dimensional displacement, sparse LU, convolution
 CG and convolution relaxation give the same saturation field, and CG reaches
