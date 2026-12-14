@@ -31,7 +31,7 @@ One way to satisfy \eqref{eq:integration-constraint} is to replace each nodal
 gradient by its average over the conforming nodal cell, computed from a
 boundary integral over the cell edges. The shared-edge contributions cancel
 in the sum over cells, and the identity holds whenever the same edge
-quadrature is used on both sides. We retain such a stabilized conforming nodal integration (SCNI) operator as a comparison baseline \cite{chen2001stabilized}. It uses the same enriched space and interior penalty as the method below, so it is also locally conservative, but it imposes the total boundary pressure weakly by Nitsche's method (penalty $\gamma$) and uses the smoothed gradients in all terms. Smoothing satisfies the identity by replacing the nodal gradients with cell averages. VC--NSNI, described next, is a different discretization: it keeps the direct gradients and corrects them instead.
+quadrature is used on both sides. We retain such a stabilized conforming nodal integration (SCNI) operator as a comparison baseline \cite{chen2001stabilized}. It uses the same enriched space as the method below, so it is also locally conservative, with an interior penalty $\eta/h_e$ and a Nitsche penalty $\gamma/h_b$ that, unlike \eqref{eq:penalty-scaling}, are not weighted by the mobility (the two coincide at unit mobility). It imposes the total boundary pressure weakly by Nitsche's method and uses the smoothed gradients in all terms. Smoothing satisfies the identity by replacing the nodal gradients with cell averages. VC--NSNI, described next, is a different discretization: it keeps the direct gradients and corrects them instead.
 
 \subsection{VC--NSNI volume operator}
 \label{sec:named-volume}

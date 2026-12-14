@@ -249,7 +249,7 @@ manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceSizes{}
 particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
 largest relative difference between the two operator actions on a random
 vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
-most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution, with true relative residual at most \num{\FCDarcyMaxResidual} (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
+most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution, with true relative residual at most \num{\FCDarcyEquivalenceMaxResidual} in these cases and \num{\FCDarcyMaxResidual} in the refinement study (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
 the solved system, so an iterative solve satisfies it to the accuracy of its
 residual; the direct solve, with extended-precision refinement, reaches
 roundoff.
@@ -260,13 +260,13 @@ $n=\FCDarcyFinestN$, beyond the largest direct solve ($n=\FCDarcyDirectMax$).
 The fitted rate is \num{\FCDarcyRate}, and the finest error is
 \num{\FCDarcyFinestError} (convergence). The fast-convolving and direct
 pressures agree to \num{\FCDarcyConvergencePressureDifference} wherever both
-exist. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}, but the setup of the constraint Schur complement grows faster: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
+exist. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}, but the preconditioner setup, dominated by the constraint Schur complement, grows faster: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
 $n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
 seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
 for direct assembly and factorization (implementation timing). One application of the full enriched
 operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
 \num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
-The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself; at the larger sizes the factorization dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
+The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself; at the larger sizes the factorization, together with its extended-precision refinement, dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
 
 \begin{table}[t]
 \centering
@@ -362,9 +362,7 @@ advances, and every IMPES step needs a new pressure solve with the stabilized en
 \cref{sec:appendix:periodic-setup}. \Cref{fig:periodic-displacement} shows
 the permeability, the last pressure solution, and the water saturation at
 $t=\num{\PeriodicFinalTime}$ on the
-$\PeriodicFinestN\times\PeriodicFinestN$ lattice. Water spreads from the
-injection region along the more permeable paths toward the production
-region.
+$\PeriodicFinestN\times\PeriodicFinestN$ lattice. Water spreads from the injection region and is drawn toward the production region.
 
 \begin{figure}[t]
 \centering
