@@ -33,11 +33,11 @@ error \num{\BaselineComparisonPatchError}.
 
 \begin{table}[t]
 \centering
-\caption{Gated pressure checks of the two discretizations. Rates are
-least-squares fits over \ComparisonSizes{} particles per direction; the gate
-requires decreasing errors and a rate of at least \num{\ComparisonMinRate}.
+\caption{Pressure checks of the two discretizations. Rates are
+least-squares fits over \ComparisonSizes{} particles per direction; the rate
+check requires decreasing errors and a rate of at least \num{\ComparisonMinRate}.
 Balance is the flux-relative cell residual \eqref{eq:balance-normalization} of the solution in double precision for both methods (for the enriched method, the refined solution rounded to double); the constraint residual is measured on the extended-precision solution.
-A dagger marks a rate that fails its gate; the failure is retained. A double dagger marks a gate sequence whose error rises on the next refinement ($n=64$, \cref{sec:results-convergence}).}
+A dagger marks a rate that fails this check; the failure is retained. A double dagger marks a rate-check sequence whose error rises on the next refinement ($n=64$, \cref{sec:results-convergence}).}
 \label{tab:formulation}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -71,10 +71,10 @@ measures pressure at the particles, not a continuous norm.
 
 \Cref{tab:formulation} lists the convergence rates and the acceptance criterion. On uniform lattices
 VC--NSNI/CWF--II converges at fitted rate
-\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the gate at \num{\NamedComparisonRatePerturbed}; both pass. The perturbed rate is inflated by an unusually small error at $n=32$: on the same cloud the error rises at $n=64$ (see below), so this pass should not be read as evidence of a higher-than-second-order rate. The SCNI--Nitsche baseline
+\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the rate check (the check cloud below) at \num{\NamedComparisonRatePerturbed}; both pass. The perturbed rate is inflated by an unusually small error at $n=32$: on the same cloud the error rises at $n=64$ (see below), so this pass should not be read as evidence of a higher-than-second-order rate. The SCNI--Nitsche baseline
 gives \num{\BaselineComparisonRateUniform} and
-\num{\BaselineComparisonRatePerturbed}. Its perturbed sequence fails the gate
-(recorded outcome: \BaselineGateOutcome), and we retain that failure. On the uniform
+\num{\BaselineComparisonRatePerturbed}. Its perturbed sequence fails the rate
+check (outcome: \BaselineGateOutcome), and we retain that failure. On the uniform
 lattice the fast-convolving solver of \cref{sec:results-fc-solve} extends the
 VC--NSNI/CWF--II sequence to \FCDarcySizes{} particles per side, with
 successive rates between \num{\FCDarcyMinSuccessiveRate} and
@@ -88,12 +88,12 @@ methods on \SensitivitySeedCount{} random clouds (seeds
 (\cref{tab:sensitivity,fig:sensitivity}; convergence, with no pass/fail criterion). The
 SCNI--Nitsche errors decrease on all
 \BaselineSensitivityMonotoneCount{} of \SensitivitySeedCount{} clouds and
-cluster tightly. On the gate's cloud the successive rates over the gate's sequence are \num{\BaselinePerturbedFirstRate} and \num{\BaselinePerturbedSecondRate}, so the fitted rate is held down by the first interval, and refinement beyond the gate continues the decrease: the error falls from \num{\BaselineSeedSevenThirtyTwo}
+cluster tightly. On the check cloud the successive rates over the rate-check sequence are \num{\BaselinePerturbedFirstRate} and \num{\BaselinePerturbedSecondRate}, so the fitted rate is held down by the first interval. Refinement beyond that sequence continues the decrease: the error falls from \num{\BaselineSeedSevenThirtyTwo}
 at $n=32$ to \num{\BaselineSeedSevenSixtyFour} at $n=64$.
 
 VC--NSNI/CWF--II has the smaller median error at every resolution, but its
 errors decrease on only \NamedSensitivityMonotoneCount{} of the
-\SensitivitySeedCount{} clouds. On the cloud used by the gate, the error rises
+\SensitivitySeedCount{} clouds. On the check cloud, the error rises
 from \num{\NamedSeedSevenThirtyTwo} at $n=32$ to \num{\NamedSeedSevenSixtyFour}
 at $n=64$, and its largest nodal error rises from \num{\NamedGateCloudMaxNodalThirtyTwo} to \num{\NamedGateCloudMaxNodalSixtyFour}, against \num{\BaselineGateCloudMaxNodalSixtyFour} for the baseline at $n=64$. The excess error is concentrated at a few particles next to the boundary. The largest nodal error over all clouds,
 \num{\NamedSensitivityWorstNodal} (seed \NamedSensitivityWorstSeed,
@@ -103,7 +103,7 @@ largest VC--NSNI/CWF--II nodal error lies less than one spacing from the
 boundary in \NamedWorstWithinOneSpacing{} cases, with median distance
 \num{\NamedWorstDistanceMedian} spacings. For the baseline the median distance
 is \num{\BaselineWorstDistanceMedian} spacings, and \BaselineWorstWithinOneSpacing{}
-of its cases lie within one spacing. The affine patch test passes on every cloud of this study, with largest error \num{\SensitivityMaxPatchError} (\num{\NamedGateCloudPatchSixtyFour} on the gate's cloud at $n=64$), so linear consistency is not the issue.
+of its cases lie within one spacing. The affine patch test passes on every cloud of this study, with largest error \num{\SensitivityMaxPatchError} (\num{\NamedGateCloudPatchSixtyFour} on the check cloud at $n=64$), so linear consistency is not the issue.
 
 We have not identified the cause. One candidate is a weakly supported
 boundary evaluation point. Some constraint points have as few as
@@ -115,8 +115,8 @@ there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTrace
 \begin{table}[t]
 \centering
 \caption{Relative nodal pressure error $e_{0,h}$ over \SensitivitySeedCount{}
-perturbed clouds (median, minimum and maximum). Measurement only; no gate is
-derived from this table.}
+perturbed clouds (median, minimum and maximum). Measurement only; no pass/fail
+criterion is applied to this table.}
 \label{tab:sensitivity}
 \begin{tabular}{@{}lrccc@{}}
 \toprule
@@ -144,13 +144,13 @@ We test local conservation under conditions that stress it: across a jump in
 scalar mobility of \num{\NamedComparisonContrast}, and with a rotated tensor
 mobility of eigenvalue ratio \num{\NamedComparisonAnisotropy} on top of that
 contrast. Both cloud types are used with penalty $\eta\in\{\ComparisonEtaSweep\}$.
-We recompute the residual \eqref{eq:residual} from the interior and boundary-reaction fluxes and normalize it by the local flux scale; for these direct solves it is the quantity that the extended-precision refinement drives to zero and is measured on the extended-precision solution (\cref{sec:named-boundary}), so it confirms that the refinement converged rather than serving as an independent check (for the solution rounded to double precision the largest value is \num{\NamedDoublePrecisionBalance}),
+We recompute the residual \eqref{eq:residual} from the interior and boundary-reaction fluxes and normalize it by the local flux scale,
 \begin{equation}
 d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
 \epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})},
 \label{eq:balance-normalization}
 \end{equation}
-where the floor protects cells with no flow. The largest value over all
+where the floor protects cells with no flow. For these direct solves the residual is measured on the extended-precision solution, which the refinement drives toward zero residual (\cref{sec:named-boundary}), so it confirms that the refinement converged rather than serving as an independent check. For the solution rounded to double precision the largest value is \num{\NamedDoublePrecisionBalance}. The largest value over all
 VC--NSNI/CWF--II cases is \num{\NamedComparisonBalanceError}, and over the
 tensor cases \num{\NamedComparisonAnisotropicBalanceError}, against a
 required \num{\ComparisonBalanceTolerance} (implementation). These checks
@@ -192,11 +192,11 @@ of the same size compared with direct sums over periodic image particles, we
 apply the operators to a smooth and a random field. The difference is
 measured relative to the floating-point scale of the product,
 $\max_I\sum_J|A_{IJ}||f_J|$. The largest values are \num{\FCFieldError}
-(bounded) and \num{\FCPeriodicError} (periodic), against a declared
+(bounded) and \num{\FCPeriodicError} (periodic), against a tolerance of
 \num{\FCTolerance}. An earlier run normalized by the largest output entry
-instead. It recorded \num{\FCFailedOutputRelative} for the NSNI derivative of
-the smooth field, where cancellation makes that output small, and so failed
-its declared \num{\FCFailedOutputTolerance}. We retain that run as a failed record and use the product scale; the operator code is unchanged, so the current implementation would fail the original metric in the same way. The convolution form also reproduces an affine field and its gradient at every particle, boundary rows included, to \num{\FCAffineValueError} and \num{\FCAffineGradientError}; the NSNI derivative of the affine field, which should vanish, is at most \num{\FCAffineError}, against a declared bound of \num{\AffineReproductionGate}.
+instead. For the NSNI derivative of the smooth field, where cancellation makes
+that output small, it gave \num{\FCFailedOutputRelative} and so failed
+its tolerance of \num{\FCFailedOutputTolerance}. We keep that failed run on record and now use the product scale. The operator code is unchanged, so the current implementation would fail the original metric in the same way. The convolution form also reproduces an affine field and its gradient at every particle, boundary rows included, to \num{\FCAffineValueError} and \num{\FCAffineGradientError}; the NSNI derivative of the affine field, which should vanish, is at most \num{\FCAffineError}, against a bound of \num{\AffineReproductionGate}.
 
 \paragraph{Cost per application.}
 \Cref{tab:fft-timing,fig:fc-cost} compare one application of the gradient
@@ -248,7 +248,7 @@ With heterogeneous mobility $k=\exp[\sin(2\pi x)\cos(2\pi y)]$ and the
 manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceCount{} combinations of \FCDarcyEquivalenceSizes{} particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
 largest relative difference between the two operator actions on a random
 vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
-most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution, with true relative residual at most \num{\FCDarcyEquivalenceMaxResidual} in these cases and \num{\FCDarcyMaxResidual} in the refinement study (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
+most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution reaches a true relative residual of at most \num{\FCDarcyEquivalenceMaxResidual} in these cases and \num{\FCDarcyMaxResidual} in the refinement study (bound \num{\FCDarcyResidualGate}). It balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the bound \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
 the solved system, so an iterative solve satisfies it to the accuracy of its
 residual; the direct solve, with extended-precision refinement, reaches
 roundoff.
@@ -264,7 +264,7 @@ $n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
 seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
 for direct assembly and factorization (implementation timing). At $n=\FCDarcyCompareN$, one application of the full enriched operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
 \num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
-The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself; at the larger sizes the factorization, together with its extended-precision refinement, dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
+The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself. At the larger sizes the factorization, together with its extended-precision refinement, dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly. It does not come from a cheaper single product at this support size. We did not separate the two savings with an assembled-matrix Krylov run.
 
 \begin{table}[t]
 \centering
@@ -460,7 +460,7 @@ barely grows with the lattice, which is consistent with a cost dominated by the 
 \num{\ScalingPressureDifference}. The largest absolute cell residual is
 \num{\ScalingMaxBalance}. Because the balance rows are rows of the linear
 system, an iterative solve can balance the cells only to about its residual
-tolerance times the load norm. We first declared a fixed absolute bound of \num{\OriginalBalanceBound} for this study and the GPU study of \cref{sec:results-gpu}, independent of that scale: a preliminary $n=\SmokeN$ run on the GPU host recorded \num{\SmokeBalance} and failed it, and the recorded studies would also exceed it (largest absolute residual \num{\ScalingMaxBalance}). We retain that failed record and the log of an interrupted CPU run under the old bound. After that failure, and before the recorded runs, we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection); here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound everywhere; we report the change because it followed a failure. Judged by the original bound, the recorded runs of this study and of \cref{sec:results-gpu} fail; judged by the replacement, they pass. The largest recorded ratio of a cell residual to this bound is \num{\ScalingBalanceRatio}.
+tolerance times the load norm. Our first criterion for this study and the GPU study of \cref{sec:results-gpu} ignored that scale: a fixed absolute bound of \num{\OriginalBalanceBound}. A preliminary $n=\SmokeN$ run on the GPU host gave \num{\SmokeBalance} and failed it, and the reported studies would also exceed it (largest absolute residual \num{\ScalingMaxBalance}). We keep that failed run, and the log of an interrupted CPU run under the old bound, on record. After that failure, and before the reported runs, we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection). Here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound everywhere, and we report the change because it followed a failure. The reported runs of this study and of \cref{sec:results-gpu} fail the original bound and pass the replacement; the largest ratio of a cell residual to the replacement bound is \num{\ScalingBalanceRatio}.
 
 \begin{table}[t]
 \centering
@@ -492,7 +492,7 @@ The batched array form of the operator runs unchanged on a GPU through CuPy.
 We repeated the pressure solves of \cref{sec:results-scaling} on a separate host (\HamiltonCPUModel{} with an integrated \HamiltonFCDevice{} GPU; \cref{sec:appendix:reproduction}),
 using one CPU thread and the GPU through the HIP runtime (CuPy
 \HamiltonFCCuPy) (\cref{tab:hamilton-fc}; implementation). The lattices have
-\HamiltonFCGrids{} particles per side, and times are medians of \HamiltonFCRepeats{} solves after a warm solve; they exclude setup and host--device transfers. The IMPES trajectories run in the same environment, whose thread settings the solve study records but the trajectory record does not. The CPU and GPU operator
+\HamiltonFCGrids{} particles per side, and times are medians of \HamiltonFCRepeats{} solves after a warm solve; they exclude setup and host--device transfers. The CPU and GPU operator
 actions differ by at most \num{\HamiltonFCOperatorDifference} relative to the
 largest entry, and the pressures by \num{\HamiltonFCPressureDifference}. At
 $n=\HamiltonFCFinestN$, the GPU solves CG \num{\HamiltonFCCGSpeedup} times

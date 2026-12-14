@@ -55,10 +55,10 @@ sums are convolutions once each shape function is written as a pointwise
 correction times a fixed kernel. A bounded domain embedded in a periodic box
 and marked by a characteristic function keeps that structure. Their
 fast-convolving RKPM (FC-RKPM) evaluates the RK approximation and a directly
-nodally integrated Poisson operator with FFTs, and it leaves stabilized integration to future work while anticipating that natural stabilization and consistency corrections can be treated the same way. We extend that convolution form to every volume
-term of the enriched VC--NSNI equations. These are the directly
+nodally integrated Poisson operator with FFTs. They left stabilized integration to future work, anticipating that natural stabilization and consistency corrections could be treated the same way. We extend that convolution form to every volume
+term of the enriched VC--NSNI equations: the directly
 differentiated gradient, the support-wise consistency correction, the NSNI
-stabilization, and the couplings to the cell corrections, and the extension
+stabilization, and the couplings to the cell corrections. The extension
 covers both a periodic square and a bounded square embedded in a periodic box.
 Boundary integrals at points that are not lattice nodes, the pressure
 constraints, and irregular particle clouds remain outside the convolution
