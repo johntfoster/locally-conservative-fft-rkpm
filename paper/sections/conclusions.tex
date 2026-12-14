@@ -22,9 +22,8 @@ smoothed SCNI--Nitsche baseline, but its error is not monotone on every cloud:
 sporadic errors concentrate at particles within about one spacing of the
 boundary. The baseline converges steadily on the same clouds, although on
 one pre-asymptotic sequence it misses the required rate. We have not
-identified the cause of the boundary errors. Weakly supported boundary evaluation points occur on clouds with and without such errors, so they are not a sufficient explanation. A boundary treatment that converges reliably for the
-enriched method on irregular clouds is the main open question of this work;
-candidate remedies, such as combining VC--NSNI with the Nitsche total-pressure treatment that the steadier SCNI baseline uses, or boundary-adapted supports, have not been tested here.
+identified the cause of the boundary errors. Weakly supported boundary evaluation points occur on clouds with and without such errors, so they are not a sufficient explanation. Candidate remedies, such as combining VC--NSNI with the Nitsche total-pressure treatment that the steadier SCNI baseline uses, or boundary-adapted supports, have not been tested here. A boundary treatment that converges reliably for the
+enriched method on irregular clouds is the main open question of this work.
 
 On uniform lattices, every volume term of the enriched, stabilized pressure operator with spatially varying scalar mobility has the fast-convolving form of
 \citet{jafarzadeh2024fastconvolving}. A pointwise correction multiplies a
@@ -36,8 +35,8 @@ supports exact. The convolution form reproduces the direct operators entry by
 entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts are evaluated directly: integrals and constraints at boundary points that are not lattice nodes (by choice, since they involve only $\mathcal O(n^{d-1})$ points), the multipliers, and every irregular particle cloud (its offsets are not on a lattice; non-uniform FFTs are an unexplored alternative).
 
 The measured costs are specific to this implementation and one CPU thread.
-For one operator application, a compiled sparse product was faster than the transforms at small supports; because the transform cost changes little with support size, the transforms became faster at the largest tested support, $a/h=\num{\FCTimingMaxSupport}$ (\FCTimingFasterCount{} of \FCTimingCaseCount{} cases). In complete solves the convolution form gains mainly because its FFT-preconditioned Krylov solvers avoid factorization, and in part because it avoids assembly; the bounded and periodic solves at the larger tested sizes
-show that gain. The factorization compared was SciPy's SuperLU at default ordering, and we ran no Krylov solver on the assembled matrix. In the two-dimensional displacement, sparse LU, convolution
+For one operator application, a compiled sparse product was faster than the transforms at small supports; because the transform cost changes little with support size, the transforms became faster at the largest tested support, $a/h=\num{\FCTimingMaxSupport}$ (\FCTimingFasterCount{} of \FCTimingCaseCount{} cases). In the bounded and periodic solves at the larger tested sizes, the complete
+solve is faster in convolution form. The gain comes mainly from FFT-preconditioned Krylov solvers that avoid factorization, and in part from avoiding assembly. The factorization compared was SciPy's SuperLU at default ordering, and we ran no Krylov solver on the assembled matrix. In the two-dimensional displacement, sparse LU, convolution
 CG and convolution relaxation give the same saturation field, and CG reaches
 it at the lowest cost among the iterative solvers. On one integrated GPU the periodic operator runs unchanged (the bounded solver was run on the CPU only); on the largest lattices it solves the pressure equations about \num{\HamiltonFCCGSpeedup} times, and completes a full displacement \num{\HamiltonIMPESSpeedup} times, faster than one CPU thread on the same host (\cref{sec:results-gpu}). Measurements on other devices are a next step.
 
