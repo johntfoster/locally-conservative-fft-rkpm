@@ -323,6 +323,10 @@ def comparison_scalars(payloads):
     scalars["OldBalanceRevision"] = old["git_revision"][:7]
     scalars["OldBalanceWorst"] = max(c["max_relative_balance_error"] for c in old["results"]["cases"]
                                      if c["path"] == "vc_nsni_cwf2")
+    failed = [c for c in old["results"]["cases"] if c["path"] == "vc_nsni_cwf2" and not c["passes"]]
+    scalars["OldFailedCases"] = len(failed)
+    scalars["OldFailedScalarCases"] = sum(c["test"] == "conservation" for c in failed)
+    scalars["OldFailedTensorCases"] = sum(c["test"] == "anisotropic_conservation" for c in failed)
     import math
     seq = [c for c in result["convergence"] if c["path"] == "scni_nitsche" and c["cloud"] == "perturbed"][0]
     e, n = seq["errors"], seq["sizes"]
@@ -463,6 +467,8 @@ def emit_fc_results(path, payloads):
     values["FCDarcyCompareDirectTotal"] = largest_direct["direct_assembly_seconds"] + largest_direct["direct_solve_seconds"]
     values["FCDarcyCompareFCApply"] = largest_direct["fc_apply_seconds"]
     values["FCDarcyCompareCSRApply"] = largest_direct["csr_apply_seconds"]
+    values["FCDarcyFinestPreconditionerSeconds"] = conv["cases"][-1]["fc_preconditioner_seconds"]
+    values["FCDarcyFinestSolveSeconds"] = conv["cases"][-1]["fc_solve_seconds"]
     eq = artifacts.fetch(payloads["fc_darcy_equivalence"], "results")
     values["FCDarcyEquivalenceSizes"] = sorted({c["n"] for c in eq["cases"]})
     values["FCDarcyEquivalenceSupports"] = sorted({c["support_radius_in_spacings"] for c in eq["cases"]})
@@ -488,9 +494,15 @@ def emit_fc_results(path, payloads):
         values[prefix + "WorstWithinOneSpacing"] = sum(d < 1.0 for d in distances)
     values["SensitivityCaseCount"] = len([c for c in sens["cases"] if c["path"] == "vc_nsni_cwf2"])
     values["SensitivityMinAppreciableTrace"] = min(c["min_appreciable_trace"] for c in sens["cases"])
-    values["SensitivityCasesAtMinAppreciable"] = sum(c["min_appreciable_trace"] == values["SensitivityMinAppreciableTrace"]
-                                                     for c in sens["cases"])
-    values["SensitivityAllCases"] = len(sens["cases"])
+    clouds = {(c["seed"], c["n"]): c["min_appreciable_trace"] for c in sens["cases"]}
+    values["SensitivityCasesAtMinAppreciable"] = sum(v == values["SensitivityMinAppreciableTrace"] for v in clouds.values())
+    values["SensitivityAllCases"] = len(clouds)
+    gate_seed = payloads["formulation_comparison"]["results"]["seed"]
+    for method, prefix in (("vc_nsni_cwf2", "Named"), ("scni_nitsche", "Baseline")):
+        for n, word in ((32, "ThirtyTwo"), (64, "SixtyFour")):
+            case = [c for c in sens["cases"] if c["path"] == method and c["seed"] == gate_seed and c["n"] == n][0]
+            values[prefix + "GateCloudMaxNodal" + word] = case["max_nodal_error"]
+    values["NamedNonMonotoneCount"] = len(sens["seeds"]) - values["NamedSensitivityMonotoneCount"]
     values["SensitivityMaxTraceCond"] = max(c["max_cond_trace"] for c in sens["cases"])
     values["SensitivitySeedCount"] = len(sens["seeds"])
     values["SensitivityAppreciableFraction"] = sens["appreciable_window_fraction"]
@@ -514,6 +526,7 @@ def emit_fc_results(path, payloads):
     values["FCTimingFasterCases"] = (", ".join(f"$({a:g},{n})$" for a, n in faster) if faster else "none")
     values["FCTimingFasterCount"] = len(faster)
     values["FCTimingCaseCount"] = len(timing)
+    values["FCTimingMaxSupport"] = max(c["support_radius_in_spacings"] for c in timing)
     values["FCTimingMinRatio"] = min(c["csr_to_fc_ratio"] for c in timing)
     values["FCTimingMaxRatio"] = max(c["csr_to_fc_ratio"] for c in timing)
     setup = [c["direct_setup_seconds"] / c["fc_setup_seconds"] for c in timing]
@@ -618,6 +631,8 @@ def emit_hamilton_fc(path):
     values["HamiltonFCBalanceRatio"] = max(r["balance"] / r["balance_limit"] for r in rows)
     smaller = [n for n in sorted(table) if table[n][("cuda", "cg")]["runtime_median"] > table[n][("cpu", "cg")]["runtime_median"]]
     values["HamiltonFCCPUFasterGrids"] = ", ".join(str(n) for n in smaller) if smaller else "none"
+    smaller_r = [n for n in sorted(table) if table[n][("cuda", "relaxation")]["runtime_median"] > table[n][("cpu", "relaxation")]["runtime_median"]]
+    values["HamiltonFCCPUFasterGridsRelaxation"] = ", ".join(str(n) for n in smaller_r) if smaller_r else "none"
     impes_path = os.path.join(os.path.dirname(HAMILTON_FC), "impes.json")
     with open(impes_path, encoding="utf-8") as stream:
         impes = json.load(stream)

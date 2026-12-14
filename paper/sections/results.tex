@@ -96,8 +96,7 @@ VC--NSNI/CWF--II has the smaller median error at every resolution, but its
 errors decrease on only \NamedSensitivityMonotoneCount{} of the
 \SensitivitySeedCount{} clouds. On the cloud used by the gate, the error rises
 from \num{\NamedSeedSevenThirtyTwo} at $n=32$ to \num{\NamedSeedSevenSixtyFour}
-at $n=64$. The excess error is concentrated at a few particles next to the
-boundary. The largest nodal error over all clouds,
+at $n=64$, and its largest nodal error rises from \num{\NamedGateCloudMaxNodalThirtyTwo} to \num{\NamedGateCloudMaxNodalSixtyFour}, against \num{\BaselineGateCloudMaxNodalSixtyFour} for the baseline at $n=64$. The excess error is concentrated at a few particles next to the boundary. The largest nodal error over all clouds,
 \num{\NamedSensitivityWorstNodal} (seed \NamedSensitivityWorstSeed,
 $n=\NamedSensitivityWorstN$), lies \num{\NamedSensitivityWorstDistance}
 spacings from the boundary. Over all \SensitivityCaseCount{} cases, the
@@ -114,9 +113,7 @@ We have not identified the cause. One candidate is a weakly supported
 boundary evaluation point. Some constraint points have as few as
 \SensitivityMinAppreciableTrace{} particles whose window value exceeds
 \num{\SensitivityAppreciableFraction} of its maximum, and the moment matrices
-there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTraceCond}. But such points
-occur in \SensitivityCasesAtMinAppreciable{} of all \SensitivityAllCases{}
-cases, for both methods and with or without spikes, so they do not by themselves explain the localized boundary errors. The boundary behavior of the enriched method on irregular clouds therefore remains an open limitation
+there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTraceCond}. But such points occur on \SensitivityCasesAtMinAppreciable{} of the \SensitivityAllCases{} clouds (the diagnostic depends only on the cloud), with or without localized errors, so they do not by themselves explain those errors. The boundary behavior of the enriched method on irregular clouds therefore remains an open limitation
 (\cref{sec:conclusions}).
 
 \begin{table}[t]
@@ -234,13 +231,13 @@ implementation on the recorded CPU, not an algorithm-independent crossover.
 \caption{One gradient application on the embedded unit square: fast-convolving
 (FC) form versus a compiled sparse (CSR) product with directly assembled
 matrices. Times in seconds are medians of \TimingRepeats{} warmed
-applications on one thread; $M$ is the largest support size. Setup times are
+applications on one thread; $N_s$ is the largest support size. Setup times are
 separate: FC moment convolutions and corrections versus direct assembly of
 the gradient matrices.}
 \label{tab:fft-timing}
 \begin{tabular}{@{}S[round-mode=none,table-format=1.1]rrS[table-format=1.2e-1,exponent-mode=scientific]S[table-format=1.2e-1,exponent-mode=scientific]S[table-format=1.2]S[table-format=1.2e-1,exponent-mode=scientific]S[table-format=1.2e-1,exponent-mode=scientific]@{}}
 \toprule
-{$a/h$} & {$n$} & {$M$} & {FC} & {CSR} & {CSR/FC} & {FC setup} & {direct setup}\\
+{$a/h$} & {$n$} & {$N_s$} & {FC} & {CSR} & {CSR/FC} & {FC setup} & {direct setup}\\
 \midrule
 \FFTTimingTableRows
 \bottomrule
@@ -276,16 +273,13 @@ $n=\FCDarcyFinestN$, beyond the largest direct solve ($n=\FCDarcyDirectMax$).
 The fitted rate is \num{\FCDarcyRate}, and the finest error is
 \num{\FCDarcyFinestError} (convergence). The fast-convolving and direct
 pressures agree to \num{\FCDarcyConvergencePressureDifference} wherever both
-exist. The number of GMRES iterations grows slowly, from
-\FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}. At
+exist. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}, but the setup of the constraint Schur complement grows faster: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
 $n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
 seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
 for direct assembly and factorization. One application of the full enriched
 operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
 \num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
-The advantage of the fast-convolving solve therefore comes from avoiding
-assembly and factorization, not from a cheaper single product at this
-support size.
+The advantage of the fast-convolving solve therefore comes from avoiding assembly, which the convolution form provides, and from avoiding factorization, which comes from pairing a Krylov solver with the FFT preconditioner; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
 
 \begin{table}[t]
 \centering
@@ -402,8 +396,7 @@ of the direct image-particle assembly (SciPy's SuperLU with its default column o
 fast-convolving relaxation \eqref{eq:fc-relaxation}. The iterative solvers
 stop at true relative residual \num{\PeriodicPressureTolerance}. The largest
 saturation difference from the sparse-LU calculation is
-\num{\PeriodicMaxSaturationDifference}. The largest absolute cell-balance
-residual over all runs is \num{\PeriodicMaxBalance}, and the largest
+\num{\PeriodicMaxSaturationDifference}. The largest absolute cell-balance residual over all runs is \num{\PeriodicMaxBalance}, within the absolute bound the driver asserts, and the largest
 accumulated water-inventory discrepancy is \num{\PeriodicMaxMassError}. The
 convolution and direct operator actions differ by at most
 \num{\PeriodicMaxOperatorDifference} (implementation). For a manufactured
@@ -489,7 +482,7 @@ barely grows with the lattice, which is consistent with a cost dominated by the 
 \num{\ScalingPressureDifference}. The largest absolute cell residual is
 \num{\ScalingMaxBalance}. Because the balance rows are rows of the linear
 system, an iterative solve can balance the cells only to about its residual
-tolerance times the load norm. We first declared an absolute bound of $10^{-12}$ for this study and the GPU study of \cref{sec:results-gpu}, which ignored that scale: a preliminary $n=\SmokeN$ run on the GPU host recorded \num{\SmokeBalance} and failed it, and we retain that record. Before the recorded runs we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection); here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound. The largest recorded ratio of a cell residual to this bound is \num{\ScalingBalanceRatio}.
+tolerance times the load norm. We first declared a fixed absolute bound for this study and the GPU study of \cref{sec:results-gpu}, independent of that scale: a preliminary $n=\SmokeN$ run on the GPU host recorded \num{\SmokeBalance} and failed it, and the recorded studies would also exceed it (largest absolute residual \num{\ScalingMaxBalance}). We retain that failed record and the log of an interrupted CPU run under the old bound. Before the recorded runs we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection); here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound. The largest recorded ratio of a cell residual to this bound is \num{\ScalingBalanceRatio}.
 
 \begin{table}[t]
 \centering
@@ -527,8 +520,7 @@ actions differ by at most \num{\HamiltonFCOperatorDifference} relative to the
 largest entry, and the pressures by \num{\HamiltonFCPressureDifference}. At
 $n=\HamiltonFCFinestN$, the GPU solves CG \num{\HamiltonFCCGSpeedup} times
 and relaxation \num{\HamiltonFCRelaxationSpeedup} times faster than one CPU
-thread. The CPU remains faster for CG on the lattices with
-\HamiltonFCCPUFasterGrids{} particles per side.
+thread. One CPU thread remains faster on the lattices with \HamiltonFCCPUFasterGrids{} (CG) and \HamiltonFCCPUFasterGridsRelaxation{} (relaxation) particles per side.
 
 A single solve does not capture a displacement, in which mobility changes and
 the pressure is solved again at every step. We therefore ran the complete
@@ -539,7 +531,7 @@ short warm run (\cref{tab:hamilton-impes}). At $n=\HamiltonIMPESFinestN$ the
 GPU completes the trajectory \num{\HamiltonIMPESSpeedup} times faster than one
 CPU thread. The final saturations differ by at most
 \num{\HamiltonIMPESSaturationDifference}, and the water inventory is conserved
-to \num{\HamiltonIMPESMassError} on both devices. These measurements concern one device and one problem; they do not establish a general GPU speedup. The CPU times here are lower than in \cref{tab:scaling} because this host was otherwise idle, while the workstation used for \cref{tab:scaling} was shared.
+to \num{\HamiltonIMPESMassError} on both devices. These measurements concern one device and one problem; they do not establish a general GPU speedup. The CPU times here differ from those of \cref{tab:scaling}, which were measured on a different processor on a shared workstation; the two sets are not comparable.
 
 \begin{table}[t]
 \centering

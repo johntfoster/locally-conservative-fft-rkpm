@@ -7,7 +7,7 @@ every control volume. Adding a constant correction in each nodal cell, to both
 the RK pressure approximation and the weighting functions, supplies those
 balance equations. The cell-indicator equations are the fluid balances of the
 cells. Next to a prescribed-pressure boundary they close only when the
-reaction of the total-pressure constraint is counted as boundary flow. With that reaction they hold to roundoff (flux-relative residual at most \num{\NamedComparisonBalanceError}) in every direct solve of the enriched system we tested, including
+reaction of the total-pressure constraint is counted as boundary flow. With that reaction they hold to the accuracy of the linear solve: to \num{\NamedComparisonBalanceError} (flux-relative, measured on the extended-precision solution) in the refined direct solves of the enriched system we tested, including
 strong mobility contrast and rotated anisotropic mobility, and to the solver
 tolerance in the iterative solves. The same shared
 face fluxes drive an upwind saturation update that conserves water by
@@ -25,8 +25,7 @@ boundary. The baseline converges steadily on the same clouds, although it
 misses its declared rate gate on one pre-asymptotic sequence. We have not
 identified the cause of the boundary errors. Weakly supported boundary evaluation points occur on clouds with and without such errors, so they are not a sufficient explanation. A boundary treatment that converges reliably for the
 enriched method on irregular clouds is the main open question of this work;
-candidate remedies, such as a total-pressure treatment of Nitsche type or
-boundary-adapted supports, have not been tested here.
+candidate remedies, such as combining VC--NSNI with the Nitsche total-pressure treatment that the steadier SCNI baseline uses, or boundary-adapted supports, have not been tested here.
 
 On uniform lattices, every volume term of the enriched, stabilized,
 heterogeneous pressure operator has the fast-convolving form of
@@ -36,11 +35,10 @@ set of transforms yields the interpolant, the direct gradient, the implicit
 gradient and the NSNI derivative together. Embedding the unit square in a
 periodic box with a characteristic function keeps the boundary-truncated
 supports exact. The convolution form reproduces the direct operators entry by
-entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts remain direct by necessity: integrals and constraints at boundary points that are not lattice nodes, the multipliers, and every irregular particle cloud. The first two grow with the number of boundary points, like $n^{d-1}$.
+entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts are evaluated directly: integrals and constraints at boundary points that are not lattice nodes (by choice, since they involve only $\mathcal O(n^{d-1})$ points), the multipliers, and every irregular particle cloud (by necessity, since its offsets are not on a lattice).
 
 The measured costs are specific to this implementation and one CPU thread.
-For one operator application, a compiled sparse product was faster than the transforms in all but one of the tested cases, up to $a/h=8$; the transform cost does not depend on support size, so the comparison shifts only for supports larger than those tested. The convolution form gains by avoiding assembly and factorization
-altogether, and the bounded and periodic solves at the larger tested sizes
+For one operator application, a compiled sparse product was faster than the transforms in all but \FCTimingFasterCount{} of the \FCTimingCaseCount{} tested cases, up to $a/h=\num{\FCTimingMaxSupport}$, while the transform cost changed little with support size. The convolution form gains by avoiding assembly, and its FFT-preconditioned Krylov solvers avoid factorization, and the bounded and periodic solves at the larger tested sizes
 show that gain. In the two-dimensional displacement, sparse LU, convolution
 CG and convolution relaxation give the same saturation field, and CG reaches
 it at the lowest cost among the iterative solvers. On one integrated GPU the same operator runs unchanged; on the largest lattices it solves the pressure equations about \num{\HamiltonFCCGSpeedup} times, and completes a full displacement \num{\HamiltonIMPESSpeedup} times, faster than one CPU thread on the same host (\cref{sec:results-gpu}). Measurements on other devices are a next step.

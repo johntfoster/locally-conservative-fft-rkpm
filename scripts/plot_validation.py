@@ -93,6 +93,8 @@ def fc_cost():
             [c["direct_assembly_seconds"] + c["direct_solve_seconds"] for c in direct],
             "s--", ms=3, label="direct: assembly + LU")
     ax.set(xscale="log", yscale="log", xlabel="pressure coefficients", ylabel="bounded Darcy solve (s)")
+    low, high = ax.get_ylim()
+    ax.set_ylim(low, high * 3)   # keep the largest direct point clear of the frame and legend
     ax.grid(True, which="both", alpha=0.2)
     ax.legend(loc="upper left")
     texfig.save(fig, FIG / "fc_cost")

@@ -236,20 +236,16 @@ $V_Jq_J$.
 \subsection{Terms without a convolution form}
 \label{sec:fc-limits}
 
-Three parts of the method cannot be written as lattice convolutions; for each, we give the reason and the direct evaluation used.
+Three parts of the method are evaluated directly rather than as lattice convolutions; for each, we give the reason.
 
 \paragraph{Physical-boundary terms.}
 The CWF--II consistency terms \eqref{eq:cwf-boundary}, the boundary target
 $\mbf t_J$ of the consistency correction, and the total-pressure constraints
 evaluate RK functions at edge quadrature points $\mbf x^f$ and at side
 midpoints. The particles are cell centers, so the physical boundary lies half
-a spacing outside the outermost particles, and the Gauss points lie at positions that are not lattice nodes. The offsets $\mbf x^f-\mbf x_J$ are
-therefore not lattice offsets, and $\Mmat(\mbf x^f)$ is not a lattice
-convolution. \Citet[Appendix~A]{jafarzadeh2024fastconvolving} write a
-boundary integral as a convolution only when its quadrature points are
-lattice nodes. We instead evaluate these terms by direct support sums,
-which cost $\mathcal O(N_\Gamma M_\Gamma)$ for $N_\Gamma$ boundary points
-and $M_\Gamma$ neighbors, and store them as sparse matrices; their
+a spacing outside the outermost particles, and the Gauss points lie at positions that are not lattice nodes. The offsets $\mbf x^f-\mbf x_J$ are therefore not lattice offsets, and $\Mmat(\mbf x^f)$ is not a convolution on the particle lattice. On a rectangle, the points of one Gauss position along one side form a shifted copy of a lattice row, so these sums could be written as one-dimensional convolutions with shifted kernels, one per Gauss position and side. \Citet[Appendix~A]{jafarzadeh2024fastconvolving} write a boundary integral as a convolution when its quadrature points are lattice nodes. Because these terms involve only $\mathcal O(n^{d-1})$ points, we choose instead to evaluate them by direct support sums,
+which cost $\mathcal O(N_\Gamma N_s)$ for $N_\Gamma$ boundary points
+with $N_s$ neighbors each, and store them as sparse matrices; their
 section~5.4.2 allows this choice. Because $N_\Gamma$ grows like $n^{d-1}$,
 this part costs less than the volume terms as the lattice is refined.
 
@@ -259,9 +255,7 @@ The total-pressure constraints and the mean condition in
 solver as sparse rows and columns, not as convolutions.
 
 \paragraph{Irregular particles.}
-On a perturbed cloud, $\RKal_J(\mbf x_I)$ does not depend on
-$\mbf x_I-\mbf x_J$ alone, and the Voronoi cells differ from particle to
-particle. The convolution theorem does not apply
+On a perturbed cloud the corrected-kernel factorization still holds, but the offsets $\mbf x_I-\mbf x_J$ no longer lie on a lattice, so the sums are not discrete convolutions; the Voronoi cells also differ from particle to particle. The convolution theorem therefore does not apply
 \cite[Section~3]{jafarzadeh2024fastconvolving}, and every perturbed-cloud
 result in this paper uses direct support sums.
 
@@ -318,7 +312,5 @@ $N_{\mathbb T}$. On a bounded domain, the support sums of the consistency
 correction add $2d$ transforms. The cost is $\mathcal O(N_{\mathbb T}\log N_{\mathbb T})$
 and does not depend on the number of particles in a support. A sparse matrix
 of the same operator has a stencil of radius $2a$ and requires
-$\mathcal O(NM^2)$ work to assemble for $M$ support neighbors. Its products
-then cost $\mathcal O(NM)$ each. Whether the transform route is faster
-depends on the support size, the lattice size and the number of operator
-applications. We measure that trade-off in \cref{sec:results-fc}.
+$\mathcal O(NN_s^2)$ work to assemble for $N_s$ support neighbors. Its products
+then cost $\mathcal O(NN_s)$ each. The bounded preconditioner adds a setup cost: forming the Schur complement takes one box solve per constraint row, $\mathcal O(n^{d-1}N_{\mathbb T}\log N_{\mathbb T})$ work in total, and at the largest tested lattice it exceeds the GMRES solve time (\cref{sec:results-fc-solve}). Whether the transform route is faster depends on the support size, the lattice size and the number of operator applications. We measure that trade-off in \cref{sec:results-fc}.

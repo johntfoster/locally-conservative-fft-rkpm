@@ -31,7 +31,6 @@
     "conducting simulated independent AI peer reviews"
   ],
   "verification": [
-    "The author retains responsibility for final scientific and editorial review.",
     "Numerical results are tied to recorded computational artifacts and source revisions.",
     "Automated checks and simulated AI peer review do not substitute for human author approval."
   ],
@@ -53,7 +52,7 @@
       "name": "OpenClaw",
       "provider": "OpenClaw",
       "model_versions": [
-        "workflow orchestration; model identities recorded above"
+        "workflow orchestration only"
       ],
       "model_versions_status": "orchestrator_not_independent_model"
     },
