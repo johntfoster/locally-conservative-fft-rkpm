@@ -68,7 +68,7 @@ Unless stated otherwise, the Darcy experiments use the unit interval or the
 unit square, the linear basis, and the radial cubic window with radius
 $a=\num{\SetupRadius}h$. Uniform particles are cell centers. Perturbed clouds
 shift each coordinate independently and uniformly in
-$[-\num{\SetupDelta}h,\num{\SetupDelta}h]$ and clip to the domain; the gated
+$[-\num{\SetupDelta}h,\num{\SetupDelta}h]$ and clip to the domain; the pressure-check
 comparison uses seed \ComparisonSeed{}, and one-dimensional particles are sorted. Control
 volumes are exact clipped Voronoi polygons (square cells on regular lattices)
 or exact midpoint segments in one dimension. An edge of length $L$ receives
@@ -79,7 +79,7 @@ is $\eta=\num{\SetupEta}$. Bounded problems prescribe pressure on the entire
 boundary.
 
 \begin{description}
-\item[Gated pressure checks.] Unit-mobility patch tests prescribe $p=1+2x$ in
+\item[Pressure checks.] Unit-mobility patch tests prescribe $p=1+2x$ in
 one dimension and $p=1+2x+3y$ in two, with zero source, on
 \ComparisonPatchSizesOne{} and \ComparisonPatchSizesTwo{} particles per
 direction. The manufactured sequence uses \ComparisonSizes{} particles per
@@ -102,7 +102,7 @@ $\num{\FCBoundedSupport}h$ (bounded) or $\num{\FCPeriodicSupport}h$ (periodic), 
 \TimingSizes{} particles per side, with the two largest supports limited to
 $n\le256$ by the memory of direct assembly. Times are medians of
 \TimingRepeats{} warmed applications on one thread on the recorded CPU
-(\TimingCPU); the thread settings are recorded controls.
+(\TimingCPU); the thread settings are stored with the timings.
 \item[Bounded fast-convolving Darcy solves.] Equivalence uses mobility
 $\exp[\sin(2\pi x)\cos(2\pi y)]$, \FCDarcyEquivalenceSizes{} particles per
 side and supports \FCDarcyEquivalenceSupports{} spacings. Convergence uses
@@ -122,7 +122,7 @@ is run up to $n=\ScalingSparseMax$.
 \subsection{Constrained-system residuals}
 \label{sec:appendix:residuals}
 
-For the bounded VC--NSNI/CWF--II system, the recorded residual is the largest
+For the bounded VC--NSNI/CWF--II system, the reported residual is the largest
 absolute residual of the original system \eqref{eq:cwf-quotient}, including
 constraints and multipliers, before any scaling. It is divided by the larger
 of one and the largest right-hand-side entry. The boundary pressure error is

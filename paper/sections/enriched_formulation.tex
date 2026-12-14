@@ -88,7 +88,8 @@ change the geometry.
 A constant added to the pressure in one cell changes the pressure jumps on
 that cell's faces without disturbing the smooth reconstruction elsewhere. We
 use these cellwise constants both in the pressure and among the weighting
-functions (test functions). The approximation space is
+functions (test functions); as test functions they will give one fluid
+balance per cell. The approximation space is
 \begin{equation}
 \Vh=\Vrk+\Vpz(\Tn),\qquad \Vrk=\operatorname{span}\{\RKal_I\},
 \label{eq:space}

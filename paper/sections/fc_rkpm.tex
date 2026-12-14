@@ -18,9 +18,9 @@ separate each RK shape function into a pointwise correction, which changes from
 particle to particle near a boundary, and a fixed kernel, which does not. A
 bounded domain is embedded in a periodic box and marked by a characteristic
 function, so that boundary-truncated supports are still represented exactly.
-They derived the convolution form for interpolation, implicit gradients, and the directly nodally integrated Poisson operator. They left stabilized integration to future work, noting that their techniques extend readily to natural stabilization and node-based consistency corrections \cite[Section~4.2.4]{jafarzadeh2024fastconvolving}; here we carry out that extension for the enriched equations and verify it. In this section we derive the same form for every
+They derived the convolution form for interpolation, implicit gradients, and the directly nodally integrated Poisson operator. They left stabilized integration to future work, noting that their techniques extend readily to natural stabilization and node-based consistency corrections \cite[Section~4.2.4]{jafarzadeh2024fastconvolving}. Here we carry out that extension and verify it. This section derives the same form for every
 term of the enriched VC--NSNI pressure equations of
-\cref{sec:formulation,sec:nodal}. These terms are the directly differentiated
+\cref{sec:formulation,sec:nodal}: the directly differentiated
 gradient, the support-wise consistency correction, the NSNI stabilization and
 the enrichment couplings. We then identify the terms that do not have a convolution form and explain why.
 
@@ -79,7 +79,7 @@ M_{\alpha\gamma}(\mbf x_I)&=(1-\chi_I)\,\delta_{\alpha\gamma}+\chi_I\,\big(K_{\a
 \end{equation}
 with $\bvec=\Mmat^{-1}\Pvec(\mbf 0)$ as before
 \cite[Eqs.~(41), (49)]{jafarzadeh2024fastconvolving}. The factor $V_J$ is
-retained in the moment sum, as in \eqref{eq:moment}; this is the only difference from the cited form, which uses unit weights $\chi_J$; since $V_J=h^d\chi_J$ here, the shape functions coincide. The identity on
+retained in the moment sum, as in \eqref{eq:moment}. This is the only difference from the cited form, which uses unit weights $\chi_J$. Since $V_J=h^d\chi_J$ here, the shape functions coincide. The identity on
 nodes outside $\Omega$ keeps $\Mmat$ invertible there; those nodes are
 removed by $\chi_I$ in every result. The moment matrix itself is a
 convolution of the fixed kernels $K_{\alpha\gamma}$ with the volume field; by symmetry it
@@ -94,8 +94,8 @@ u_h(\mbf x_I)=\chi_I\sum_{\alpha=1}^{s} b_\alpha(\mbf x_I)\,\big(K_\alpha\conv V
 In other words, interpolation is $s$ convolutions with fixed kernels followed
 by a pointwise combination with the corrections
 \cite[Eq.~(63)]{jafarzadeh2024fastconvolving}. Near the boundary, $\bvec$
-changes from node to node and the truncated supports are reproduced exactly;
-in the interior, $\bvec$ is the same at every node. The reproducing conditions \eqref{eq:reproducing} therefore hold exactly on the truncated supports as well.
+changes from node to node; in the interior, $\bvec$ is the same at every node.
+Because the corrections are computed from the truncated moment sums, the reproducing conditions \eqref{eq:reproducing} hold exactly on the truncated supports as well.
 
 \subsection{Derivatives}
 \label{sec:fc-derivatives}
@@ -159,13 +159,13 @@ they are $b_\alpha$, $\nabla b_\alpha$, $\beta^{(i)}_\alpha$ or $\nabla\beta^{(i
 forward transform of $Vw$ and $s(d+1)$ inverse transforms therefore produce
 the interpolant, both gradients, the implicit gradient and all NSNI
 derivatives of a coefficient field together. The transposed operator, which
-acts on the test-function side of the weak form, follows from the reflected kernels; note that the reflection of a derivative kernel is $\overline{\partial_jK_\alpha}(\mbf r)=\partial_jK_\alpha(-\mbf r)=-\partial_j\bar K_\alpha(\mbf r)$:
+acts on the test-function side of the weak form, follows from the reflected kernels:
 \begin{equation}
 \sum_I(\mc L)_{IJ}\,g_I=\chi_JV_J\sum_{\alpha=1}^{s}\Big[\big(\bar K_\alpha\conv\chi A_\alpha g\big)_J
 +\sum_{j=1}^{d}\big(\overline{\partial_jK_\alpha}\conv\chi B_{\alpha j}g\big)_J\Big].
 \label{eq:fc-adjoint}
 \end{equation}
-When several transposed operators act at once, their pointwise products are
+The reflection of a derivative kernel is $\overline{\partial_jK_\alpha}(\mbf r)=\partial_jK_\alpha(-\mbf r)=-\partial_j\bar K_\alpha(\mbf r)$, so it differs in sign from the derivative of the reflected kernel. When several transposed operators act at once, their pointwise products are
 grouped by kernel before transforming. The whole test side then costs
 $s(d+1)$ forward transforms and one inverse transform
 \cite[Eq.~(91)]{jafarzadeh2024fastconvolving}.
@@ -241,10 +241,10 @@ The CWF--II consistency terms \eqref{eq:cwf-boundary}, the boundary target
 $\mbf t_J$ of the consistency correction, and the total-pressure constraints
 evaluate RK functions at edge quadrature points $\mbf x^f$ and at side
 midpoints. The particles are cell centers, so the physical boundary lies half
-a spacing outside the outermost particles, and the Gauss points lie at positions that are not lattice nodes. The offsets $\mbf x^f-\mbf x_J$ are therefore not lattice offsets, and $\Mmat(\mbf x^f)$ is not a convolution on the particle lattice. On a rectangle, the points of one Gauss position along one side form a shifted copy of a lattice row, so these sums could be written as one-dimensional convolutions with shifted kernels, one per Gauss position and side. \Citet[Appendix~A]{jafarzadeh2024fastconvolving} write a boundary integral as a convolution when its quadrature points are lattice nodes. Because these terms involve only $\mathcal O(n^{d-1})$ points, we choose instead to evaluate them by direct support sums,
+a spacing outside the outermost particles, and the Gauss points lie at positions that are not lattice nodes. The offsets $\mbf x^f-\mbf x_J$ are therefore not lattice offsets, and $\Mmat(\mbf x^f)$ is not a convolution on the particle lattice. \Citet[Appendix~A]{jafarzadeh2024fastconvolving} write a boundary integral as a convolution when its quadrature points are lattice nodes, which is not the case here. On a rectangle, the points of one Gauss position along one side do form a shifted copy of a lattice row, so these sums could be written as one-dimensional convolutions with shifted kernels, one per Gauss position and side. Because these terms involve only $\mathcal O(n^{d-1})$ points, we choose instead to evaluate them by direct support sums,
 which cost $\mathcal O(N_\Gamma N_s)$ for $N_\Gamma$ boundary points
-with $N_s$ neighbors each, and store them as sparse matrices; their
-section~5.4.2 allows this choice. Because $N_\Gamma$ grows like $n^{d-1}$,
+with $N_s$ neighbors each, and store them as sparse matrices.
+Section~5.4.2 of that work allows this choice. Because $N_\Gamma$ grows like $n^{d-1}$,
 this part costs less than the volume terms as the lattice is refined.
 
 \paragraph{Constraints and multipliers.}
@@ -253,7 +253,7 @@ The total-pressure constraints and the mean condition in
 solver as sparse rows and columns, not as convolutions.
 
 \paragraph{Irregular particles.}
-On a perturbed cloud the corrected-kernel factorization still holds, but the offsets $\mbf x_I-\mbf x_J$ no longer lie on a lattice, so the sums are not discrete convolutions; the Voronoi cells also differ from particle to particle. The convolution theorem therefore does not apply directly; non-uniform FFTs are a possible route \cite[Section~3]{jafarzadeh2024fastconvolving} that neither that work nor this one explores, and every perturbed-cloud result in this paper uses direct support sums.
+On a perturbed cloud the corrected-kernel factorization still holds, but the offsets $\mbf x_I-\mbf x_J$ no longer lie on a lattice, so the sums are not discrete convolutions; the Voronoi cells also differ from particle to particle. The convolution theorem therefore does not apply directly. Non-uniform FFTs are a possible route \cite[Section~3]{jafarzadeh2024fastconvolving}, which neither that work nor this one explores; every perturbed-cloud result in this paper uses direct support sums.
 
 \medskip
 \noindent
@@ -275,8 +275,8 @@ to a single translation-invariant stencil, and the constant-mobility system
 is diagonal in Fourier space, with one $2\times2$ block per frequency for
 $(p,c)$. The periodic operator is symmetric, because the consistency
 correction vanishes when every gradient column sums to zero and there is no
-physical boundary. Conjugate gradients also need the operator to be positive definite on the mean-free subspace. Like other symmetric interior-penalty forms, this holds only for a penalty $\eta$ above a threshold that depends on the support; the recorded $\eta=\num{\PeriodicPenalty}$ satisfies it, and the implementation checks it by the sign of every constant-mobility Fourier block and, in the batched solver used for the displacement, of the CG curvature. We solve the system with conjugate gradients (CG), preconditioned
-by the exact constant-mobility inverse at the arithmetic mean mobility $\overline k$. For comparison,
+physical boundary. We solve the system with conjugate gradients (CG), preconditioned
+by the exact constant-mobility inverse at the arithmetic mean mobility $\overline k$. CG also needs the operator to be positive definite on the mean-free subspace. As for other symmetric interior-penalty forms, this holds only for a penalty $\eta$ above a threshold that depends on the support. The value $\eta=\num{\PeriodicPenalty}$ used here satisfies it. The implementation checks definiteness by the sign of every constant-mobility Fourier block and, in the batched solver used for the displacement, by the sign of the CG curvature. For comparison,
 we also use damped relaxation with the same reference inverse $P^{-1}$,
 \begin{equation}
 z^{m+1}=z^m+\omega P^{-1}(b-Az^m),\qquad
@@ -294,8 +294,8 @@ problem leaves free.
 With a physical boundary, the test-gradient correction makes the matrix nonsymmetric (the CWF--II terms themselves are symmetric), and the constraints add a saddle-point block.
 We use restarted GMRES with right preconditioning, so the monitored residual
 is the true residual of the constrained system. The preconditioner embeds
-the residual in the box and applies the exact constant-mobility periodic inverse there, at the geometric mean mobility. A small dense Schur complement handles the constraint block;
-with the constraint matrix $C=[T;e_V^{\mathsf T}]$ of \eqref{eq:cwf-quotient} and the box inverse $P^{-1}$, the complement $CP^{-1}C^{\mathsf T}$ is formed once, from one box solve per constraint row. Every operator
+the residual in the box and applies the exact constant-mobility periodic inverse there, at the geometric mean mobility. A small dense Schur complement handles the constraint block.
+With the constraint matrix $C=[T;e_V^{\mathsf T}]$ of \eqref{eq:cwf-quotient} and the box inverse $P^{-1}$, the complement $CP^{-1}C^{\mathsf T}$ is formed once, from one box solve per constraint row. Every operator
 application retains the variable mobility, the boundary terms and the
 constraints.
 
