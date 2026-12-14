@@ -36,7 +36,7 @@ error \num{\BaselineComparisonPatchError}.
 \caption{Gated pressure checks of the two discretizations. Rates are
 least-squares fits over \ComparisonSizes{} particles per direction; the gate
 requires decreasing errors and a rate of at least \num{\ComparisonMinRate}.
-Balance is the flux-relative cell residual \eqref{eq:balance-normalization}; the enriched method uses the refined solve of \cref{sec:named-boundary}, and the baseline a plain double-precision factorization.
+Balance is the flux-relative cell residual \eqref{eq:balance-normalization} of the solution in double precision for both methods (for the enriched method, the refined solution rounded to double); the constraint residual is measured on the extended-precision solution.
 A dagger marks a rate that fails its gate; the failure is retained. A double dagger marks a gate sequence whose error rises on the next refinement ($n=64$, \cref{sec:results-convergence}).}
 \label{tab:formulation}
 \small
@@ -208,9 +208,7 @@ little with support size: at $n=\FCTimingCompareN$ it stays between
 while the time of the sparse product grows with the number of support
 neighbors. Across all cases the ratio of
 sparse to convolution time lies between \num{\FCTimingMinRatio} and
-\num{\FCTimingMaxRatio}. For a single application the sparse product is faster in almost every case; the convolution form is faster only in
-\FCTimingFasterCount{} of the \FCTimingCaseCount{} cases, at
-$(a/h,n)=$ \FCTimingFasterCases, which may be a timing fluctuation on the shared host. Building the
+\num{\FCTimingMaxRatio}. The ratio rises steadily with support size, and the convolution form is faster in \FCTimingFasterCount{} of the \FCTimingCaseCount{} cases, at $(a/h,n)=$ \FCTimingFasterCases; for this implementation the crossover lies between the two largest tested supports. Building the
 operators by convolution is
 \num{\FCSetupRatioMin}--\num{\FCSetupRatioMax} times cheaper than assembling
 the sparse gradient matrices. These are implementation timing measurements of this NumPy and SciPy code on the recorded CPU, not an algorithm-independent crossover.
@@ -251,9 +249,7 @@ manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceSizes{}
 particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
 largest relative difference between the two operator actions on a random
 vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
-most \num{\FCDarcyPressureDifference} in total pressure (implementation). The
-direct solution balances every cell to \num{\FCDarcyDirectBalance} relative
-to the local flux. The GMRES solution, with true relative residual at most \num{\FCDarcyMaxResidual} (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
+most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution, with true relative residual at most \num{\FCDarcyMaxResidual} (declared bound \num{\FCDarcyResidualGate}), balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the declared \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
 the solved system, so an iterative solve satisfies it to the accuracy of its
 residual; the direct solve, with extended-precision refinement, reaches
 roundoff.
@@ -267,7 +263,7 @@ pressures agree to \num{\FCDarcyConvergencePressureDifference} wherever both
 exist. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}, but the setup of the constraint Schur complement grows faster: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
 $n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
 seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
-for direct assembly and factorization. One application of the full enriched
+for direct assembly and factorization (implementation timing). One application of the full enriched
 operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
 \num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
 The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself; at the larger sizes the factorization dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
@@ -341,8 +337,7 @@ $B$ is the cumulative net inflow of water.
 
 With \BLGridN{} cells, the analytical and measured front speeds are
 \num{\BLWelgeSpeed} and \num{\BLDiscreteFrontSpeed}, a relative difference of
-\num{\BLErrorFrontSpeed} (analytical). The inventory discrepancy is
-\num{\BLMassBalanceError}. \Cref{fig:bl} shows the profile at
+\num{\BLErrorFrontSpeed} (analytical). The inventory discrepancy is \num{\BLMassBalanceError} (implementation). \Cref{fig:bl} shows the profile at
 $t_D=\BLProfileTime$, while the front is still inside the column; the run
 continues to $t_D=\BLFinalTime$. We test only this Courant factor.
 The pressure flux for this benchmark comes from the SCNI--Nitsche baseline
@@ -516,10 +511,9 @@ IMPES displacement of \cref{sec:results-periodic} to
 $t=\num{\HamiltonIMPESFinalTime}$ with FC--CG on both devices (warm-started from the previous pressure at each step), on
 \HamiltonIMPESGrids{} particles per side, one measured trajectory each after a
 short warm run (\cref{tab:hamilton-impes}). At $n=\HamiltonIMPESFinestN$ the
-GPU completes the trajectory \num{\HamiltonIMPESSpeedup} times faster than one
-CPU thread. The final saturations differ by at most
+GPU completes the trajectory \num{\HamiltonIMPESSpeedup} times faster than the CPU run, which used the same single-thread environment as the solve study (the trajectory record itself does not log the thread settings). The final saturations differ by at most
 \num{\HamiltonIMPESSaturationDifference}, and the water inventory is conserved
-to \num{\HamiltonIMPESMassError} on both devices. These measurements concern one device and one problem; they do not establish a general GPU speedup. The CPU times here differ from those of \cref{tab:scaling}, which were measured on a different processor on a shared workstation; the two sets are not comparable.
+to \num{\HamiltonIMPESMassError} on both devices. These are implementation timing measurements of one device and one problem; they do not establish a general GPU speedup. The CPU times here differ from those of \cref{tab:scaling}, which were measured on a different processor on a shared workstation; the two sets are not comparable.
 
 \begin{table}[t]
 \centering

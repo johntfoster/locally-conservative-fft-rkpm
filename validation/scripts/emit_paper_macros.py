@@ -324,6 +324,13 @@ def comparison_scalars(payloads):
     mus = [abs(c["gauge_multiplier"]) for c in result["cases"]
            if c["path"] == "vc_nsni_cwf2" and c.get("gauge_multiplier") is not None]
     scalars["NamedMaxMeanMultiplier"] = max(mus)
+    by_test = {}
+    for c in result["cases"]:
+        if c["path"] == "vc_nsni_cwf2" and c.get("gauge_multiplier") is not None:
+            by_test[c["test"]] = max(by_test.get(c["test"], 0.0), abs(c["gauge_multiplier"]))
+    scalars["NamedPatchMeanMultiplier"] = by_test["patch"]
+    scalars["NamedManufacturedMeanMultiplier"] = by_test["manufactured"]
+    scalars["NamedScalarConservationMeanMultiplier"] = by_test["conservation"]
     double = [c["double_precision_balance"] for c in result["cases"]
               if c["path"] == "vc_nsni_cwf2" and c.get("double_precision_balance") is not None]
     scalars["NamedDoublePrecisionBalance"] = max(double)
@@ -370,6 +377,9 @@ def emit_formulation_comparison_table(payloads, path):
                           ("VC--NSNI/CWF--II", "NamedComparison")):
         row = [label] + [r"\num{" + latex_value(values[prefix + suffix]) + "}" for suffix in
                         ("PatchError", "RateUniform", "RatePerturbed", "BalanceError")]
+        if prefix == "NamedComparison":
+            # Comparable with the baseline's double-precision solve.
+            row[4] = r"\num{" + latex_value(values["NamedDoublePrecisionBalance"]) + "}"
         if values[prefix + "GatePerturbed"] != "passed":
             row[3] += r"\textsuperscript{$\dagger$}"
         sens = payloads.get("perturbed_sensitivity", {}).get("results", {}).get("summary", {})

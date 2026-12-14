@@ -7,7 +7,7 @@ every control volume. Adding a constant correction in each nodal cell, to both
 the RK pressure approximation and the weighting functions, supplies those
 balance equations. The cell-indicator equations are the fluid balances of the
 cells. Next to a prescribed-pressure boundary they close only when the
-reaction of the total-pressure constraint is counted as boundary flow. With that reaction they hold to the accuracy of the linear solve: to \num{\NamedComparisonBalanceError} (flux-relative, measured on the extended-precision solution) in the refined direct solves of the enriched system we tested, including
+reaction of the total-pressure constraint is counted as boundary flow. With that reaction they hold to the accuracy of the linear solve: to \num{\NamedDoublePrecisionBalance} (flux-relative, solution in double precision) in the refined direct solves of the enriched system we tested, including
 strong mobility contrast and rotated anisotropic mobility, and in the iterative solves to a level set by the solver tolerance and the problem scale (flux-relative \num{\FCDarcyConvergenceBalance} at the finest bounded lattice). The same shared
 face fluxes drive an upwind saturation update that conserves water by
 construction.
@@ -36,10 +36,10 @@ supports exact. The convolution form reproduces the direct operators entry by
 entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts are evaluated directly: integrals and constraints at boundary points that are not lattice nodes (by choice, since they involve only $\mathcal O(n^{d-1})$ points), the multipliers, and every irregular particle cloud (its offsets are not on a lattice; non-uniform FFTs are an unexplored alternative).
 
 The measured costs are specific to this implementation and one CPU thread.
-For one operator application, a compiled sparse product was faster than the transforms in all but \FCTimingFasterCount{} of the \FCTimingCaseCount{} tested cases, up to $a/h=\num{\FCTimingMaxSupport}$, while the transform cost changed little with support size. The convolution form gains mainly because its FFT-preconditioned Krylov solvers avoid factorization (compared with SciPy's SuperLU at default ordering, and without an assembled-matrix Krylov comparison), and in part by avoiding assembly, and the bounded and periodic solves at the larger tested sizes
+For one operator application, a compiled sparse product was faster than the transforms at small supports; because the transform cost changes little with support size, the transforms became faster at the largest tested support, $a/h=\num{\FCTimingMaxSupport}$ (\FCTimingFasterCount{} of \FCTimingCaseCount{} cases). The convolution form gains mainly because its FFT-preconditioned Krylov solvers avoid factorization (compared with SciPy's SuperLU at default ordering, and without an assembled-matrix Krylov comparison), and in part by avoiding assembly, and the bounded and periodic solves at the larger tested sizes
 show that gain. In the two-dimensional displacement, sparse LU, convolution
 CG and convolution relaxation give the same saturation field, and CG reaches
-it at the lowest cost among the iterative solvers. On one integrated GPU the periodic operator runs unchanged (the bounded solver was run on the CPU only); on the largest lattices it solves the pressure equations about \num{\HamiltonFCCGSpeedup} times, and completes a full displacement \num{\HamiltonIMPESSpeedup} times, faster than one CPU thread on the same host (\cref{sec:results-gpu}). Measurements on other devices are a next step.
+it at the lowest cost among the iterative solvers. On one integrated GPU the periodic operator runs unchanged (the bounded solver was run on the CPU only); on the largest lattices it solves the pressure equations about \num{\HamiltonFCCGSpeedup} times, and completes a full displacement \num{\HamiltonIMPESSpeedup} times, faster than the CPU on the same host (\cref{sec:results-gpu}). Measurements on other devices are a next step.
 
 Gravity, capillarity, mixed boundary conditions, three dimensions and
 comparison with experiments remain further steps toward application. Each of these extensions can build on the shared conservative face flux and on the fast-convolving evaluation of the full stabilized operator developed here.

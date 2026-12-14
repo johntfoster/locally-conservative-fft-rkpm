@@ -275,7 +275,7 @@ to a single translation-invariant stencil, and the constant-mobility system
 is diagonal in Fourier space, with one $2\times2$ block per frequency for
 $(p,c)$. The periodic operator is symmetric, because the consistency
 correction vanishes when every gradient column sums to zero and there is no
-physical boundary. We solve it with conjugate gradients (CG), preconditioned
+physical boundary. Conjugate gradients also need the operator to be positive definite on the mean-free subspace. Like other symmetric interior-penalty forms, this holds only for a penalty $\eta$ above a threshold that depends on the support; the recorded $\eta=\num{\PeriodicPenalty}$ satisfies it, and the implementation checks it, by the sign of every constant-mobility Fourier block and of the CG curvature. We solve the system with conjugate gradients (CG), preconditioned
 by the exact constant-mobility inverse at the arithmetic mean mobility $\overline k$. For comparison,
 we also use damped relaxation with the same reference inverse $P^{-1}$,
 \begin{equation}

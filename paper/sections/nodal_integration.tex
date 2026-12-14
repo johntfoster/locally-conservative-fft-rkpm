@@ -123,7 +123,7 @@ into the cell balances are our extension; we verify them separately from the
 published smooth-space method.
 
 Interior faces carry two consistency couplings and a penalty, which enter the enriched form \eqref{eq:mixed-weak} below. The couplings use the direct gradients at the particles. With $\mbf n^{e}$
-oriented from cell $I$ to cell $J$ and a dimensionless, user-chosen interior-penalty coefficient $\eta>0$, the penalty is
+oriented from cell $I$ to cell $J$ and a dimensionless, user-chosen interior-penalty coefficient $\eta>0$ (large enough for stability, see \cref{sec:fc-solvers}), the penalty is
 \begin{equation}
 \tau_e=\eta\,\frac{\mbf n^{e}\cdot\avg{\boldsymbol{\Lambda}}_e\mbf n^{e}}{h_e},\qquad
 h_e=\frac{V_I+V_J}{2|e|},
@@ -175,7 +175,7 @@ $e_V=(V,0)$, the system is
 =\begin{bmatrix}b_*\\g_{\partial}\\0\end{bmatrix}.
 \label{eq:cwf-quotient}
 \end{equation}
-Because the corrected test gradients can have a nonzero constant combination, $\mu$ need not vanish. The smooth rows of \eqref{eq:cwf-quotient} then read $A_*z+T^{\mathsf T}\lambda=b_*-e_V\mu$: the smooth equations \eqref{eq:mixed-weak} hold for every smooth test function orthogonal to $e_V$, that is, for the zero-weighted-mean test space, and not for the constant itself. The cell-indicator rows have no $\mu$ term, so the cell balances are unaffected. In the recorded cases $|\mu|$ reaches \num{\NamedMaxMeanMultiplier}. The definitions of the residuals we check are given in
+Because the corrected test gradients can have a nonzero constant combination, $\mu$ need not vanish. The smooth rows of \eqref{eq:cwf-quotient} then read $A_*z+T^{\mathsf T}\lambda=b_*-e_V\mu$: the smooth equations \eqref{eq:mixed-weak} hold for every smooth test function orthogonal to $e_V$, that is, for the zero-weighted-mean test space, and not for the constant itself. The cell-indicator rows have no $\mu$ term, so the cell balances are unaffected. The size of $\mu$ follows the size of the fluxes: it is \num{\NamedPatchMeanMultiplier} or less in the affine patch tests, at most \num{\NamedManufacturedMeanMultiplier} in the manufactured problems, \num{\NamedScalarConservationMeanMultiplier} with scalar mobility contrast \num{\NamedComparisonContrast}, and \num{\NamedMaxMeanMultiplier} with the rotated tensor mobility of the conservation tests, whose largest eigenvalue is \num{\NamedComparisonContrast} times \num{\NamedComparisonAnisotropy}. The definitions of the residuals we check are given in
 \cref{sec:appendix:residuals}.
 
 \paragraph{Boundary flux.}
