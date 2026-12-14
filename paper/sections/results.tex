@@ -86,7 +86,7 @@ Perturbed clouds are not nested, so a single three-level sequence can mislead
 in either direction. We therefore repeat the manufactured problem for both
 methods on \SensitivitySeedCount{} random clouds (seeds
 \SensitivitySeeds{}) at \SensitivitySizes{} particles per side
-(\cref{tab:sensitivity,fig:sensitivity}; convergence, measurement only). The
+(\cref{tab:sensitivity,fig:sensitivity}; convergence, with no pass/fail criterion). The
 SCNI--Nitsche errors decrease on all
 \BaselineSensitivityMonotoneCount{} of \SensitivitySeedCount{} clouds and
 cluster tightly. On the gate's cloud the successive rates over the gate's sequence are \num{\BaselinePerturbedFirstRate} and \num{\BaselinePerturbedSecondRate}, so the fitted rate is held down by the first interval, and refinement beyond the gate continues the decrease: the error falls from \num{\BaselineSeedSevenThirtyTwo}
@@ -113,7 +113,7 @@ We have not identified the cause. One candidate is a weakly supported
 boundary evaluation point. Some constraint points have as few as
 \SensitivityMinAppreciableTrace{} particles whose window value exceeds
 \num{\SensitivityAppreciableFraction} of its maximum, and the moment matrices
-there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTraceCond}. But such points occur on \SensitivityCasesAtMinAppreciable{} of the \SensitivityAllCases{} clouds (the diagnostic depends only on the cloud), with or without localized errors, so they do not by themselves explain those errors. The boundary behavior of the enriched method on irregular clouds therefore remains an open limitation
+there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTraceCond}. But such points occur in \SensitivityCasesAtMinAppreciable{} of the \SensitivityAllCases{} cloud--resolution pairs (the diagnostic depends only on the particle positions), with or without localized errors, so they do not by themselves explain those errors. The boundary behavior of the enriched method on irregular clouds therefore remains an open limitation
 (\cref{sec:conclusions}).
 
 \begin{table}[t]
@@ -148,8 +148,7 @@ We test local conservation under conditions that stress it: across a jump in
 scalar mobility of \num{\NamedComparisonContrast}, and with a rotated tensor
 mobility of eigenvalue ratio \num{\NamedComparisonAnisotropy} on top of that
 contrast. Both cloud types are used with penalty $\eta\in\{\ComparisonEtaSweep\}$.
-We recompute the residual \eqref{eq:residual} from the interior and
-boundary-reaction fluxes and normalize it by the local flux scale,
+We recompute the residual \eqref{eq:residual} from the interior and boundary-reaction fluxes and normalize it by the local flux scale; for these direct solves it is the quantity that the extended-precision refinement drives to zero and is measured on the extended-precision solution (\cref{sec:named-boundary}), so it confirms that the refinement converged rather than serving as an independent check,
 \begin{equation}
 d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
 \epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})},
@@ -221,8 +220,7 @@ sparse to convolution time lies between \num{\FCTimingMinRatio} and
 $(a/h,n)=$ \FCTimingFasterCases, which may be a timing fluctuation on the shared host. Building the
 operators by convolution is
 \num{\FCSetupRatioMin}--\num{\FCSetupRatioMax} times cheaper than assembling
-the sparse gradient matrices. These are measurements of this NumPy and SciPy
-implementation on the recorded CPU, not an algorithm-independent crossover.
+the sparse gradient matrices. These are implementation timing measurements of this NumPy and SciPy code on the recorded CPU, not an algorithm-independent crossover.
 
 \begin{table}[t]
 \centering
@@ -279,7 +277,7 @@ seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
 for direct assembly and factorization. One application of the full enriched
 operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
 \num{\FCDarcyCompareCSRApply} seconds as a product with the assembled matrix.
-The advantage of the fast-convolving solve therefore comes from avoiding assembly, which the convolution form provides, and from avoiding factorization, which comes from pairing a Krylov solver with the FFT preconditioner; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
+The direct ``assembly'' time also includes constructing the clipped Voronoi geometry, which the lattice route does not need, so it overstates the cost of assembling the matrix itself; at the larger sizes the factorization dominates the direct cost. The advantage of the fast-convolving solve therefore comes mainly from avoiding factorization, by pairing a Krylov solver with the FFT preconditioner, and in part from avoiding assembly; we did not separate the two with an assembled-matrix Krylov run. It does not come from a cheaper single product at this support size.
 
 \begin{table}[t]
 \centering
@@ -396,7 +394,7 @@ of the direct image-particle assembly (SciPy's SuperLU with its default column o
 fast-convolving relaxation \eqref{eq:fc-relaxation}. The iterative solvers
 stop at true relative residual \num{\PeriodicPressureTolerance}. The largest
 saturation difference from the sparse-LU calculation is
-\num{\PeriodicMaxSaturationDifference}. The largest absolute cell-balance residual over all runs is \num{\PeriodicMaxBalance}, within the absolute bound the driver asserts, and the largest
+\num{\PeriodicMaxSaturationDifference}. The largest absolute cell-balance residual over all runs is \num{\PeriodicMaxBalance}, within the fixed absolute bound of \num{\IMPESBalanceBound} that the IMPES drivers assert (a bound that, unlike those of \cref{sec:results-scaling}, was not changed), and the largest
 accumulated water-inventory discrepancy is \num{\PeriodicMaxMassError}. The
 convolution and direct operator actions differ by at most
 \num{\PeriodicMaxOperatorDifference} (implementation). For a manufactured
@@ -412,7 +410,7 @@ differences measure the cost of solving the same pressure equations
 sparse LU takes \num{\PeriodicSparseTime} seconds, fast-convolving CG
 \num{\PeriodicCGTime} seconds, and relaxation \num{\PeriodicRelaxationTime}
 seconds. Relaxation needs many more iterations than CG to reach the same
-residual. These are one-thread CPU measurements of this implementation.
+residual. These are one-thread CPU timing measurements of this implementation (implementation category).
 
 \begin{table}[t]
 \centering
@@ -482,7 +480,7 @@ barely grows with the lattice, which is consistent with a cost dominated by the 
 \num{\ScalingPressureDifference}. The largest absolute cell residual is
 \num{\ScalingMaxBalance}. Because the balance rows are rows of the linear
 system, an iterative solve can balance the cells only to about its residual
-tolerance times the load norm. We first declared a fixed absolute bound for this study and the GPU study of \cref{sec:results-gpu}, independent of that scale: a preliminary $n=\SmokeN$ run on the GPU host recorded \num{\SmokeBalance} and failed it, and the recorded studies would also exceed it (largest absolute residual \num{\ScalingMaxBalance}). We retain that failed record and the log of an interrupted CPU run under the old bound. Before the recorded runs we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection); here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound. The largest recorded ratio of a cell residual to this bound is \num{\ScalingBalanceRatio}.
+tolerance times the load norm. We first declared a fixed absolute bound of \num{\OriginalBalanceBound} for this study and the GPU study of \cref{sec:results-gpu}, independent of that scale: a preliminary $n=\SmokeN$ run on the GPU host recorded \num{\SmokeBalance} and failed it, and the recorded studies would also exceed it (largest absolute residual \num{\ScalingMaxBalance}). We retain that failed record and the log of an interrupted CPU run under the old bound. After that failure, and before the recorded runs, we replaced the bound by $\num{\ScalingBalanceFactor}\,\mathrm{rtol}\,\|b\|_2$, which is what the solver tolerance guarantees (the factor allows for the mean projection); here it ranges from \num{\ScalingBalanceLimitMin} to \num{\ScalingBalanceLimitMax}, looser than the original bound everywhere; we report the change because it followed a failure. The largest recorded ratio of a cell residual to this bound is \num{\ScalingBalanceRatio}.
 
 \begin{table}[t]
 \centering
@@ -511,11 +509,10 @@ Symbols are medians and bars span the recorded repetitions.}
 \label{sec:results-gpu}
 
 The batched array form of the operator runs unchanged on a GPU through CuPy.
-We repeated the pressure solves of \cref{sec:results-scaling} on a separate, otherwise idle host (\HamiltonCPUModel{} with an integrated \HamiltonFCDevice{} GPU; \cref{sec:appendix:reproduction}),
+We repeated the pressure solves of \cref{sec:results-scaling} on a separate host (\HamiltonCPUModel{} with an integrated \HamiltonFCDevice{} GPU; \cref{sec:appendix:reproduction}),
 using one CPU thread and the GPU through the HIP runtime (CuPy
 \HamiltonFCCuPy) (\cref{tab:hamilton-fc}; implementation). The lattices have
-\HamiltonFCGrids{} particles per side, and times are medians of
-\HamiltonFCRepeats{} solves after a warm solve. The CPU and GPU operator
+\HamiltonFCGrids{} particles per side, and times are medians of \HamiltonFCRepeats{} solves after a warm solve; they exclude setup and host--device transfers. The IMPES trajectories run in the same environment, whose thread settings the solve study records but the trajectory record does not. The CPU and GPU operator
 actions differ by at most \num{\HamiltonFCOperatorDifference} relative to the
 largest entry, and the pressures by \num{\HamiltonFCPressureDifference}. At
 $n=\HamiltonFCFinestN$, the GPU solves CG \num{\HamiltonFCCGSpeedup} times

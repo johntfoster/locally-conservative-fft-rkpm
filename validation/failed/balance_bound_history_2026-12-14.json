@@ -1,0 +1,7 @@
+{
+  "note": "Record of a gate change, kept with the failed runs. The pressure-scaling and Hamilton GPU drivers first declared a fixed absolute cell-balance bound; the Hamilton n=24 smoke run (hamilton_fc_smoke_absolute_balance_gate_2026-12-14.json) failed it, and the interrupted CPU run (pressure_scaling_absolute_balance_gate_partial_2026-12-14.log) ran under it. After that failure, and before the recorded runs, the bound was replaced by balance_factor * rtol * ||b||_2 (validation/scripts/check_pressure_scaling.py, experiments/hamilton_fc/run.py). The IMPES drivers (check_periodic_flow.py, check_periodic_transport_refinement.py) keep their fixed absolute bound.",
+  "original_absolute_balance_bound": 1e-12,
+  "replacement": "2 * rtol * ||b||_2",
+  "impes_absolute_balance_bound": 1e-9,
+  "passed": false
+}

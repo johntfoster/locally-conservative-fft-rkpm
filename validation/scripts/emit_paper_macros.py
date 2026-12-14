@@ -572,6 +572,11 @@ def emit_fc_results(path, payloads):
     if smoke["passed"] is not False:
         raise SystemExit("expected the retained absolute-balance smoke record to be a failed run")
     values["SmokeBalance"] = max(r["balance"] for r in smoke["rows"])
+    with open(os.path.join(artifacts.VALIDATION_DIR, "failed", "balance_bound_history_2026-12-14.json"),
+              encoding="utf-8") as fh:
+        history = json.load(fh)
+    values["OriginalBalanceBound"] = history["original_absolute_balance_bound"]
+    values["IMPESBalanceBound"] = history["impes_absolute_balance_bound"]
     values["SmokeN"] = max(r["n"] for r in smoke["rows"])
     values["ScalingPressureDifference"] = max(r["pressure_difference_from_cg"] for r in scaling["rows"])
     with open(path, "a", encoding="utf-8") as stream:

@@ -88,7 +88,7 @@ $\mbf H_{IJ}$ differs from the Hessian $\nabla\nabla\RKal_J(\mbf x_I)$.
 The cell geometry weights the stabilization through the diagonal second
 moments
 \begin{equation}
-\mbf M_I=\operatorname{diag}\!\left[
+\mbf Z_I=\operatorname{diag}\!\left[
 \int_{\OmI}(\mbf x-\mbf x_I)\odot(\mbf x-\mbf x_I)\dd\Omega
 \right],
 \label{eq:nsni-moments}
@@ -101,11 +101,11 @@ $\boldsymbol\Lambda_I$ at particle $I$, the smooth volume matrix is
 (K_{\mathrm{NSNI}})_{JL}
 =\sum_I V_I\,\widetilde{\mbf G}_{IJ}\cdot
 \boldsymbol{\Lambda}_I\mbf G_{IL}
-+\sum_I\tr\!\left(\mbf M_I\,\mbf H_{IJ}^{\mathsf T}
++\sum_I\tr\!\left(\mbf Z_I\,\mbf H_{IJ}^{\mathsf T}
 \boldsymbol{\Lambda}_I\mbf H_{IL}\right).
 \label{eq:nsni-volume}
 \end{equation}
-The first term is the nodally integrated flow; the second weights the variation of the implicit gradient by mobility and cell moments. Following the expansion of \citet[Eq.~(32)]{hillman2016accelerated}, the variation of the gradient along direction $i$ is represented by the gradient of the $i$th implicit component, $\partial_i\nabla p\approx\nabla\tilde p_{,i}$, so the moment $M_{I,ii}$ weights component $i$ of $\mbf U$ and the mobility contracts the spatial derivatives of that component. For exact derivatives the two index orderings coincide. For implicit gradients they differ whenever the cell moments differ by direction or the mobility is anisotropic, because the implicit-gradient derivative is not symmetric; we use the source's ordering. The stabilization contains no tunable parameter. For isotropic mobility this is scalar NSNI. The
+The first term is the nodally integrated flow; the second weights the variation of the implicit gradient by mobility and cell moments. Following the expansion of \citet[Eq.~(32)]{hillman2016accelerated}, the variation of the gradient along direction $i$ is represented by the gradient of the $i$th implicit component, $\partial_i\nabla p\approx\nabla\tilde p_{,i}$, so the moment $Z_{I,ii}$ weights component $i$ of $\mbf U$ and the mobility contracts the spatial derivatives of that component. For exact derivatives the two index orderings coincide. For implicit gradients they differ whenever the cell moments differ by direction or the mobility is anisotropic, because the implicit-gradient derivative is not symmetric; we use the source's ordering. The stabilization contains no tunable parameter. For isotropic mobility this is scalar NSNI. The
 diagonal moments omit the first moments (the offset of a particle from its
 cell centroid) and the mixed second moments. Both vanish on square cells with
 centered particles and are generally nonzero on irregular Voronoi cells. The

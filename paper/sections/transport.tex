@@ -43,9 +43,9 @@ accuracy and stability.
 \paragraph{IMPES update.}
 The two-dimensional example uses an implicit-pressure, explicit-saturation
 (IMPES) update. At each step the saturation sets the phase mobilities
-$\lambda_w$ and $\lambda_o$; the scalar pressure mobility is
-$k=\kappa(\lambda_w+\lambda_o)$ for permeability $\kappa$, and the water
-fraction is $\fw=\lambda_w/(\lambda_w+\lambda_o)$. We solve the pressure
+$m_w$ and $m_o$; the scalar pressure mobility is
+$k=\kappa(m_w+m_o)$ for permeability $\kappa$, and the water
+fraction is $\fw=m_w/(m_w+m_o)$. We solve the pressure
 equations, evaluate the shared face fluxes, and advance
 \eqref{eq:saturation-balance} by forward Euler with upwinding. Injection
 supplies pure water, and production removes water at the local $\fw$.

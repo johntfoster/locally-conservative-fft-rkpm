@@ -177,7 +177,7 @@ $s(d+1)$ forward transforms and one inverse transform
 We now apply this structure to the enriched pressure equations
 \eqref{eq:mixed-weak}. Let $p$ be the smooth coefficients, $c$ the cell
 corrections, and $k_I$ a scalar mobility. The lattice cells are full squares,
-so in two dimensions the cell moments in \eqref{eq:nsni-moments} are $\mbf M_I=(h^4/12)\mbf I$.
+so in two dimensions the cell moments in \eqref{eq:nsni-moments} are $\mbf Z_I=(h^4/12)\mbf I$.
 
 \paragraph{Volume flow and stabilization.}
 The first sum in \eqref{eq:nsni-volume} uses the corrected test gradient
@@ -255,9 +255,7 @@ The total-pressure constraints and the mean condition in
 solver as sparse rows and columns, not as convolutions.
 
 \paragraph{Irregular particles.}
-On a perturbed cloud the corrected-kernel factorization still holds, but the offsets $\mbf x_I-\mbf x_J$ no longer lie on a lattice, so the sums are not discrete convolutions; the Voronoi cells also differ from particle to particle. The convolution theorem therefore does not apply
-\cite[Section~3]{jafarzadeh2024fastconvolving}, and every perturbed-cloud
-result in this paper uses direct support sums.
+On a perturbed cloud the corrected-kernel factorization still holds, but the offsets $\mbf x_I-\mbf x_J$ no longer lie on a lattice, so the sums are not discrete convolutions; the Voronoi cells also differ from particle to particle. The convolution theorem therefore does not apply directly; non-uniform FFTs are a possible route \cite[Section~3]{jafarzadeh2024fastconvolving} that neither that work nor this one explores, and every perturbed-cloud result in this paper uses direct support sums.
 
 \medskip
 \noindent
@@ -295,8 +293,7 @@ each update. One mean condition removes the redundant constant of
 problem leaves free.
 
 \paragraph{Bounded domain.}
-With a physical boundary, the test-gradient correction and the CWF--II terms
-make the matrix nonsymmetric, and the constraints add a saddle-point block.
+With a physical boundary, the test-gradient correction makes the matrix nonsymmetric (the CWF--II terms themselves are symmetric), and the constraints add a saddle-point block.
 We use restarted GMRES with right preconditioning, so the monitored residual
 is the true residual of the constrained system. The preconditioner embeds
 the residual in the box and applies the exact constant-mobility periodic inverse there, at the geometric mean mobility. A small dense Schur complement handles the constraint block;

@@ -71,10 +71,9 @@ are local fluid balances, including the reaction flux on prescribed-pressure
 boundaries, so that its interface fluxes can drive a conservative upwind saturation update directly (the transfer of boundary reactions to transport is formulated but not exercised by a coupled example here);
 \item the extension of VC--NSNI and CWF--II to that enriched space, with the
 constraint and reaction-transfer terms it requires;
-\item the fast-convolving form of every volume term of the enriched, stabilized, heterogeneous pressure operator, with matrix-free Krylov solvers, and an explicit list of the terms that do not admit that form;
+\item the fast-convolving form of every volume term of the enriched, stabilized pressure operator with spatially varying scalar mobility on uniform lattices, with matrix-free Krylov solvers, and an explicit list of the terms that do not admit that form;
 \item verification in which each property has its own test. Patch tests and
-manufactured solutions check accuracy. Independently recomputed cell
-balances check conservation. Entrywise comparisons with direct support sums
+manufactured solutions check accuracy. Cell balances recomputed from the face and reaction fluxes check conservation. Entrywise comparisons with direct support sums
 check the convolution form. A Buckley--Leverett solution and a refined
 two-dimensional displacement check transport. Timing is reported only
 between methods that produce the same discrete solution.
