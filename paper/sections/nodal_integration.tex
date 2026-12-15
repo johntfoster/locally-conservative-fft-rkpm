@@ -123,14 +123,14 @@ particles around it. Nitsche's method on the enriched space, combined with the
 VC--NSNI volume operator, and the local penalty rule are our extension; we
 verify them separately from the published smooth-space method.
 
-Interior faces carry two consistency couplings and a penalty, which enter the enriched form \eqref{eq:mixed-weak} below. The couplings use the direct gradients at the particles. With $\mbf n^{e}$
+Interior faces carry two consistency couplings and a penalty, which enter the enriched form \eqref{eq:mixed-weak} below. The couplings use the direct gradients at the particles. Here $|e|$ is the measure of the interface $e$ (length in two dimensions, area in three, and unity in one). With $\mbf n^{e}$
 oriented from cell $I$ to cell $J$ and a dimensionless, user-chosen interior-penalty coefficient $\eta>0$ (large enough for stability, see \cref{sec:fc-solvers}), the penalty is
 \begin{equation}
 \tau_e=\eta\,\frac{\mbf n^{e}\cdot\avg{\boldsymbol{\Lambda}}_e\mbf n^{e}}{h_e},\qquad
 h_e=\frac{V_I+V_J}{2|e|},
 \label{eq:penalty-scaling}
 \end{equation}
-with arithmetic averages. In one dimension each interface has unit measure.
+with arithmetic averages.
 
 The physical boundary is divided into segments $s$, one for each boundary cell
 and each of its physical sides. The segment carries the edge quadrature points

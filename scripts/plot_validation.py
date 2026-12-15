@@ -112,13 +112,14 @@ def sensitivity():
             ax.plot([c["n"] for c in rows], [c["l2_relative_error"] for c in rows], "o-", ms=3,
                     color=f"C{i}", label=f"seed {seed}")
         if path == "vc_nsni_nitsche":
-            ax.plot([c["n"] for c in conv], [c["l2_relative_error"] for c in conv], "k--", lw=1,
+            uniform = [c for c in conv if c["n"] <= 64]   # same range as the perturbed clouds
+            ax.plot([c["n"] for c in uniform], [c["l2_relative_error"] for c in uniform], "k--", lw=1,
                     label="uniform (FC)")
         n = np.array([16, 64])
         ax.plot(n, 2.0e-3 * (n / 16.0) ** -2, ":", color="gray", lw=1, label=r"slope $-2$")
         ax.set(xscale="log", yscale="log", xlabel=r"particles per side $n$", title=titles[path])
-        ax.set_xticks([16, 32, 64, 128, 256] if path == "vc_nsni_nitsche" else [16, 32, 64])
-        ax.set_xticklabels([str(v) for v in ([16, 32, 64, 128, 256] if path == "vc_nsni_nitsche" else [16, 32, 64])])
+        ax.set_xticks([16, 32, 64])
+        ax.set_xticklabels(["16", "32", "64"])
         ax.minorticks_off()
         ax.grid(True, which="both", alpha=0.2)
     axes[0].set_ylabel(r"relative nodal error $e_{0,h}$")
