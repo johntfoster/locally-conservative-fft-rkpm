@@ -1,0 +1,1935 @@
+{
+  "equations": [
+    {
+      "label": "eq:darcy",
+      "title": "Gravity-free Darcy boundary-value problem",
+      "implementations": [],
+      "verification_category": "implementation",
+      "note": "Continuous strong PDE and boundary data, not a pointwise PDE evaluator. The implemented weak discretization is mapped at eq:mixed-weak and its boundary constraints at eq:cwf-quotient. Periodic examples fix the mean instead of imposing Dirichlet data.",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 13
+      }
+    },
+    {
+      "label": "eq:rkpm-approx",
+      "title": "RK reconstruction and shape weights",
+      "implementations": [
+        {
+          "file": "rkpm/kernel.py",
+          "line": 162,
+          "line_end": 163,
+          "object": "Direct RK",
+          "method": "shape_functions",
+          "role": "Evaluate Pᵀb and multiply by the window and particle volume.",
+          "confidence": "high",
+          "anchor_text": "c = np.einsum(\"mnk,mk->mn\", P, b)                # (m, smax)"
+        },
+        {
+          "file": "rkpm/cwf.py",
+          "line": 148,
+          "line_end": 148,
+          "object": "Direct CWF-II",
+          "method": "solve",
+          "role": "Apply the RK interpolation matrix to smooth coefficients; this line also adds the cell correction.",
+          "confidence": "high",
+          "anchor_text": "pressure = np.asarray(state['op']['S'] @ c).ravel() + o"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 215,
+          "line_end": 215,
+          "object": "FC lattice",
+          "method": "evaluate(value)",
+          "role": "Evaluate the corrected-kernel reconstruction on the embedded lattice.",
+          "confidence": "high",
+          "anchor_text": "out[\"value\"] = chi * sum(b[p, 0] * C[p] for p in range(s))"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 37
+      }
+    },
+    {
+      "label": "eq:correction",
+      "title": "Polynomial correction",
+      "implementations": [
+        {
+          "file": "rkpm/kernel.py",
+          "line": 149,
+          "line_end": 160,
+          "object": "Direct RK",
+          "method": "shape_functions",
+          "role": "Solve M b=P(0), with documented ill-conditioning fallback.",
+          "confidence": "high",
+          "anchor_text": "b = np.linalg.solve(M, rhs)[:, :, 0]"
+        },
+        {
+          "file": "rkpm/kernel.py",
+          "line": 162,
+          "line_end": 162,
+          "object": "Direct RK",
+          "method": "shape_functions",
+          "role": "Contract the monomials with the correction vector.",
+          "confidence": "high",
+          "anchor_text": "c = np.einsum(\"mnk,mk->mn\", P, b)                # (m, smax)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 175,
+          "line_end": 188,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Batched inverse times P(0), with the outside-domain mask.",
+          "confidence": "high",
+          "anchor_text": "Minv = np.linalg.inv(Mp)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 47
+      }
+    },
+    {
+      "label": "eq:moment",
+      "title": "RK moment matrix",
+      "implementations": [
+        {
+          "file": "rkpm/kernel.py",
+          "line": 140,
+          "line_end": 142,
+          "object": "Direct RK",
+          "method": "shape_functions",
+          "role": "Sum V φ P Pᵀ over compact supports.",
+          "confidence": "high",
+          "anchor_text": "w = phi * vol                                    # (m, smax)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 162,
+          "line_end": 168,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Convolve moment kernels with V; substitute identity outside the domain.",
+          "confidence": "high",
+          "anchor_text": "vhat = self.fft(self.volume)"
+        },
+        {
+          "file": "validation/scripts/check_perturbed_sensitivity.py",
+          "line": 40,
+          "line_end": 40,
+          "object": "Boundary support diagnostics",
+          "method": "boundary_support.stats",
+          "role": "Evaluate moment matrices at boundary trace and quadrature points for conditioning diagnostics.",
+          "confidence": "high",
+          "anchor_text": "M = np.einsum('mnk,mnl,mn->mkl', basis(r), basis(r), w * vol)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 54
+      }
+    },
+    {
+      "label": "eq:reproducing",
+      "title": "Polynomial reproduction identity",
+      "implementations": [
+        {
+          "file": "tests/test_reproduction.py",
+          "line": 51,
+          "line_end": 52,
+          "object": "Numerical check",
+          "method": "test_linear_reproduction",
+          "role": "Medium-confidence mapping: Evaluate the degree-one reproduction residual S X-X at particles, rather than proving the identity for arbitrary points or polynomial degree.",
+          "confidence": "medium",
+          "anchor_text": "residual = np.einsum(\"jk,kq->jq\", S, X) - X"
+        },
+        {
+          "file": "tests/test_reproduction.py",
+          "line": 43,
+          "line_end": 43,
+          "object": "Numerical check",
+          "method": "test_partition_of_unity",
+          "role": "Medium-confidence mapping: Evaluate the constant component of the reproduction identity at particles.",
+          "confidence": "medium",
+          "anchor_text": "assert np.max(np.abs(S.sum(axis=1) - 1.0)) < TOL"
+        }
+      ],
+      "verification_category": "analytical",
+      "note": "Only the implemented linear basis is checked. These are numerical checks, not symbolic derivations. Higher polynomial degrees are not claimed.",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 59
+      }
+    },
+    {
+      "label": "eq:partition",
+      "title": "Conforming nodal cells",
+      "implementations": [
+        {
+          "file": "rkpm/domains.py",
+          "line": 101,
+          "line_end": 107,
+          "object": "Midpoint cells",
+          "method": "_domains_1d",
+          "role": "Medium-confidence mapping: Construct midpoint faces and cell lengths in one dimension.",
+          "confidence": "medium",
+          "anchor_text": "edges = np.empty(n + 1)"
+        },
+        {
+          "file": "rkpm/domains.py",
+          "line": 209,
+          "line_end": 215,
+          "object": "Clipped Voronoi cells",
+          "method": "_domains_2d",
+          "role": "Medium-confidence mapping: Intersect neighbor bisector half-planes with the box to construct the two-dimensional partition.",
+          "confidence": "medium",
+          "anchor_text": "polygon = box.copy()"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "These construct the stated partition; they do not evaluate the abstract set identities themselves.",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 77
+      }
+    },
+    {
+      "label": "eq:space",
+      "title": "Enriched approximation space",
+      "implementations": [],
+      "verification_category": "implementation",
+      "note": "Abstract sum of function spaces, not an executable expression. The coefficient blocks are assembled at eq:mixed-weak; total pressure is evaluated at eq:pdecomposition.",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 95
+      }
+    },
+    {
+      "label": "eq:pzero",
+      "title": "Piecewise-constant basis",
+      "implementations": [],
+      "verification_category": "implementation",
+      "note": "Definition of indicator functions on continuous cells. There is no general point-in-cell indicator evaluator; cell coefficients are stored by owner. Boundary owner selectors and jumps realize their sampled action (eq:cwf-boundary and eq:jump-average).",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 101
+      }
+    },
+    {
+      "label": "eq:pdecomposition",
+      "title": "Total nodal pressure",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 148,
+          "line_end": 148,
+          "object": "Direct CWF-II",
+          "method": "solve",
+          "role": "Evaluate S p+c (code names smooth coefficients c and cell coefficients o).",
+          "confidence": "high",
+          "anchor_text": "pressure = np.asarray(state['op']['S'] @ c).ravel() + o"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 255,
+          "line_end": 256,
+          "object": "Bounded FC",
+          "method": "pressure",
+          "role": "Apply FC interpolation to smooth coefficients and add the physical cell correction.",
+          "confidence": "high",
+          "anchor_text": "return self.from_box(self.lattice.evaluate(self.to_box(z[:self.N]),"
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 301,
+          "line_end": 305,
+          "object": "Periodic CPU",
+          "method": "pressure",
+          "role": "FFT and independent direct periodic reconstruction paths.",
+          "confidence": "high",
+          "anchor_text": "p, c = np.asarray(z).reshape(2, self.n, self.n)"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 210,
+          "line_end": 211,
+          "object": "Periodic NumPy/CuPy",
+          "method": "pressure",
+          "role": "Backend-native RK value plus cell correction.",
+          "confidence": "high",
+          "anchor_text": "p, c = z.reshape(2, self.n, self.n)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 108
+      }
+    },
+    {
+      "label": "eq:jump-average",
+      "title": "Oriented jumps and arithmetic averages",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 68,
+          "line_end": 72,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Construct (+1,-1) face incidence and average normal Darcy operators. Averaging here includes mobility and normal contraction.",
+          "confidence": "high",
+          "anchor_text": "jump = csr_matrix((np.tile([1., -1.], m),"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 188,
+          "line_end": 188,
+          "object": "Bounded FC",
+          "method": "_face_jump",
+          "role": "Evaluate masked nearest-neighbor cell jumps.",
+          "confidence": "high",
+          "anchor_text": "return self.face[q] * (c - np.roll(c, -1, axis=q))"
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 88,
+          "line_end": 96,
+          "object": "Periodic CPU",
+          "method": "_jump / _average",
+          "role": "Evaluate jump and arithmetic average by periodic shifts.",
+          "confidence": "high",
+          "anchor_text": "return c - np.roll(c, -1, axis=q)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/enriched_formulation.tex",
+        "line": 126
+      }
+    },
+    {
+      "label": "eq:nodal-quadrature",
+      "title": "Nodal quadrature",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 84,
+          "line_end": 84,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Evaluate nodal source quadrature in both smooth and P0 test spaces.",
+          "confidence": "high",
+          "anchor_text": "b = np.concatenate([op['S'].T @ (V * f), V * f])"
+        },
+        {
+          "file": "rkpm/nsni.py",
+          "line": 137,
+          "line_end": 137,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Evaluate the mobility-weighted nodal gradient contraction.",
+          "confidence": "high",
+          "anchor_text": "K0 += Gtest[q].T @ diags(V * tensor[:, q, r]) @ G[r]"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 7
+      }
+    },
+    {
+      "label": "eq:integration-constraint",
+      "title": "Integrated test-gradient constraint",
+      "implementations": [
+        {
+          "file": "rkpm/nsni.py",
+          "line": 125,
+          "line_end": 131,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Compute boundary target and corrected test gradients.",
+          "confidence": "high",
+          "anchor_text": "weighted_normal = (np.asarray(domains['face_length'])[bf, None]"
+        },
+        {
+          "file": "tests/test_named_formulation.py",
+          "line": 57,
+          "line_end": 57,
+          "object": "Numerical check",
+          "method": "test_vc_is_test_only_and_satisfies_integration_constraint",
+          "role": "Evaluate Gtestᵀ V−t directly on a perturbed cloud.",
+          "confidence": "high",
+          "anchor_text": "assert np.max(np.abs(op['Gtest'][q].T @ dom['volume'] - op['integration_target'][:, q])) < 1.e-12"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "The support-local correction realizes the identity; the numerical check explicitly evaluates its residual.",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 21
+      }
+    },
+    {
+      "label": "eq:nsni-test-correction",
+      "title": "Support-local test-gradient correction",
+      "implementations": [
+        {
+          "file": "rkpm/nsni.py",
+          "line": 128,
+          "line_end": 131,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Divide the integration mismatch by support volume and add Δδ on the test side.",
+          "confidence": "high",
+          "anchor_text": "support_volume = np.asarray(R.T @ V).ravel()"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 159,
+          "line_end": 163,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "Compute column sums with FC adjoints and support volume by indicator convolution, then form δ.",
+          "confidence": "high",
+          "anchor_text": "column = np.stack([self.from_box(lat.adjoint(gradient=np.stack("
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 48
+      }
+    },
+    {
+      "label": "eq:nsni-support-indicator",
+      "title": "Closed support indicator",
+      "implementations": [
+        {
+          "file": "rkpm/nsni.py",
+          "line": 119,
+          "line_end": 122,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Build the sparse support indicator with the shared edge tolerance.",
+          "confidence": "high",
+          "anchor_text": "pairs = cKDTree(X).query_ball_point(X, radius * (1. + SUPPORT_TOLERANCE))"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 136,
+          "line_end": 136,
+          "object": "FC lattice",
+          "method": "_build_kernels",
+          "role": "Tabulate Δ on wrapped lattice offsets; includes the support boundary within relative tolerance 1e-12.",
+          "confidence": "high",
+          "anchor_text": "self.support_indicator = (z <= 1.0 + SUPPORT_TOLERANCE).astype(float)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 58
+      }
+    },
+    {
+      "label": "eq:nsni-implicit",
+      "title": "Implicit gradient and spatial derivative",
+      "implementations": [
+        {
+          "file": "rkpm/nsni.py",
+          "line": 63,
+          "line_end": 71,
+          "object": "Direct NSNI",
+          "method": "implicit_gradient",
+          "role": "Evaluate negative inverse-moment gradient correction, its derivative, U and H. Code H[q][r]=∂r Uq; printed matrix entry is (r,q).",
+          "confidence": "high",
+          "anchor_text": "U, H = [], []"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 181,
+          "line_end": 182,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Compute β and its spatial derivatives for the FC path.",
+          "confidence": "high",
+          "anchor_text": "b = Minv @ rhs                                            # (n, s, d+1)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 221,
+          "line_end": 226,
+          "object": "FC lattice",
+          "method": "evaluate(implicit,hessian)",
+          "role": "Apply implicit gradient and its derivative through corrected convolution fields.",
+          "confidence": "high",
+          "anchor_text": "out[\"implicit\"] = chi * np.stack(["
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 88,
+          "line_end": 90,
+          "object": "Periodic NumPy/CuPy",
+          "method": "_hessian",
+          "role": "Batched NumPy/CuPy evaluation of the implicit-gradient derivative; not the ordinary RK Hessian.",
+          "confidence": "high",
+          "anchor_text": "return self.xp.stack([self.xp.stack(["
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 79
+      }
+    },
+    {
+      "label": "eq:nsni-moments",
+      "title": "Diagonal cell moments",
+      "implementations": [
+        {
+          "file": "rkpm/nsni.py",
+          "line": 99,
+          "line_end": 103,
+          "object": "Direct NSNI",
+          "method": "cell_second_moments",
+          "role": "Accumulate the divergence-theorem formula using boundary quadrature, including oblique Voronoi edges.",
+          "confidence": "high",
+          "anchor_text": "offsets = np.asarray(domains['face_center']) - X[owners]"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 131,
+          "line_end": 131,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "Use h⁴/12 for square centered cells only.",
+          "confidence": "high",
+          "anchor_text": "self.moment = self.h**4 / 12."
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 67,
+          "line_end": 67,
+          "object": "Periodic CPU",
+          "method": "__init__",
+          "role": "Periodic square-cell specialization h⁴/12.",
+          "confidence": "high",
+          "anchor_text": "self.moment = self.h**4 / 12."
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 94
+      }
+    },
+    {
+      "label": "eq:nsni-volume",
+      "title": "VC–NSNI volume matrix",
+      "implementations": [
+        {
+          "file": "rkpm/nsni.py",
+          "line": 137,
+          "line_end": 141,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Assemble Gtestᵀ VΛG and Hᵀ ZΛH; moment index weights the implicit component.",
+          "confidence": "high",
+          "anchor_text": "K0 += Gtest[q].T @ diags(V * tensor[:, q, r]) @ G[r]"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 205,
+          "line_end": 216,
+          "object": "Bounded FC",
+          "method": "apply",
+          "role": "Medium-confidence mapping: Scalar square-cell FC action, including test-side VC support correction. Includes additional face adjoint coupling in the combined gradient field.",
+          "confidence": "medium",
+          "anchor_text": "flow = self.kbox * lat.volume * grad                       # V k grad p"
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 174,
+          "line_end": 180,
+          "object": "Periodic CPU",
+          "method": "assemble",
+          "role": "Medium-confidence mapping: Independent direct periodic scalar specialization, with zero VC correction.",
+          "confidence": "medium",
+          "anchor_text": "cc += self.volume * g.T @ weight @ g"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 132,
+          "line_end": 134,
+          "object": "Periodic NumPy/CuPy",
+          "method": "apply",
+          "role": "Medium-confidence mapping: Periodic backend action; adjoint also includes the face jump coupling.",
+          "confidence": "medium",
+          "anchor_text": "test.append(self.volume * kg - self.h * k * .5 * (jump + xp.roll(jump, 1, axis=q)))"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 106
+      }
+    },
+    {
+      "label": "eq:penalty-scaling",
+      "title": "Mobility-weighted interior penalty",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 73,
+          "line_end": 75,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Compute h_e from neighboring cell volumes and face measure, then η nᵀavg(Λ)n/h_e.",
+          "confidence": "high",
+          "anchor_text": "h = .5 * (V[ii] + V[jj]) / measure"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 135,
+          "line_end": 136,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "Masked scalar uniform-square specialization.",
+          "confidence": "high",
+          "anchor_text": "self.tau = [self.eta * .5 * (self.kbox + np.roll(self.kbox, -1, axis=q)) / self.h"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 129,
+          "line_end": 129,
+          "object": "Periodic NumPy/CuPy",
+          "method": "apply",
+          "role": "Periodic scalar penalty η avg(k)/h.",
+          "confidence": "high",
+          "anchor_text": "tau = self.penalty / self.h * .5 * (k + xp.roll(k, -1, axis=q))"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "The SCNI baseline penalty is not mobility-weighted and is deliberately not mapped as this equation.",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 130
+      }
+    },
+    {
+      "label": "eq:cwf-boundary",
+      "title": "CWF-II consistency and boundary load",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 93,
+          "line_end": 99,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Subtract both CWF consistency terms and the prescribed-pressure load. No boundary penalty.",
+          "confidence": "high",
+          "anchor_text": "Acc -= Sb.T @ Wb @ Fb + Fb.T @ Wb @ Sb"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 145,
+          "line_end": 147,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "Store sparse off-lattice boundary consistency blocks.",
+          "confidence": "high",
+          "anchor_text": "self.boundary_cc = -(Sb.T @ Wb @ Fb + Fb.T @ Wb @ Sb).tocsr()"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 169,
+          "line_end": 170,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "Add the prescribed-pressure boundary load to the FC smooth load.",
+          "confidence": "high",
+          "anchor_text": "rhs_c = self.from_box(lat.adjoint(value=self.to_box(self.V * self.f)))"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 140
+      }
+    },
+    {
+      "label": "eq:mixed-weak",
+      "title": "Enriched weak form and source",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 77,
+          "line_end": 84,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Assemble the adjoint and balance couplings, jump penalty, NSNI block and nodal loads.",
+          "confidence": "high",
+          "anchor_text": "Aco = -avg.T @ W @ jump"
+        },
+        {
+          "file": "rkpm/cwf.py",
+          "line": 93,
+          "line_end": 109,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Add boundary terms and combine the enriched blocks A_*.",
+          "confidence": "high",
+          "anchor_text": "Acc -= Sb.T @ Wb @ Fb + Fb.T @ Wb @ Sb"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 205,
+          "line_end": 221,
+          "object": "Bounded FC",
+          "method": "apply",
+          "role": "Bounded scalar FC action: volume, stabilization, both face couplings, penalty and sparse boundary blocks.",
+          "confidence": "high",
+          "anchor_text": "flow = self.kbox * lat.volume * grad                       # V k grad p"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 169,
+          "line_end": 171,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "FC source and boundary load.",
+          "confidence": "high",
+          "anchor_text": "rhs_c = self.from_box(lat.adjoint(value=self.to_box(self.V * self.f)))"
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 174,
+          "line_end": 181,
+          "object": "Periodic CPU",
+          "method": "assemble",
+          "role": "Medium-confidence mapping: Independent periodic direct specialization with no physical boundary.",
+          "confidence": "medium",
+          "anchor_text": "cc += self.volume * g.T @ weight @ g"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 126,
+          "line_end": 134,
+          "object": "Periodic NumPy/CuPy",
+          "method": "apply",
+          "role": "Medium-confidence mapping: Batched periodic scalar action; VC correction is zero and physical boundary is absent.",
+          "confidence": "medium",
+          "anchor_text": "jump = c - xp.roll(c, -1, axis=q)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 161
+      }
+    },
+    {
+      "label": "eq:cwf-quotient",
+      "title": "Constrained total-trace and mean system",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 103,
+          "line_end": 112,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Build T, e_V=(V,0), the bordered matrix and its right-hand side.",
+          "confidence": "high",
+          "anchor_text": "T = hstack([St, Pt], format='csr')"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 152,
+          "line_end": 154,
+          "object": "Bounded FC",
+          "method": "__init__",
+          "role": "Build total-trace and smooth-mean constraint rows.",
+          "confidence": "high",
+          "anchor_text": "self.T = hstack([St, Pt], format='csr')"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 224,
+          "line_end": 226,
+          "object": "Bounded FC",
+          "method": "apply_augmented",
+          "role": "Apply [A Cᵀ; C 0] to the pressure and reaction vectors.",
+          "confidence": "high",
+          "anchor_text": "z = y[:2 * self.N]"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 176
+      }
+    },
+    {
+      "label": "eq:cwf-reaction-flux",
+      "title": "Boundary Darcy flux plus distributed reaction",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 169,
+          "line_end": 170,
+          "object": "Direct CWF-II",
+          "method": "boundary_fluxes",
+          "role": "Evaluate negative Darcy boundary flux plus the group reaction weighted by |f|/L_ell.",
+          "confidence": "high",
+          "anchor_text": "return (-bd['weights'].astype(np.longdouble) * np.asarray(bd['flux'].astype(np.longdouble) @ np.asarray(c, dtype=np.longdouble)).ravel()"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 240,
+          "line_end": 241,
+          "object": "Bounded FC",
+          "method": "boundary_fluxes",
+          "role": "Double-precision bounded FC reaction-flux formula.",
+          "confidence": "high",
+          "anchor_text": "return (-bd['weights'] * (bd['flux'] @ z[:self.N])"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 189
+      }
+    },
+    {
+      "label": "eq:local-balance",
+      "title": "Shared face flux and cell balance",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 155,
+          "line_end": 157,
+          "object": "Direct CWF-II",
+          "method": "interface_fluxes",
+          "role": "Evaluate |e|[-avg(Λ∇p)·n+τ jump(c)] in extended precision.",
+          "confidence": "high",
+          "anchor_text": "return state['measure'].astype(np.longdouble) * ("
+        },
+        {
+          "file": "rkpm/cwf.py",
+          "line": 175,
+          "line_end": 177,
+          "object": "Direct CWF-II",
+          "method": "balance",
+          "role": "Scatter outward face flux, add boundary reaction flux, subtract V q.",
+          "confidence": "high",
+          "anchor_text": "R = np.asarray(state['jump'].T @ F).ravel() - state['V'] * state['source']"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 234,
+          "line_end": 248,
+          "object": "Bounded FC",
+          "method": "interface_fluxes / balance",
+          "role": "Bounded FC scalar lattice specialization, including physical boundary fluxes.",
+          "confidence": "high",
+          "anchor_text": "return np.stack([h * self.face[q] * ("
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 193,
+          "line_end": 201,
+          "object": "Periodic CPU",
+          "method": "fluxes / balance",
+          "role": "Periodic CPU specialization; no boundary flux term.",
+          "confidence": "high",
+          "anchor_text": "return np.stack([self.h * (-self._average(k * grad[q], q)"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 203,
+          "line_end": 207,
+          "object": "Periodic NumPy/CuPy",
+          "method": "fluxes",
+          "role": "Batched periodic flux evaluation.",
+          "confidence": "high",
+          "anchor_text": "kg = k * gradient[q]"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 218
+      }
+    },
+    {
+      "label": "eq:antisymmetry",
+      "title": "Opposite outward pressure fluxes",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 175,
+          "line_end": 175,
+          "object": "Direct CWF-II",
+          "method": "balance",
+          "role": "Signed incidence scatters one face flux to its two owners with opposite signs.",
+          "confidence": "high",
+          "anchor_text": "R = np.asarray(state['jump'].T @ F).ravel() - state['V'] * state['source']"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 246,
+          "line_end": 246,
+          "object": "Bounded FC",
+          "method": "balance",
+          "role": "Outgoing face minus incoming shifted face; boundary added on subsequent lines.",
+          "confidence": "high",
+          "anchor_text": "R = self.from_box(sum(F[q] - np.roll(F[q], 1, axis=q) for q in range(2))) - self.V * self.f"
+        },
+        {
+          "file": "rkpm/transfer.py",
+          "line": 110,
+          "line_end": 116,
+          "object": "Baseline numerical check",
+          "method": "flux_antisymmetry_error",
+          "role": "Medium-confidence mapping: Recompute the SCNI baseline flux under reversed orientation; this does not verify the named CWF path.",
+          "confidence": "medium",
+          "anchor_text": "swapped = dict(state)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 231
+      }
+    },
+    {
+      "label": "eq:residual",
+      "title": "Recomputed cell residual",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 174,
+          "line_end": 181,
+          "object": "Direct CWF-II",
+          "method": "balance",
+          "role": "Recompute all face and reaction fluxes and subtract cell sources; also compute normalized residual.",
+          "confidence": "high",
+          "anchor_text": "F = interface_fluxes(state, c, o)"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 245,
+          "line_end": 252,
+          "object": "Bounded FC",
+          "method": "balance",
+          "role": "Recompute bounded FC fluxes and boundary reactions independently of the operator application.",
+          "confidence": "high",
+          "anchor_text": "F = self.interface_fluxes(z)"
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 198,
+          "line_end": 201,
+          "object": "Periodic CPU",
+          "method": "balance",
+          "role": "Periodic direct/FFT face divergence minus source.",
+          "confidence": "high",
+          "anchor_text": "flux = self.fluxes(z, k, backend)"
+        },
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 78,
+          "line_end": 80,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Recompute periodic pressure balance from the current pressure solution.",
+          "confidence": "high",
+          "anchor_text": "flux = spectral.fluxes(z, k) if solver != 'sparse-lu' else host.fluxes(z, k, 'direct')"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 238
+      }
+    },
+    {
+      "label": "eq:global-balance",
+      "title": "Net physical outflow equals total source",
+      "implementations": [
+        {
+          "file": "tests/test_named_formulation.py",
+          "line": 95,
+          "line_end": 95,
+          "object": "Named-path numerical check",
+          "method": "test_heterogeneous_anisotropic_balance_includes_boundary_reactions",
+          "role": "Explicitly compare total boundary reaction flux and nodal source for a solved named-path tensor problem.",
+          "confidence": "high",
+          "anchor_text": "assert abs(corrected.sum() - (st['V']*st['source']).sum()) < 1.e-8"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "Numerical identity check; not an analytical proof or physical validation.",
+      "manuscript_source": {
+        "file": "paper/sections/nodal_integration.tex",
+        "line": 245
+      }
+    },
+    {
+      "label": "eq:saturation-balance",
+      "title": "Conservative saturation update",
+      "implementations": [
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 85,
+          "line_end": 94,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Medium-confidence mapping: Forward-Euler periodic specialization with porosity and water wells. Physical-boundary term is absent.",
+          "confidence": "medium",
+          "anchor_text": "water_divergence = xp.zeros_like(saturation)"
+        },
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 143,
+          "line_end": 155,
+          "object": "Buckley–Leverett",
+          "method": "main",
+          "role": "Medium-confidence mapping: One-dimensional open-column specialization with constant positive Darcy velocity, porosity and inlet/outlet water flux.",
+          "confidence": "medium",
+          "anchor_text": "flux_w = np.empty(n + 1)"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "The general bounded multidimensional water equation is not implemented as a single solver; these are the two implemented specializations.",
+      "manuscript_source": {
+        "file": "paper/sections/transport.tex",
+        "line": 15
+      }
+    },
+    {
+      "label": "eq:phase-flux",
+      "title": "Fractional-flow upwinding",
+      "implementations": [
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 87,
+          "line_end": 89,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Choose upstream fractional flow from the face sign; evaluate one water flux per face.",
+          "confidence": "high",
+          "anchor_text": "upstream = xp.where(flux[q] >= 0, fractional_flow, xp.roll(fractional_flow, -1, axis=q))"
+        },
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 144,
+          "line_end": 146,
+          "object": "Buckley–Leverett",
+          "method": "main",
+          "role": "Medium-confidence mapping: Positive-flow column: inlet fraction and left-cell fractions at interior/outlet faces.",
+          "confidence": "medium",
+          "anchor_text": "flux_w[0] = velocity * fractional_flow(s_in)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/transport.tex",
+        "line": 23
+      }
+    },
+    {
+      "label": "eq:phase-antisymmetry",
+      "title": "Conservative water-face scatter",
+      "implementations": [
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 88,
+          "line_end": 89,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Use the identical water flux in outgoing and shifted incoming divergence contributions.",
+          "confidence": "high",
+          "anchor_text": "water_flux = flux[q] * upstream"
+        },
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 148,
+          "line_end": 148,
+          "object": "Buckley–Leverett",
+          "method": "main",
+          "role": "The same one-dimensional water flux enters adjacent cell differences.",
+          "confidence": "high",
+          "anchor_text": "saturation = saturation - step / (PHI * V) * (flux_w[1:] - flux_w[:-1])"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/transport.tex",
+        "line": 29
+      }
+    },
+    {
+      "label": "eq:phase-global",
+      "title": "Water inventory versus supply and discharge",
+      "implementations": [
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 90,
+          "line_end": 94,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Medium-confidence mapping: Accumulate water source separately from inventory change; periodic boundaries give no physical discharge term.",
+          "confidence": "medium",
+          "anchor_text": "water_source = injection + production * fractional_flow"
+        },
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 154,
+          "line_end": 155,
+          "object": "Buckley–Leverett",
+          "method": "main",
+          "role": "Accumulate column inventory and independent net physical-boundary water supply.",
+          "confidence": "high",
+          "anchor_text": "inventory.append(float(np.sum(PHI * V * saturation)))"
+        },
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 182,
+          "line_end": 184,
+          "object": "Buckley–Leverett",
+          "method": "main",
+          "role": "Compare inventory change against accumulated boundary flux.",
+          "confidence": "high",
+          "anchor_text": "drift = inventory - inventory[0] - cumulative"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/transport.tex",
+        "line": 36
+      }
+    },
+    {
+      "label": "eq:cfl",
+      "title": "Fractional-flow CFL restriction",
+      "implementations": [
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 81,
+          "line_end": 84,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Medium-confidence mapping: Compute outgoing flow including production; use common pore volume and the maximum outgoing rate, plus Courant and final-time limits. The derivative bound is computed at line 48.",
+          "confidence": "medium",
+          "anchor_text": "outflow = -host.volume * production"
+        },
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 48,
+          "line_end": 48,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Quadratic fractional-flow derivative bound for the periodic viscosity ratio.",
+          "confidence": "high",
+          "anchor_text": "slope_bound = (viscosity_ratio + 1)**2 / (2 * viscosity_ratio)"
+        },
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 110,
+          "line_end": 111,
+          "object": "Buckley–Leverett",
+          "method": "main",
+          "role": "Medium-confidence mapping: Constant positive-flow column specialization; slope is sampled numerically.",
+          "confidence": "medium",
+          "anchor_text": "slope_max = float(np.max(np.abs(fractional_flow_slope(np.linspace(SWR, 1.0 - SOR, 2001)))))"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/transport.tex",
+        "line": 59
+      }
+    },
+    {
+      "label": "eq:fc-chi",
+      "title": "Embedded-domain characteristic field",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 310,
+          "line_end": 313,
+          "object": "FC lattice",
+          "method": "embedded_unit_box",
+          "role": "Set χ=1 inside the physical unit box and zero in the padding.",
+          "confidence": "high",
+          "anchor_text": "chi = np.zeros(shape)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 95,
+          "line_end": 102,
+          "object": "FC lattice",
+          "method": "__init__",
+          "role": "Default χ=1 for periodic domains and form V=h^dχ.",
+          "confidence": "high",
+          "anchor_text": "self.chi = (np.ones(self.shape) if chi is None"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 37
+      }
+    },
+    {
+      "label": "eq:fc-convolution",
+      "title": "Circular convolution",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 197,
+          "line_end": 198,
+          "object": "FC lattice",
+          "method": "convolved",
+          "role": "Evaluate circular convolutions by FFT kernel products; this routine convolves V times the coefficient field.",
+          "confidence": "high",
+          "anchor_text": "dhat = self.fft(self.volume * np.asarray(coefficients).reshape(self.shape))"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 266,
+          "line_end": 267,
+          "object": "FC lattice",
+          "method": "support_sum",
+          "role": "General indicator-kernel convolution or reflected-kernel transpose.",
+          "confidence": "high",
+          "anchor_text": "hat = self.support_hat.conj() if transpose else self.support_hat"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 49
+      }
+    },
+    {
+      "label": "eq:fc-kernel",
+      "title": "Fixed monomial-window kernels",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 134,
+          "line_end": 138,
+          "object": "FC lattice",
+          "method": "_build_kernels",
+          "role": "Tabulate K=P φ and ∇K on wrapped lattice offsets.",
+          "confidence": "high",
+          "anchor_text": "K = P * phi[..., None]"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 67
+      }
+    },
+    {
+      "label": "eq:fc-shape",
+      "title": "Corrected shape and convolution moment",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 163,
+          "line_end": 168,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Moment kernel convolutions with V, plus identity outside Ω.",
+          "confidence": "high",
+          "anchor_text": "M = self.ifft(spfft.fftn(self.moment_kernel, axes=axes) * vhat)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 181,
+          "line_end": 188,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Compute masked inverse-moment correction.",
+          "confidence": "high",
+          "anchor_text": "b = Minv @ rhs                                            # (n, s, d+1)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 215,
+          "line_end": 215,
+          "object": "FC lattice",
+          "method": "evaluate(value)",
+          "role": "Medium-confidence mapping: Apply the corrected shape weights to coefficients; individual entries can be sampled by unit impulses in dense_operators.",
+          "confidence": "medium",
+          "anchor_text": "out[\"value\"] = chi * sum(b[p, 0] * C[p] for p in range(s))"
+        },
+        {
+          "file": "rkpm/kernel.py",
+          "line": 162,
+          "line_end": 163,
+          "object": "Direct RK",
+          "method": "shape_functions",
+          "role": "Medium-confidence mapping: Direct unmasked RK shape weights, the independent reference for physical nodes.",
+          "confidence": "medium",
+          "anchor_text": "c = np.einsum(\"mnk,mk->mn\", P, b)                # (m, smax)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 78
+      }
+    },
+    {
+      "label": "eq:fc-interpolation",
+      "title": "Convolution interpolation",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 215,
+          "line_end": 215,
+          "object": "FC lattice",
+          "method": "evaluate(value)",
+          "role": "Combine K*(Vu) pointwise with b and χ.",
+          "confidence": "high",
+          "anchor_text": "out[\"value\"] = chi * sum(b[p, 0] * C[p] for p in range(s))"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 101,
+          "line_end": 102,
+          "object": "Periodic NumPy/CuPy",
+          "method": "value",
+          "role": "Periodic NumPy/CuPy specialization with χ=1.",
+          "confidence": "high",
+          "anchor_text": "C, _ = self.convolved(p)"
+        },
+        {
+          "file": "rkpm/cwf.py",
+          "line": 148,
+          "line_end": 148,
+          "object": "Direct CWF-II",
+          "method": "solve",
+          "role": "Medium-confidence mapping: Independent direct interpolation S p; same line also adds the P0 correction.",
+          "confidence": "medium",
+          "anchor_text": "pressure = np.asarray(state['op']['S'] @ c).ravel() + o"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 92
+      }
+    },
+    {
+      "label": "eq:fc-gradient",
+      "title": "Direct gradient from corrected kernels",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 164,
+          "line_end": 168,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Compute derivative moment convolutions.",
+          "confidence": "high",
+          "anchor_text": "dM = self.ifft(spfft.fftn(self.moment_kernel_grad, axes=axes) * vhat)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 181,
+          "line_end": 182,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Compute b and ∇b=-M^-1(∇M)b.",
+          "confidence": "high",
+          "anchor_text": "b = Minv @ rhs                                            # (n, s, d+1)"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 217,
+          "line_end": 219,
+          "object": "FC lattice",
+          "method": "evaluate(gradient)",
+          "role": "Evaluate ∇b C+b ∇C.",
+          "confidence": "high",
+          "anchor_text": "out[\"gradient\"] = chi * np.stack(["
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 83,
+          "line_end": 84,
+          "object": "Periodic NumPy/CuPy",
+          "method": "_gradient",
+          "role": "Periodic array-backend specialization.",
+          "confidence": "high",
+          "anchor_text": "return self.xp.stack([sum(self.db[p, 0, r] * C[p] + self.b[p, 0] * dC[p, r] for p in range(s))"
+        },
+        {
+          "file": "rkpm/kernel.py",
+          "line": 175,
+          "line_end": 183,
+          "object": "Direct RK",
+          "method": "shape_functions",
+          "role": "Medium-confidence mapping: Direct derivative of the unmasked shape weights used for reference.",
+          "confidence": "medium",
+          "anchor_text": "tmp = np.einsum(\"mljq,mj->mlq\", dM, b)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 119
+      }
+    },
+    {
+      "label": "eq:fc-implicit",
+      "title": "Corrected-kernel implicit gradient derivative",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 179,
+          "line_end": 188,
+          "object": "FC lattice",
+          "method": "_build_corrections",
+          "role": "Use negative monomial-gradient RHS; compute β and ∂β.",
+          "confidence": "high",
+          "anchor_text": "for q in range(d):"
+        },
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 221,
+          "line_end": 226,
+          "object": "FC lattice",
+          "method": "evaluate(implicit,hessian)",
+          "role": "Combine convolution fields into U and H, indexed [implicit component, derivative direction].",
+          "confidence": "high",
+          "anchor_text": "out[\"implicit\"] = chi * np.stack(["
+        },
+        {
+          "file": "rkpm/nsni.py",
+          "line": 63,
+          "line_end": 71,
+          "object": "Direct NSNI",
+          "method": "implicit_gradient",
+          "role": "Medium-confidence mapping: Independent direct support-sum U and H reference.",
+          "confidence": "medium",
+          "anchor_text": "U, H = [], []"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 88,
+          "line_end": 90,
+          "object": "Periodic NumPy/CuPy",
+          "method": "_hessian",
+          "role": "Periodic array-backend H evaluation.",
+          "confidence": "high",
+          "anchor_text": "return self.xp.stack([self.xp.stack(["
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 142
+      }
+    },
+    {
+      "label": "eq:fc-generic",
+      "title": "Common corrected-convolution operator family",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 209,
+          "line_end": 226,
+          "object": "FC lattice",
+          "method": "evaluate",
+          "role": "Share one set of value/derivative convolution fields among interpolation, direct/implicit gradients and H.",
+          "confidence": "high",
+          "anchor_text": "C, dC = self.convolved(coefficients)"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 73,
+          "line_end": 77,
+          "object": "Periodic NumPy/CuPy",
+          "method": "convolved",
+          "role": "Batched periodic forward/inverse transforms for the common fields.",
+          "confidence": "high",
+          "anchor_text": "ph = self.fft(self.volume * p)"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "The implementation enumerates the operator families; it does not expose an arbitrary user-supplied A/B operator interface.",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 155
+      }
+    },
+    {
+      "label": "eq:fc-adjoint",
+      "title": "Reflected-kernel transposed operators",
+      "implementations": [
+        {
+          "file": "rkpm/fcrkpm.py",
+          "line": 245,
+          "line_end": 262,
+          "object": "FC lattice",
+          "method": "adjoint",
+          "role": "Group pointwise coefficients by kernel, multiply transforms by conjugate kernels, sum and invert.",
+          "confidence": "high",
+          "anchor_text": "for p in range(s):"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 109,
+          "line_end": 118,
+          "object": "Periodic NumPy/CuPy",
+          "method": "adjoint",
+          "role": "Periodic batched gradient/H adjoint with conjugate kernels.",
+          "confidence": "high",
+          "anchor_text": "A.append(sum(self.db[p, 0, r] * gradient[r] for r in range(2))"
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 132,
+          "line_end": 138,
+          "object": "Periodic CPU",
+          "method": "adjoint(direct)",
+          "role": "Medium-confidence mapping: Independent direct transpose-matrix actions; periodic χ=1 specialization.",
+          "confidence": "medium",
+          "anchor_text": "out += S.T @ np.asarray(value).ravel()"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 166
+      }
+    },
+    {
+      "label": "eq:fc-flow",
+      "title": "VC-corrected volume flow in FC form",
+      "implementations": [
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 205,
+          "line_end": 205,
+          "object": "Bounded FC",
+          "method": "apply",
+          "role": "Form g=V k Gp.",
+          "confidence": "high",
+          "anchor_text": "flow = self.kbox * lat.volume * grad                       # V k grad p"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 213,
+          "line_end": 216,
+          "object": "Bounded FC",
+          "method": "apply",
+          "role": "Medium-confidence mapping: Apply Gᵀ and δ·(Δ*g). The Gᵀ call also carries the separately computed face-adjoint test field.",
+          "confidence": "medium",
+          "anchor_text": "rc_box = lat.adjoint(gradient=flow + test_grad,"
+        },
+        {
+          "file": "rkpm/nsni.py",
+          "line": 137,
+          "line_end": 137,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Medium-confidence mapping: Independent direct corrected-test volume matrix.",
+          "confidence": "medium",
+          "anchor_text": "K0 += Gtest[q].T @ diags(V * tensor[:, q, r]) @ G[r]"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 189
+      }
+    },
+    {
+      "label": "eq:fc-face-flux",
+      "title": "Lattice conservative pressure flux",
+      "implementations": [
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 234,
+          "line_end": 236,
+          "object": "Bounded FC",
+          "method": "interface_fluxes",
+          "role": "Evaluate positive-direction face fluxes with χIχI+e masks.",
+          "confidence": "high",
+          "anchor_text": "return np.stack([h * self.face[q] * ("
+        },
+        {
+          "file": "rkpm/periodic_flow.py",
+          "line": 193,
+          "line_end": 195,
+          "object": "Periodic CPU",
+          "method": "fluxes",
+          "role": "Periodic direct or FC gradient specialization without masking.",
+          "confidence": "high",
+          "anchor_text": "return np.stack([self.h * (-self._average(k * grad[q], q)"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 203,
+          "line_end": 207,
+          "object": "Periodic NumPy/CuPy",
+          "method": "fluxes",
+          "role": "Periodic NumPy/CuPy flux formula.",
+          "confidence": "high",
+          "anchor_text": "kg = k * gradient[q]"
+        },
+        {
+          "file": "rkpm/cwf.py",
+          "line": 155,
+          "line_end": 157,
+          "object": "Direct CWF-II",
+          "method": "interface_fluxes",
+          "role": "Medium-confidence mapping: Direct arbitrary-cell reference; specialize to square cells and scalar mobility for this printed formula.",
+          "confidence": "medium",
+          "anchor_text": "return state['measure'].astype(np.longdouble) * ("
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 218
+      }
+    },
+    {
+      "label": "eq:fc-relaxation",
+      "title": "Damped pressure relaxation",
+      "implementations": [
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 156,
+          "line_end": 156,
+          "object": "Periodic NumPy/CuPy",
+          "method": "solve",
+          "role": "Damping 0.8 mean(k)/max(k).",
+          "confidence": "high",
+          "anchor_text": "damping = .8 * kmean / k.max()"
+        },
+        {
+          "file": "rkpm/spectral_pressure.py",
+          "line": 174,
+          "line_end": 175,
+          "object": "Periodic NumPy/CuPy",
+          "method": "solve(relaxation)",
+          "role": "Projected Richardson correction and true residual recomputation.",
+          "confidence": "high",
+          "anchor_text": "z = self.project(z + damping * self.inverse_apply(r, kmean))"
+        }
+      ],
+      "verification_category": "implementation",
+      "note": "A pressure solver iteration, not a physical compressibility update.",
+      "manuscript_source": {
+        "file": "paper/sections/fc_rkpm.tex",
+        "line": 284
+      }
+    },
+    {
+      "label": "eq:manufactured",
+      "title": "Manufactured pressure and source",
+      "implementations": [
+        {
+          "file": "validation/scripts/check_formulation_comparison.py",
+          "line": 99,
+          "line_end": 100,
+          "object": "Pressure verification",
+          "method": "manufactured_cases",
+          "role": "Evaluate 1+x+sin(πx)sin(πy) and its unit-mobility source.",
+          "confidence": "high",
+          "anchor_text": "exact = lambda x: 1+x[:,0]+np.sin(np.pi*x[:,0])*np.sin(np.pi*x[:,1])"
+        },
+        {
+          "file": "validation/scripts/check_fc_darcy.py",
+          "line": 36,
+          "line_end": 37,
+          "object": "Bounded FC verification",
+          "method": "EXACT / SOURCE",
+          "role": "Evaluate the same manufactured pressure and unit-mobility source in the bounded FC tests.",
+          "confidence": "high",
+          "anchor_text": "EXACT = lambda x: 1 + x[:, 0] + np.sin(np.pi * x[:, 0]) * np.sin(np.pi * x[:, 1])"
+        },
+        {
+          "file": "validation/scripts/check_perturbed_sensitivity.py",
+          "line": 51,
+          "line_end": 52,
+          "object": "Cloud sensitivity",
+          "method": "EXACT / SOURCE",
+          "role": "Evaluate the manufactured pressure and source in the independent seed sweep.",
+          "confidence": "high",
+          "anchor_text": "EXACT = lambda x: 1 + x[:, 0] + np.sin(np.pi * x[:, 0]) * np.sin(np.pi * x[:, 1])"
+        }
+      ],
+      "verification_category": "convergence",
+      "manuscript_source": {
+        "file": "paper/sections/results.tex",
+        "line": 61
+      }
+    },
+    {
+      "label": "eq:nodal-pressure-error",
+      "title": "Volume-weighted nodal pressure error",
+      "implementations": [
+        {
+          "file": "validation/scripts/check_formulation_comparison.py",
+          "line": 108,
+          "line_end": 108,
+          "object": "Pressure verification",
+          "method": "manufactured_cases",
+          "role": "Compute sqrt(sum V(p-p*)² / sum V p*²) using total nodal pressure.",
+          "confidence": "high",
+          "anchor_text": "e = float(np.sqrt(np.sum(dom['volume']*(p-exact(X))**2)/np.sum(dom['volume']*exact(X)**2)))"
+        },
+        {
+          "file": "validation/scripts/check_perturbed_sensitivity.py",
+          "line": 70,
+          "line_end": 70,
+          "object": "Cloud sensitivity",
+          "method": "main",
+          "role": "Evaluate the volume-weighted relative total-pressure error for each cloud.",
+          "confidence": "high",
+          "anchor_text": "l2_relative_error=float(np.sqrt(np.sum(V * (p - EXACT(X))**2) / np.sum(V * EXACT(X)**2))),"
+        },
+        {
+          "file": "validation/scripts/check_fc_darcy.py",
+          "line": 113,
+          "line_end": 113,
+          "object": "Bounded FC verification",
+          "method": "convergence",
+          "role": "Medium-confidence mapping: Uniform equal cell volumes cancel between numerator and denominator.",
+          "confidence": "medium",
+          "anchor_text": "error = float(np.sqrt(np.sum((solved['pressure'] - exact)**2) / np.sum(exact**2)))"
+        }
+      ],
+      "verification_category": "convergence",
+      "manuscript_source": {
+        "file": "paper/sections/results.tex",
+        "line": 68
+      }
+    },
+    {
+      "label": "eq:balance-normalization",
+      "title": "Flux-relative cell-balance normalization",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 178,
+          "line_end": 181,
+          "object": "Direct CWF-II",
+          "method": "balance",
+          "role": "Accumulate absolute face, physical-boundary and source rates; floor and maximize the residual ratio.",
+          "confidence": "high",
+          "anchor_text": "scale = np.asarray(abs(state['jump']).T @ np.abs(F)).ravel()"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 249,
+          "line_end": 252,
+          "object": "Bounded FC",
+          "method": "balance",
+          "role": "Bounded FC scalar counterpart.",
+          "confidence": "high",
+          "anchor_text": "scale = self.from_box(sum(abs(F[q]) + abs(np.roll(F[q], 1, axis=q)) for q in range(2)))"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/results.tex",
+        "line": 152
+      }
+    },
+    {
+      "label": "eq:bl-corey",
+      "title": "Corey relative permeabilities and water fraction",
+      "implementations": [
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 65,
+          "line_end": 75,
+          "object": "Buckley–Leverett",
+          "method": "krw / kro / fractional_flow",
+          "role": "Evaluate clipped effective saturation, quadratic relative permeabilities and water fraction for equal viscosities.",
+          "confidence": "high",
+          "anchor_text": "return np.clip((s - SWR) / (1.0 - SWR - SOR), 0.0, 1.0) ** NW"
+        },
+        {
+          "file": "scripts/plot_validation.py",
+          "line": 26,
+          "line_end": 29,
+          "object": "Analytical profile plot",
+          "method": "fractional_flow",
+          "role": "Evaluate the same Corey curve for the plotted Welge profile.",
+          "confidence": "high",
+          "anchor_text": "scale = 1.0 - swr - sor"
+        }
+      ],
+      "verification_category": "analytical",
+      "manuscript_source": {
+        "file": "paper/sections/results.tex",
+        "line": 310
+      }
+    },
+    {
+      "label": "eq:bl-welge",
+      "title": "Welge shock saturation and speed",
+      "implementations": [
+        {
+          "file": "validation/scripts/check_buckley_leverett.py",
+          "line": 79,
+          "line_end": 89,
+          "object": "Buckley–Leverett",
+          "method": "fractional_flow_slope / welge_speed",
+          "role": "Medium-confidence mapping: Finite-difference f′ and root solve of f′(S)(S-Swr)-f(S)=0; f(Swr)=0 for these Corey parameters.",
+          "confidence": "medium",
+          "anchor_text": "ds = 1.0e-7"
+        }
+      ],
+      "verification_category": "analytical",
+      "note": "Numerical root and sampled derivative of the analytical fractional-flow function, not a symbolic check; printed general tangency specializes to f(Swr)=0.",
+      "manuscript_source": {
+        "file": "paper/sections/results.tex",
+        "line": 322
+      }
+    },
+    {
+      "label": "eq:app-jump-test",
+      "title": "Cell-indicator jump",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 68,
+          "line_end": 70,
+          "object": "Direct CWF-II",
+          "method": "assemble",
+          "role": "Build face incidence: +1 for owner I and -1 for neighbor J, realizing the oriented indicator jump.",
+          "confidence": "high",
+          "anchor_text": "jump = csr_matrix((np.tile([1., -1.], m),"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/conservation_appendix.tex",
+        "line": 9
+      }
+    },
+    {
+      "label": "eq:app-balance-derivation",
+      "title": "Expanded boundary-inclusive cell equation",
+      "implementations": [
+        {
+          "file": "rkpm/cwf.py",
+          "line": 155,
+          "line_end": 157,
+          "object": "Direct CWF-II",
+          "method": "interface_fluxes",
+          "role": "Evaluate interior Darcy and jump contributions.",
+          "confidence": "high",
+          "anchor_text": "return state['measure'].astype(np.longdouble) * ("
+        },
+        {
+          "file": "rkpm/cwf.py",
+          "line": 169,
+          "line_end": 177,
+          "object": "Direct CWF-II",
+          "method": "boundary_fluxes / balance",
+          "role": "Distribute reactions over groups, scatter boundary contributions and subtract nodal source.",
+          "confidence": "high",
+          "anchor_text": "return (-bd['weights'].astype(np.longdouble) * np.asarray(bd['flux'].astype(np.longdouble) @ np.asarray(c, dtype=np.longdouble)).ravel()"
+        },
+        {
+          "file": "rkpm/fc_darcy.py",
+          "line": 245,
+          "line_end": 248,
+          "object": "Bounded FC",
+          "method": "balance",
+          "role": "Bounded scalar FC specialization with reaction fluxes.",
+          "confidence": "high",
+          "anchor_text": "F = self.interface_fluxes(z)"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/conservation_appendix.tex",
+        "line": 20
+      }
+    },
+    {
+      "label": "eq:app-linear-exact",
+      "title": "Corrected integration identity",
+      "implementations": [
+        {
+          "file": "validation/scripts/check_formulation_comparison.py",
+          "line": 149,
+          "line_end": 149,
+          "object": "Named-path check",
+          "method": "algebra_and_stability",
+          "role": "Evaluate max norm of Gtestᵀ V−t for each Cartesian component.",
+          "confidence": "high",
+          "anchor_text": "check('vc_integration',max(np.max(np.abs(op['Gtest'][q].T@dom['volume']-op['integration_target'][:,q])) for q in range(2)),1.e-12)"
+        },
+        {
+          "file": "rkpm/nsni.py",
+          "line": 129,
+          "line_end": 131,
+          "object": "Direct NSNI",
+          "method": "operators",
+          "role": "Construct test correction that enforces the identity.",
+          "confidence": "high",
+          "anchor_text": "delta = np.column_stack([(target[:, q] - G[q].T @ V) / support_volume"
+        }
+      ],
+      "verification_category": "analytical",
+      "manuscript_source": {
+        "file": "paper/sections/conservation_appendix.tex",
+        "line": 31
+      }
+    },
+    {
+      "label": "eq:periodic-permeability",
+      "title": "Heterogeneous periodic permeability",
+      "implementations": [
+        {
+          "file": "rkpm/periodic_transport.py",
+          "line": 38,
+          "line_end": 38,
+          "object": "Periodic IMPES",
+          "method": "displacement",
+          "role": "Evaluate exp(log(amplitude) sin(2πx) cos(2πy)) on the selected array backend.",
+          "confidence": "high",
+          "anchor_text": "permeability = xp.exp(np.log(parameters[\"permeability_amplitude\"]) * xp.sin(2 * xp.pi * x) * xp.cos(2 * xp.pi * y))"
+        },
+        {
+          "file": "validation/scripts/check_pressure_scaling.py",
+          "line": 36,
+          "line_end": 36,
+          "object": "Pressure-scaling driver",
+          "method": "problem",
+          "role": "Evaluate the same periodic permeability for the initial-state pressure scaling problem.",
+          "confidence": "high",
+          "anchor_text": "permeability = np.exp(np.log(3.) * np.sin(2 * np.pi * x) * np.cos(2 * np.pi * y))"
+        }
+      ],
+      "verification_category": "implementation",
+      "manuscript_source": {
+        "file": "paper/sections/reproduction_appendix.tex",
+        "line": 143
+      }
+    }
+  ]
+}

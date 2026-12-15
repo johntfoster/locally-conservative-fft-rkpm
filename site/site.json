@@ -1,0 +1,34 @@
+{
+  "repository": "https://github.com/johntfoster/locally-conservative-fft-rkpm",
+  "brand": "Locally conservative FFT-RKPM",
+  "main_tex": "paper/main.tex",
+  "macros_tex": "paper/defs.tex",
+  "bib": "all.bib",
+  "build_dir": "paper/build",
+  "input_macros": {
+    "paperinput": "paper/",
+    "figureinput": "figures/",
+    "generatedinput": "paper/generated/"
+  },
+  "pgf_without_pdf": "typeset",
+  "html_drop_preamble_lines": [],
+  "code": {
+    "name": "Python",
+    "label": "Python",
+    "dirs": [
+      "rkpm",
+      "validation/scripts",
+      "scripts",
+      "experiments/hamilton_fc",
+      "tests"
+    ],
+    "suffixes": [
+      ".py"
+    ],
+    "exclude": [
+      ".orig",
+      "__pycache__"
+    ]
+  },
+  "examples_setup_note": "See <a href=\"setup.html\">environment and reproduction setup</a>. Pending means the recipe has not been rerun during this site setup."
+}

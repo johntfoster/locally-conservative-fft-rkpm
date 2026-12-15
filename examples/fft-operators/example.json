@@ -1,0 +1,158 @@
+{
+  "order": 3,
+  "title": "Fast-convolving operator timing",
+  "labels": [
+    "tab:fft-timing"
+  ],
+  "status": "pending",
+  "cost": "CPU; support sweep through 512², with the largest supports limited to 256².",
+  "summary": "The table is one warmed gradient application versus a compiled CSR product, with setup costs reported separately. Entrywise and field equivalence are separate checks. Timings cannot establish universal acceleration.",
+  "verification_category": "implementation",
+  "files": [
+    {
+      "path": "environment.yml",
+      "role": "Conda environment"
+    },
+    {
+      "path": "requirements.txt",
+      "role": "Python dependency ranges"
+    },
+    {
+      "path": "Makefile",
+      "role": "Canonical reproduction commands"
+    },
+    {
+      "path": "figure-style.json",
+      "role": "Printed figure settings"
+    },
+    {
+      "path": ".agent/shared/tools/figures/texfig.py",
+      "role": "Pinned PGF export helper"
+    },
+    {
+      "path": "validation/scripts/emit_paper_macros.py",
+      "role": "Artifact to manuscript macro/table emitter"
+    },
+    {
+      "path": "validation/provenance.yml",
+      "role": "Recorded content hashes and verification categories"
+    },
+    {
+      "path": "rkpm/__init__.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/artifacts.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/cloud.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/cwf.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/domains.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/eg.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/fc_darcy.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/fcrkpm.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/fft.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/kernel.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/krylov.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/nsni.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/periodic_flow.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/periodic_transport.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/spectral_pressure.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/transfer.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/vci.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/window.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "validation/fft_equivalence.json",
+      "role": "Recorded numerical evidence"
+    },
+    {
+      "path": "validation/fft_equivalence.csv",
+      "role": "Recorded measurements"
+    },
+    {
+      "path": "validation/scripts/check_fft_equivalence.py",
+      "role": "Numerical driver with exact parameters and gates"
+    },
+    {
+      "path": "paper/generated/conservation_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/convergence_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/fft_timing_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/formulation_comparison_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/results_macros.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "tools/run_project_python.py",
+      "role": "Existing-environment Python launcher"
+    },
+    {
+      "path": "validation/scripts/setup_metadata.py",
+      "role": "Driver setup metadata"
+    },
+    {
+      "path": "scripts/historical_sources.py",
+      "role": "Source reconstruction used by the macro emitter"
+    }
+  ],
+  "id": "fft-operators"
+}

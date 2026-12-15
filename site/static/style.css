@@ -1,0 +1,7 @@
+/* Keep the pinned core stylesheet authoritative; add only paper-specific fit. */
+@import url("shared-style.css");
+
+/* Protected manuscript displays are kept intact. Fit the two small overruns
+   without changing their mathematics; requested source splits are in SITE_GOAL. */
+#eq\:mixed-weak { font-size: .93em; }
+#eq\:bl-corey { font-size: .96em; }

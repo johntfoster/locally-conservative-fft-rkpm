@@ -1,0 +1,207 @@
+{
+  "order": 2,
+  "title": "Perturbed-cloud pressure sensitivity",
+  "labels": [
+    "fig:sensitivity",
+    "tab:sensitivity"
+  ],
+  "status": "pending",
+  "cost": "CPU; multiple seeds and bounded solves up to n=256; substantial runtime.",
+  "summary": "Both paths use the same seeded perturbed clouds. The uniform FC sequence in the left panel is a separate artifact. Nonmonotone sequences remain visible; neither plot nor table establishes general irregular-cloud convergence.",
+  "verification_category": "convergence",
+  "files": [
+    {
+      "path": "environment.yml",
+      "role": "Conda environment"
+    },
+    {
+      "path": "requirements.txt",
+      "role": "Python dependency ranges"
+    },
+    {
+      "path": "Makefile",
+      "role": "Canonical reproduction commands"
+    },
+    {
+      "path": "figure-style.json",
+      "role": "Printed figure settings"
+    },
+    {
+      "path": ".agent/shared/tools/figures/texfig.py",
+      "role": "Pinned PGF export helper"
+    },
+    {
+      "path": "validation/scripts/emit_paper_macros.py",
+      "role": "Artifact to manuscript macro/table emitter"
+    },
+    {
+      "path": "validation/provenance.yml",
+      "role": "Recorded content hashes and verification categories"
+    },
+    {
+      "path": "rkpm/__init__.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/artifacts.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/cloud.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/cwf.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/domains.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/eg.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/fc_darcy.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/fcrkpm.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/fft.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/kernel.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/krylov.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/nsni.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/periodic_flow.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/periodic_transport.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/spectral_pressure.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/transfer.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/vci.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "rkpm/window.py",
+      "role": "Implementing package; exact inputs hashed by the validation artifact"
+    },
+    {
+      "path": "validation/perturbed_sensitivity.json",
+      "role": "Input available to the shared plot script"
+    },
+    {
+      "path": "validation/perturbed_sensitivity.csv",
+      "role": "Recorded measurements"
+    },
+    {
+      "path": "validation/fc_darcy_convergence.json",
+      "role": "Input available to the shared plot script"
+    },
+    {
+      "path": "validation/fc_darcy_convergence.csv",
+      "role": "Recorded measurements"
+    },
+    {
+      "path": "validation/formulation_comparison.json",
+      "role": "Recorded numerical evidence"
+    },
+    {
+      "path": "validation/formulation_comparison.csv",
+      "role": "Recorded measurements"
+    },
+    {
+      "path": "validation/scripts/check_perturbed_sensitivity.py",
+      "role": "Numerical driver with exact parameters and gates"
+    },
+    {
+      "path": "validation/scripts/check_fc_darcy.py",
+      "role": "Numerical driver with exact parameters and gates"
+    },
+    {
+      "path": "validation/scripts/check_formulation_comparison.py",
+      "role": "Numerical driver with exact parameters and gates"
+    },
+    {
+      "path": "scripts/plot_validation.py",
+      "role": "Plot script reading the recorded JSON; no simulation is run by this plot script"
+    },
+    {
+      "path": "figures/perturbed_sensitivity.pdf",
+      "role": "Printed PGF/PDF figure or raster panel used by the PGF"
+    },
+    {
+      "path": "figures/perturbed_sensitivity.pgf",
+      "role": "Printed PGF/PDF figure or raster panel used by the PGF"
+    },
+    {
+      "path": "paper/generated/conservation_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/convergence_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/fft_timing_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/formulation_comparison_table.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "paper/generated/results_macros.tex",
+      "role": "Read-only generated table/scalar source used by the manuscript"
+    },
+    {
+      "path": "validation/buckley_leverett.json",
+      "role": "Input available to the shared plot script"
+    },
+    {
+      "path": "validation/fft_equivalence.json",
+      "role": "Input available to the shared plot script"
+    },
+    {
+      "path": "validation/pressure_scaling.json",
+      "role": "Input available to the shared plot script"
+    },
+    {
+      "path": "tools/run_project_python.py",
+      "role": "Existing-environment Python launcher"
+    },
+    {
+      "path": "validation/scripts/setup_metadata.py",
+      "role": "Driver setup metadata"
+    },
+    {
+      "path": "scripts/historical_sources.py",
+      "role": "Source reconstruction used by the macro emitter"
+    }
+  ],
+  "id": "sensitivity"
+}
