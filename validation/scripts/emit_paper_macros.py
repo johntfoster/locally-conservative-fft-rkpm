@@ -35,6 +35,7 @@ REQUIRED_ARTIFACTS = (
     "buckley_leverett",
     "formulation_comparison",
     "perturbed_sensitivity",
+    "nitsche_penalty",
     "fc_darcy_equivalence",
     "fc_darcy_convergence",
     "periodic_flow_cpu",
@@ -121,6 +122,31 @@ SCALARS = (
     ("fc_darcy_equivalence", "results.max_direct_balance", "FCDarcyDirectBalance"),
     ("fc_darcy_equivalence", "results.setup.gates.fc_balance", "FCDarcyBalanceGate"),
     ("fc_darcy_equivalence", "results.setup.gates.residual", "FCDarcyResidualGate"),
+    ("fc_darcy_equivalence", "results.setup.gates.operator", "FCDarcyOperatorGate"),
+    ("fc_darcy_equivalence", "results.setup.gates.penalty", "FCDarcyPenaltyGate"),
+    ("fc_darcy_equivalence", "results.setup.gates.pressure", "FCDarcyPressureGate"),
+    ("fc_darcy_equivalence", "results.setup.gates.trace_difference", "FCDarcyTraceDifferenceGate"),
+    ("fc_darcy_equivalence", "results.max_penalty_constant_relative_difference", "FCDarcyPenaltyDifference"),
+    ("fc_darcy_equivalence", "results.max_independent_operator_relative_difference",
+     "FCDarcyIndependentOperatorDifference"),
+    ("fc_darcy_convergence", "results.weak_trace_rate", "FCDarcyWeakTraceRate"),
+    ("fc_darcy_convergence", "results.setup.box_only_max", "FCDarcyBoxOnlyMax"),
+    ("nitsche_penalty", "results.setup.theta", "NitscheTheta"),
+    ("nitsche_penalty", "results.setup.range_tolerance", "NitscheRangeTolerance"),
+    ("nitsche_penalty", "results.setup.range_tolerances", "NitscheRangeFloors"),
+    ("nitsche_penalty", "results.setup.gain_limit", "NitscheGainLimit"),
+    ("nitsche_penalty", "results.setup.population_n", "NitschePopulationN"),
+    ("nitsche_penalty", "results.setup.population_size", "NitschePopulationSize"),
+    ("nitsche_penalty", "results.setup.theta_sweep", "NitscheThetaSweep"),
+    ("nitsche_penalty", "results.setup.theta_resolution", "NitscheThetaResolution"),
+    ("nitsche_penalty", "results.clouds", "NitscheCloudCount"),
+    ("nitsche_penalty", "results.perturbed_clouds", "NitschePerturbedCloudCount"),
+    ("nitsche_penalty", "results.theta_threshold_max", "NitscheThetaThresholdMax"),
+    ("nitsche_penalty", "results.theta_threshold_perturbed_min", "NitschePerturbedThetaMin"),
+    ("nitsche_penalty", "results.theta_threshold_perturbed_max", "NitschePerturbedThetaMax"),
+    ("nitsche_penalty", "results.theta_margin", "NitscheThetaMargin"),
+    ("nitsche_penalty", "results.max_trace_data_gain", "NitscheMaxGain"),
+    ("nitsche_penalty", "results.median_trace_data_gain", "NitscheMedianGain"),
     ("fc_darcy_convergence", "results.fitted_rate", "FCDarcyRate"),
     ("fc_darcy_convergence", "results.max_pressure_difference", "FCDarcyConvergencePressureDifference"),
     ("fc_darcy_convergence", "results.max_fc_balance", "FCDarcyConvergenceBalance"),
@@ -288,7 +314,7 @@ def emit_fft_timing_table(payloads, path):
 def comparison_scalars(payloads):
     """Aggregate recorded comparison quantities, never infer acceptance.
 
-    The manuscript method (vc_nsni_cwf2) and the shared algebra/solvability
+    The manuscript method (vc_nsni_nitsche) and the shared algebra/solvability
     checks must pass. The SCNI/Nitsche baseline is reported with its recorded
     gate outcome, including failures.
     """
@@ -297,12 +323,12 @@ def comparison_scalars(payloads):
     if result["passes"] is not True:
         raise SystemExit("formulation comparison must explicitly pass before emission")
     for group in ("cases", "convergence", "algebra", "stability"):
-        named = [item for item in result[group] if item.get("path", "vc_nsni_cwf2") == "vc_nsni_cwf2"]
+        named = [item for item in result[group] if item.get("path", "vc_nsni_nitsche") == "vc_nsni_nitsche"]
         if not named or any(item.get("passes") is not True for item in named):
             raise SystemExit(f"formulation comparison {group} contains missing/failed named-path evidence")
     scalars = {}
     for path, prefix in (("scni_nitsche", "BaselineComparison"),
-                         ("vc_nsni_cwf2", "NamedComparison")):
+                         ("vc_nsni_nitsche", "NamedComparison")):
         cases = [case for case in result["cases"] if case["path"] == path]
         patch = [case["patch_error"] for case in cases if case["test"] == "patch"]
         scalars[prefix + "PatchError"] = max(patch)
@@ -314,25 +340,35 @@ def comparison_scalars(payloads):
                 raise ValueError(f"expected one {path}/{cloud} convergence result")
             scalars[prefix + "Rate" + suffix] = matches[0]["rate"]
             scalars[prefix + "Gate" + suffix] = "passed" if matches[0]["passes"] else "failed"
-        if path == "vc_nsni_cwf2":
-            scalars[prefix + "TraceError"] = max(case["trace_error"] for case in cases)
+        if path == "vc_nsni_nitsche":
+            # Weakly imposed data: the trace is gated where the solution is
+            # reproduced (patch tests) and measured on the manufactured cases.
+            scalars[prefix + "TraceError"] = max(case["trace_error"] for case in cases if case["test"] == "patch")
+            manufactured = [case for case in cases if case["test"] == "manufactured"]
+            scalars[prefix + "ManufacturedTraceMax"] = max(case["weak_trace_error_max"] for case in manufactured)
+            for cloud, suffix in (("uniform", "Uniform"), ("perturbed", "Perturbed")):
+                seq = [case for case in result["convergence"] if case["path"] == path and case["cloud"] == cloud][0]
+                scalars[prefix + "WeakTraceRate" + suffix] = seq["weak_trace_rate"]
+                scalars[prefix + "WeakTraceFinest" + suffix] = seq["weak_trace_errors"][-1]
+            scalars[prefix + "ConstantMin"] = min(case["penalty_constant_min"] for case in cases)
+            scalars[prefix + "ConstantMax"] = max(case["penalty_constant_max"] for case in cases)
             scalars[prefix + "ProjectedResidual"] = max(case["projected_equation_residual"] for case in cases)
             scalars[prefix + "AnisotropicBalanceError"] = max(
                 case["max_relative_balance_error"] for case in cases
                 if case["test"] == "anisotropic_conservation")
     scalars["BaselineGateOutcome"] = "passed" if result["baseline_passes"] else "failed"
     mus = [abs(c["gauge_multiplier"]) for c in result["cases"]
-           if c["path"] == "vc_nsni_cwf2" and c.get("gauge_multiplier") is not None]
+           if c["path"] == "vc_nsni_nitsche" and c.get("gauge_multiplier") is not None]
     scalars["NamedMaxMeanMultiplier"] = max(mus)
     by_test = {}
     for c in result["cases"]:
-        if c["path"] == "vc_nsni_cwf2" and c.get("gauge_multiplier") is not None:
+        if c["path"] == "vc_nsni_nitsche" and c.get("gauge_multiplier") is not None:
             by_test[c["test"]] = max(by_test.get(c["test"], 0.0), abs(c["gauge_multiplier"]))
     scalars["NamedPatchMeanMultiplier"] = by_test["patch"]
     scalars["NamedManufacturedMeanMultiplier"] = by_test["manufactured"]
     scalars["NamedScalarConservationMeanMultiplier"] = by_test["conservation"]
     double = [c["double_precision_balance"] for c in result["cases"]
-              if c["path"] == "vc_nsni_cwf2" and c.get("double_precision_balance") is not None]
+              if c["path"] == "vc_nsni_nitsche" and c.get("double_precision_balance") is not None]
     scalars["NamedDoublePrecisionBalance"] = max(double)
     import json as _json
     with open(os.path.join(artifacts.VALIDATION_DIR, "failed", "formulation_comparison_41de66cbdf61.json"),
@@ -374,7 +410,7 @@ def emit_formulation_comparison_table(payloads, path):
     values = comparison_scalars(payloads)
     rows = []
     for label, prefix in (("SCNI--Nitsche", "BaselineComparison"),
-                          ("VC--NSNI/CWF--II", "NamedComparison")):
+                          ("VC--NSNI, Nitsche boundary", "NamedComparison")):
         row = [label] + [r"\num{" + latex_value(values[prefix + suffix]) + "}" for suffix in
                         ("PatchError", "RateUniform", "RatePerturbed", "BalanceError")]
         if prefix == "NamedComparison":
@@ -384,7 +420,7 @@ def emit_formulation_comparison_table(payloads, path):
             row[3] += r"\textsuperscript{$\dagger$}"
         sens = payloads.get("perturbed_sensitivity", {}).get("results", {}).get("summary", {})
         seed = payloads["formulation_comparison"]["results"]["seed"]
-        method = "vc_nsni_cwf2" if prefix == "NamedComparison" else "scni_nitsche"
+        method = "vc_nsni_nitsche" if prefix == "NamedComparison" else "scni_nitsche"
         if sens.get(f"{method}_seed{seed}_monotone") is False:
             row[3] += r"\textsuperscript{$\ddagger$}"
         row.append(r"\num{" + latex_value(values[prefix + "TraceError"]) + "}"
@@ -463,6 +499,73 @@ def _num(value):
     return r"\num{" + latex_value(value) + "}"
 
 
+THETA_WORDS = {2.0: "Two", 3.0: "Three", 4.0: "Four", 6.0: "Six", 8.0: "Eight"}
+FLOOR_WORDS = {1.e-8: "Loose", 1.e-12: "Tight"}
+
+
+def nitsche_scalars(payloads):
+    """Computed boundary penalty: constants, definiteness thresholds, sweep and floor study."""
+    result = artifacts.fetch(payloads["nitsche_penalty"], "results")
+    if result["passes"] is not True:
+        raise SystemExit("Nitsche penalty check must explicitly pass before emission")
+    values = {}
+    theta = result["setup"]["theta"]
+    for study, prefix in (("population_first", "NitschePopulationFirst"), ("population_second", "NitschePopulationSecond"),
+                          ("sensitivity", "NitscheSensitivity"), ("lattice", "NitscheLattice"),
+                          ("one_dimensional", "NitscheOneD")):
+        item = result["studies"][study]
+        values[prefix + "Clouds"] = item["clouds"]
+        values[prefix + "ThetaMin"] = item["theta_threshold_min"]
+        values[prefix + "ThetaMedian"] = item["theta_threshold_median"]
+        values[prefix + "ThetaMax"] = item["theta_threshold_max"]
+        values[prefix + "ConstantMin"] = item["penalty_constant_min"]
+        values[prefix + "ConstantMedian"] = item["penalty_constant_median_of_medians"]
+        values[prefix + "ConstantNinety"] = item["penalty_constant_p90_median"]
+        values[prefix + "ConstantMax"] = item["penalty_constant_max"]
+        # gamma_s = theta C_s at the default theta.
+        values[prefix + "GammaMin"] = theta * item["penalty_constant_min"]
+        values[prefix + "GammaMedian"] = theta * item["penalty_constant_median_of_medians"]
+        values[prefix + "GammaNinety"] = theta * item["penalty_constant_p90_median"]
+        values[prefix + "GammaMax"] = theta * item["penalty_constant_max"]
+    finest = max(result["setup"]["sensitivity_sizes"])
+    rows = [r for r in result["thresholds"] if r["study"] == "sensitivity" and r["n"] == finest]
+    values["NitscheFinestN"] = finest
+    values["NitscheFinestClouds"] = len(rows)
+    values["NitscheFinestThetaMin"] = min(r["theta_threshold"] for r in rows)
+    values["NitscheFinestThetaMax"] = max(r["theta_threshold"] for r in rows)
+    for value, word in THETA_WORDS.items():
+        item = result["sweep_summary"][f"theta_{value:g}"]
+        if item["theta"] != value:
+            raise ValueError("theta sweep summary disagrees with its key")
+        prefix = "NitscheSweep" + word
+        values[prefix + "DefiniteCases"] = item["positive_definite_cases"]
+        values[prefix + "MonotoneSeeds"] = item["monotone_seeds"]
+        values[prefix + "MaxNodal"] = item["max_nodal_error"]
+        values[prefix + "MaxPatch"] = item["max_affine_patch_error"]
+        values[prefix + "MaxBalance"] = item["max_relative_balance_error"]
+        for n, size in ((16, "Sixteen"), (32, "ThirtyTwo"), (64, "SixtyFour")):
+            values[prefix + "Median" + size] = item[f"median_l2_{n}"]
+            values[prefix + "TraceMedian" + size] = item[f"median_weak_trace_l2_{n}"]
+    values["NitscheSweepCases"] = result["sweep_summary"][f"theta_{theta:g}"]["cases"]
+    for value, word in FLOOR_WORDS.items():
+        item = result["range_tolerance_summary"][f"{value:g}"]
+        if item["range_tolerance"] != value:
+            raise ValueError("range-tolerance summary disagrees with its key")
+        prefix = "NitscheFloor" + word
+        values[prefix] = value
+        values[prefix + "Cases"] = item["cases"]
+        values[prefix + "ConstantChange"] = item["max_relative_change"]
+        values[prefix + "ConstantChangeSmallest"] = item["min_of_case_max_relative_change"]
+        values[prefix + "LargestConstantChange"] = item["largest_constant_relative_change"]
+        values[prefix + "LTwoChange"] = item["l2_error_relative_change"]
+        values[prefix + "MaxNodalChange"] = item["max_nodal_error_relative_change"]
+        values[prefix + "ChangedSegments"] = item["segments_changed_by_one_percent"]
+        values[prefix + "Segments"] = item["segments"]
+        values[prefix + "ThetaMin"] = item["theta_threshold_min"]
+        values[prefix + "ThetaMax"] = item["theta_threshold_max"]
+    return values
+
+
 def emit_fc_results(path, payloads):
     """Bounded FC Darcy, perturbed-cloud sensitivity and pressure-scaling values."""
     ensure_no_failed_checks(payloads)
@@ -498,15 +601,30 @@ def emit_fc_results(path, payloads):
     values["FCDarcyMaxIterationsEquivalence"] = max(c["fc_iterations"] for c in eq["cases"])
     values["FCDarcyEquivalenceMaxResidual"] = max(c["fc_residual"] for c in eq["cases"])
     values["FCDarcyEquivalenceCount"] = len(eq["cases"])
+    values["FCDarcyIterations"] = [c["fc_iterations"] for c in conv["cases"]]
+    box_only = [c for c in conv["cases"] if "fc_iterations_box_only" in c]
+    values["FCDarcyBoxOnlySizes"] = [c["n"] for c in box_only]
+    values["FCDarcyBoxOnlyIterations"] = [c["fc_iterations_box_only"] for c in box_only]
+    values["FCDarcyCorrectedIterationsAtBoxOnlySizes"] = [c["fc_iterations"] for c in box_only]
+    values["FCDarcyFirstWeakTrace"] = conv["cases"][0]["fc_weak_trace_error_l2"]
+    values["FCDarcyFinestWeakTrace"] = conv["cases"][-1]["fc_weak_trace_error_l2"]
+    values["FCDarcyFinestPenaltySeconds"] = conv["cases"][-1]["fc_penalty_seconds"]
+    values["FCDarcyFinestPreconditionerRank"] = conv["cases"][-1]["preconditioner_rank"]
+    values["FCDarcyLatticeConstantMin"] = min(c["penalty_constant_min"] for c in conv["cases"])
+    values["FCDarcyLatticeConstantMax"] = max(c["penalty_constant_max"] for c in conv["cases"])
+    values["FCDarcyConvergencePenaltyDifference"] = max(
+        c["penalty_constant_relative_difference"] for c in conv["cases"] if "penalty_constant_relative_difference" in c)
+    values["FCDarcyTimingStatus"] = "reference host" if conv["setup"]["timing_reference_host"] else "local-host provisional"
+    values.update(nitsche_scalars(payloads))
     sens = artifacts.fetch(payloads["perturbed_sensitivity"], "results")
     sens_rows = []
-    labels = {"scni_nitsche": "SCNI--Nitsche", "vc_nsni_cwf2": "VC--NSNI/CWF--II"}
-    for method in ("vc_nsni_cwf2", "scni_nitsche"):
+    labels = {"scni_nitsche": "SCNI--Nitsche", "vc_nsni_nitsche": "VC--NSNI, Nitsche boundary"}
+    for method in ("vc_nsni_nitsche", "scni_nitsche"):
         for n in sens["sizes"]:
             item = sens["summary"][f"{method}_{n}"]
             sens_rows.append(" & ".join([labels[method], str(n), _num(item["median"]), _num(item["minimum"]),
                                          _num(item["maximum"])]) + r" \\")
-    for method, prefix in (("vc_nsni_cwf2", "Named"), ("scni_nitsche", "Baseline")):
+    for method, prefix in (("vc_nsni_nitsche", "Named"), ("scni_nitsche", "Baseline")):
         monotone = [seed for seed in sens["seeds"] if sens["summary"][f"{method}_seed{seed}_monotone"]]
         values[prefix + "SensitivityMonotoneCount"] = len(monotone)
         worst = max((c for c in sens["cases"] if c["path"] == method), key=lambda c: c["max_nodal_error"])
@@ -517,32 +635,68 @@ def emit_fc_results(path, payloads):
         distances = [c["max_error_boundary_distance_in_spacings"] for c in sens["cases"] if c["path"] == method]
         values[prefix + "WorstDistanceMedian"] = float(np.median(distances))
         values[prefix + "WorstWithinOneSpacing"] = sum(d < 1.0 for d in distances)
-    values["SensitivityCaseCount"] = len([c for c in sens["cases"] if c["path"] == "vc_nsni_cwf2"])
-    values["SensitivityMinAppreciableTrace"] = min(c["min_appreciable_trace"] for c in sens["cases"])
-    clouds = {(c["seed"], c["n"]): c["min_appreciable_trace"] for c in sens["cases"]}
-    values["SensitivityCasesAtMinAppreciable"] = sum(v == values["SensitivityMinAppreciableTrace"] for v in clouds.values())
+    values["SensitivityCaseCount"] = len([c for c in sens["cases"] if c["path"] == "vc_nsni_nitsche"])
+    clouds = {(c["seed"], c["n"]) for c in sens["cases"]}
     values["SensitivityAllCases"] = len(clouds)
     values["SensitivityMaxPatchError"] = max(c["affine_patch_error"] for c in sens["cases"])
-    values["NamedGateCloudPatchSixtyFour"] = [c for c in sens["cases"] if c["path"] == "vc_nsni_cwf2"
+    values["NamedGateCloudPatchSixtyFour"] = [c for c in sens["cases"] if c["path"] == "vc_nsni_nitsche"
                                               and c["seed"] == payloads["formulation_comparison"]["results"]["seed"]
                                               and c["n"] == 64][0]["affine_patch_error"]
     values["AffineReproductionGate"] = driver_constant("check_fft_equivalence.py", r"reproduction_max < ([0-9.eE+-]+)")
     values["IMPESBalanceGateDriver"] = driver_constant("check_periodic_flow.py", r"max_cell_balance'\] < ([0-9.eE+-]+)")
     gate_seed = payloads["formulation_comparison"]["results"]["seed"]
-    for method, prefix in (("vc_nsni_cwf2", "Named"), ("scni_nitsche", "Baseline")):
+    for method, prefix in (("vc_nsni_nitsche", "Named"), ("scni_nitsche", "Baseline")):
         for n, word in ((32, "ThirtyTwo"), (64, "SixtyFour")):
             case = [c for c in sens["cases"] if c["path"] == method and c["seed"] == gate_seed and c["n"] == n][0]
             values[prefix + "GateCloudMaxNodal" + word] = case["max_nodal_error"]
     values["NamedNonMonotoneCount"] = len(sens["seeds"]) - values["NamedSensitivityMonotoneCount"]
-    values["SensitivityMaxTraceCond"] = max(c["max_cond_trace"] for c in sens["cases"])
     values["SensitivitySeedCount"] = len(sens["seeds"])
-    values["SensitivityAppreciableFraction"] = sens["appreciable_window_fraction"]
+    named_cases = [c for c in sens["cases"] if c["path"] == "vc_nsni_nitsche"]
+    values["SensitivityMaxGain"] = sens["summary"]["max_trace_data_gain"]
+    values["SensitivityConstantMin"] = min(c["penalty_constant_min"] for c in named_cases)
+    values["SensitivityConstantMedianMin"] = min(c["penalty_constant_median"] for c in named_cases)
+    values["SensitivityConstantMedianMax"] = max(c["penalty_constant_median"] for c in named_cases)
+    values["SensitivityConstantMax"] = max(c["penalty_constant_max"] for c in named_cases)
+    values["SensitivityLargeConstant"] = sens["large_constant"]
+    values["SensitivityLargeConstantFractionMax"] = max(c["penalty_constant_fraction_large"] for c in named_cases)
+    trace_medians = []
+    for n, word in ((16, "Sixteen"), (32, "ThirtyTwo"), (64, "SixtyFour")):
+        values["SensitivityWeakTraceMedian" + word] = sens["summary"][f"weak_trace_error_l2_median_{n}"]
+        values["SensitivityWeakTraceMaxMedian" + word] = sens["summary"][f"weak_trace_error_max_median_{n}"]
+        values["NamedSensitivityMedian" + word] = sens["summary"][f"vc_nsni_nitsche_{n}"]["median"]
+        values["BaselineSensitivityMedian" + word] = sens["summary"][f"scni_nitsche_{n}"]["median"]
+        trace_medians.append(sens["summary"][f"weak_trace_error_l2_median_{n}"])
+    values["SensitivityWeakTraceRate"] = float(np.polyfit(np.log(1 / np.asarray([16., 32., 64.])),
+                                                          np.log(trace_medians), 1)[0])
+    values["SensitivityWeakTraceWorst"] = max(c["weak_trace_error_l2"] for c in named_cases)
+    values["SensitivityMaxBalance"] = max(c["max_relative_balance_error"] for c in named_cases)
     seven = {(c["path"], c["n"]): c for c in sens["cases"] if c["seed"] == 7}
-    values["NamedSeedSevenThirtyTwo"] = seven[("vc_nsni_cwf2", 32)]["l2_relative_error"]
-    values["NamedSeedSevenSixtyFour"] = seven[("vc_nsni_cwf2", 64)]["l2_relative_error"]
+    values["NamedSeedSevenSixteen"] = seven[("vc_nsni_nitsche", 16)]["l2_relative_error"]
+    values["NamedSeedSevenGainSixtyFour"] = seven[("vc_nsni_nitsche", 64)]["trace_data_gain"]
+    values["NamedSeedSevenThirtyTwo"] = seven[("vc_nsni_nitsche", 32)]["l2_relative_error"]
+    values["NamedSeedSevenSixtyFour"] = seven[("vc_nsni_nitsche", 64)]["l2_relative_error"]
     values["BaselineSeedSevenThirtyTwo"] = seven[("scni_nitsche", 32)]["l2_relative_error"]
     values["BaselineSeedSevenSixtyFour"] = seven[("scni_nitsche", 64)]["l2_relative_error"]
     import json
+    # Superseded CWF-II point-constraint record (validation/superseded/), read
+    # verbatim so that the manuscript can state what the Nitsche boundary replaced.
+    old_dir = os.path.join(artifacts.VALIDATION_DIR, "superseded", "cwf2_point_constraints_2026-12-15")
+    with open(os.path.join(old_dir, "perturbed_sensitivity.json"), encoding="utf-8") as stream:
+        old = json.load(stream)["results"]
+    old_cases = [c for c in old["cases"] if c["path"] == "vc_nsni_cwf2"]
+    old_seven = {c["n"]: c for c in old_cases if c["seed"] == 7}
+    values["SupersededSeedSevenThirtyTwo"] = old_seven[32]["l2_relative_error"]
+    values["SupersededSeedSevenSixtyFour"] = old_seven[64]["l2_relative_error"]
+    values["SupersededWorstNodal"] = max(c["max_nodal_error"] for c in old_cases)
+    old_monotone = 0
+    for seed in sorted({c["seed"] for c in old_cases}):
+        errs = [c["l2_relative_error"] for c in sorted((c for c in old_cases if c["seed"] == seed), key=lambda c: c["n"])]
+        old_monotone += all(b < a for a, b in zip(errs, errs[1:]))
+    values["SupersededMonotoneCount"] = old_monotone
+    with open(os.path.join(old_dir, "fc_darcy_convergence.json"), encoding="utf-8") as stream:
+        old_fc = json.load(stream)["results"]["cases"]
+    values["SupersededFCFirstIterations"] = old_fc[0]["fc_iterations"]
+    values["SupersededFCFinestIterations"] = old_fc[-1]["fc_iterations"]
     failed = os.path.join(artifacts.VALIDATION_DIR, "failed",
                           "fft_equivalence_output_relative_metric_2026-12-14.json")
     with open(failed, encoding="utf-8") as stream:

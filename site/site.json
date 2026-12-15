@@ -8,7 +8,8 @@
   "input_macros": {
     "paperinput": "paper/",
     "figureinput": "figures/",
-    "generatedinput": "paper/generated/"
+    "generatedinput": "paper/generated/",
+    "figureimport": "figures/"
   },
   "pgf_without_pdf": "typeset",
   "html_drop_preamble_lines": [],

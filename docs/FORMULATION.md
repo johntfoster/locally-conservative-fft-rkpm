@@ -1,7 +1,7 @@
 # Formulation and implementation specification
 
 This document maps the boundary-smoothed baseline to the manuscript and code.
-The separately named VC-NSNI/CWF-II extension is specified in
+The separately named VC-NSNI extension with its Nitsche boundary is specified in
 `docs/FORMULATION_COMPARISON.md`; neither path may silently replace the other.
 Equations, code and measured evidence must agree before acceptance review.
 
@@ -138,7 +138,7 @@ No coercivity threshold is inferred from the conservation penalty sweep.
 
 Genuine VC-NSNI uses implicit higher gradients, cell moments, and test-side
 consistency corrections. It is distinct from this diagnostic; its generally
-nonsymmetric operator and CWF-II enriched boundary extension require the
+nonsymmetric operator and Nitsche enriched boundary treatment require the
 separate comparison specification and gates.
 
 ## 7. Evidence contract

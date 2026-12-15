@@ -40,11 +40,10 @@
 
 \title{Locally Conservative Reproducing Kernel Particle Methods with Nodal Integration}
 \author[1,2,3]{John T. Foster\thanks{Electronic address: \href{mailto:john.foster@utexas.edu}{john.foster@utexas.edu}}}
-\author[4]{Michael C. Hillman}
+\author[ ]{Michael C. Hillman}
 \affil[1]{The Hildebrand Department of Petroleum \& Geosystems Engineering, The University of Texas at Austin, Austin, TX 78712, USA}
 \affil[2]{Department of Aerospace Engineering \& Engineering Mechanics, The University of Texas at Austin, Austin, TX 78712, USA}
 \affil[3]{The Oden Institute for Computational Engineering \& Science, The University of Texas at Austin, Austin, TX 78712, USA}
-\affil[4]{Karagozian \& Case, Inc.}
 \date{}
 \hypersetup{
   pdftitle={Locally Conservative Reproducing Kernel Particle Methods with Nodal Integration},
@@ -64,18 +63,19 @@ their Galerkin equations do not state these local balances. We add a constant
 pressure correction in each nodal cell, both to the approximation and to the
 weighting functions, and solve for it together with the smooth reconstruction.
 The equations weighted by the cell indicators are then the fluid balances of the cells,
-including the reaction flux on prescribed-pressure boundaries. Their
+including the boundary flux on prescribed-pressure boundaries. Their
 shared face fluxes drive a conservative upwind saturation update directly. The
 smooth operator uses variationally consistent naturally stabilized nodal
-integration (VC--NSNI), and the boundary uses a consistent weak form extended
-to the enriched space with constraints on the total pressure.
+integration (VC--NSNI), and the boundary imposes the total pressure by
+Nitsche's method, with a penalty computed for each boundary segment from a
+local eigenvalue estimate.
 
 On a uniform lattice every RK support is a translate of every other, so the neighbor sums are convolutions. Following Jafarzadeh and Hillman, we write each shape function as a pointwise correction times a fixed kernel; then shape functions, direct and implicit gradients
 and the NSNI stabilization are evaluated with FFTs and the enrichment couplings by lattice shifts,
 on a periodic square and on a bounded square embedded in a periodic box.
-Integrals and constraints at boundary points off the lattice, and irregular
+Integrals at boundary points off the lattice, the local penalties, and irregular
 particle clouds, remain direct sums. The convolution form reproduces the
-direct operators to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded problem. Its speed advantage appears to come mainly from avoiding factorization with an FFT-preconditioned Krylov solver, not from a cheaper single operator product; we did not separate this effect experimentally from the saving in assembly. On one integrated GPU the unchanged periodic operator completes a full displacement on the larger lattices several times faster than one CPU thread of the same host. Separate tests check conservation and accuracy: patch tests, manufactured solutions, cell balances recomputed from the face and reaction fluxes, a Buckley--Leverett solution and a refined two-dimensional displacement. The cell balances hold to the accuracy of the linear solve: to \num{\NamedDoublePrecisionBalance} of the local flux for refined direct solves, and for iterative ones to a level set by the solver tolerance and the problem scale. For two-dimensional manufactured problems on uniform lattices the method converges at second order. On perturbed clouds the largest errors sit at particles next to the boundary, and on \NamedNonMonotoneCount{} of \SensitivitySeedCount{} clouds the error grows under refinement, for reasons not yet identified. Coupled two-phase transport with the proposed operator is demonstrated on a periodic domain; the Buckley--Leverett check uses the baseline pressure.
+direct operators to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded problem. Its speed advantage appears to come mainly from avoiding factorization with an FFT-preconditioned Krylov solver, not from a cheaper single operator product; we did not separate this effect experimentally from the saving in assembly. On one integrated GPU the unchanged periodic operator completes a full displacement on the larger lattices several times faster than one CPU thread of the same host. Separate tests check conservation and accuracy: patch tests, manufactured solutions, cell balances recomputed from the face and boundary fluxes, a Buckley--Leverett solution and a refined two-dimensional displacement. The cell balances hold to the accuracy of the linear solve: to \num{\NamedDoublePrecisionBalance} of the local flux for refined direct solves, and for iterative ones to a level set by the solver tolerance and the problem scale. For two-dimensional manufactured problems the method converges at second order on uniform lattices and monotonically on all \SensitivitySeedCount{} perturbed clouds tested. The local boundary penalty is essential: an earlier version that imposed the boundary pressure by point constraints without a penalty had a near-singular boundary mode that made the error grow under refinement on one cloud. Coupled two-phase transport, with a new pressure solve at every step, is demonstrated on a periodic domain; the Buckley--Leverett check uses a single pressure solve.
 \end{abstract}
 
 \noindent\textbf{Keywords:} reproducing kernel particle method; local
@@ -98,7 +98,6 @@ enriched Galerkin; fast convolution; fast Fourier transform; two-phase flow
 \appendix
 \paperinput{sections/conservation_appendix.tex}
 \paperinput{sections/fc_appendix.tex}
-\paperinput{sections/reproduction_appendix.tex}
 
 \bibliographystyle{plainnat}
 \IfFileExists{all.bib}{\bibliography{all}}{\bibliography{../all}}

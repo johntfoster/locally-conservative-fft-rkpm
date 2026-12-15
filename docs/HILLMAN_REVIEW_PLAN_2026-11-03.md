@@ -1,5 +1,10 @@
 # Hillman review: execution plan (2026-11-03)
 
+> Historical record. This plan and its scripts study the CWF-II point-constraint
+> boundary, which was replaced by the per-segment Nitsche boundary on
+> 2026-12-15 (see `README.md`, "Boundary treatment: what changed on 2026-12-15",
+> and `validation/scripts/HISTORICAL.md`).
+
 ## Scope and baseline
 
 Mike Hillman's 2026-10-22 email suggests checking whether conforming-cell

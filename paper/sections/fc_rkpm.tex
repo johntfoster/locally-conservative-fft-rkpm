@@ -223,7 +223,7 @@ produced by \eqref{eq:fc-generic}. The adjoint coupling to the smooth test
 functions is the transposed gradient of a face-averaged jump field. These
 operations are shifts by one lattice spacing; they cost $\mathcal O(N)$ and
 need no transform. The cell-balance row of particle $I$ is
-$\sum_j(F_{I,j}-F_{I-\mbf e_j,j})$ plus its full boundary flux $F^D_f$ (Darcy part and reaction), exactly the balance \eqref{eq:local-balance}.
+$\sum_j(F_{I,j}-F_{I-\mbf e_j,j})$ plus its full boundary flux $F^D_f$ (Darcy part and penalty part), exactly the balance \eqref{eq:local-balance}.
 
 \paragraph{Load.}
 The smooth load $\sum_IV_Iq_I\RKal_J(\mbf x_I)$ is the transposed
@@ -237,20 +237,21 @@ $V_Jq_J$.
 Three parts of the method are evaluated directly rather than as lattice convolutions; for each, we give the reason.
 
 \paragraph{Physical-boundary terms.}
-The CWF--II consistency terms \eqref{eq:cwf-boundary}, the boundary target
-$\mbf t_J$ of the consistency correction, and the total-pressure constraints
-evaluate RK functions at edge quadrature points $\mbf x^f$ and at side
-midpoints. The particles are cell centers, so the physical boundary lies half
+The Nitsche terms \eqref{eq:nitsche-boundary} and the boundary target
+$\mbf t_J$ of the consistency correction evaluate RK functions and their
+gradients at the edge quadrature points $\mbf x^f$. The particles are cell centers, so the physical boundary lies half
 a spacing outside the outermost particles, and the Gauss points lie at positions that are not lattice nodes. The offsets $\mbf x^f-\mbf x_J$ are therefore not lattice offsets, and $\Mmat(\mbf x^f)$ is not a convolution on the particle lattice. \Citet[Appendix~A]{jafarzadeh2024fastconvolving} write a boundary integral as a convolution when its quadrature points are lattice nodes, which is not the case here. On a rectangle, the points of one Gauss position along one side do form a shifted copy of a lattice row, so these sums could be written as one-dimensional convolutions with shifted kernels, one per Gauss position and side. Because these terms involve only $\mathcal O(n^{d-1})$ points, we choose instead to evaluate them by direct support sums,
 which cost $\mathcal O(N_\Gamma N_s)$ for $N_\Gamma$ boundary points
 with $N_s$ neighbors each, and store them as sparse matrices.
 Section~5.4.2 of that work allows this choice. Because $N_\Gamma$ grows like $n^{d-1}$,
 this part costs less than the volume terms as the lattice is refined.
 
-\paragraph{Constraints and multipliers.}
-The total-pressure constraints and the mean condition in
-\eqref{eq:cwf-quotient} add $\mathcal O(n^{d-1})$ multipliers. They enter the
-solver as sparse rows and columns, not as convolutions.
+\paragraph{Local penalties and the mean condition.}
+The penalty constants \eqref{eq:nitsche-local-penalty} come from one small
+eigenproblem per boundary segment, $\mathcal O(n^{d-1})$ of them, computed once
+for a given lattice and mobility. The mean condition in
+\eqref{eq:nitsche-system} adds one multiplier, which enters the solver as a
+single dense row and column.
 
 \paragraph{Irregular particles.}
 On a perturbed cloud the corrected-kernel factorization still holds, but the offsets $\mbf x_I-\mbf x_J$ no longer lie on a lattice, so the sums are not discrete convolutions; the Voronoi cells also differ from particle to particle. The convolution theorem therefore does not apply directly. Non-uniform FFTs are a possible route \cite[Section~3]{jafarzadeh2024fastconvolving}, which neither that work nor this one explores; every perturbed-cloud result in this paper uses direct support sums.
@@ -265,8 +266,11 @@ face flux. It is a pointwise operation on the face fluxes
 \subsection{Solvers}
 \label{sec:fc-solvers}
 
-The fast-convolving form supplies the action of the pressure matrix, not its
-entries. We therefore use Krylov iterations, which need only that action.
+The fast-convolving form computes the product of the pressure matrix with a
+vector, $A\mbf z$, without assembling the matrix itself. A direct solver needs
+the matrix entries in order to factor them, whereas a Krylov method builds its
+solution from a sequence of such products, one or two per iteration. We
+therefore use Krylov iterations.
 
 \paragraph{Periodic square.}
 With $\chi_I=1$, the moment matrix, the corrections and their derivatives
@@ -291,13 +295,11 @@ each update. One mean condition removes the redundant constant of
 problem leaves free.
 
 \paragraph{Bounded domain.}
-With a physical boundary, the test-gradient correction makes the matrix nonsymmetric (the CWF--II terms themselves are symmetric), and the constraints add a saddle-point block.
+With a physical boundary, the test-gradient correction makes the matrix nonsymmetric (the Nitsche terms themselves are symmetric), and the mean condition adds one bordering row and column.
 We use restarted GMRES with right preconditioning, so the monitored residual
-is the true residual of the constrained system. The preconditioner embeds
-the residual in the box and applies the exact constant-mobility periodic inverse there, at the geometric mean mobility. A small dense Schur complement handles the constraint block.
-With the constraint matrix $C=[T;e_V^{\mathsf T}]$ of \eqref{eq:cwf-quotient} and the box inverse $P^{-1}$, the complement $CP^{-1}C^{\mathsf T}$ is formed once, from one box solve per constraint row. Every operator
-application retains the variable mobility, the boundary terms and the
-constraints.
+is the true residual of \eqref{eq:nitsche-system}. The preconditioner embeds
+the residual in the box and applies the exact constant-mobility periodic inverse $P^{-1}$ there, at the geometric mean mobility. That inverse does not contain the boundary penalty, which is large on some segments. We therefore add a low-rank boundary correction: the penalty of each segment is lumped at the segment centroid, $A\approx A_{\mathrm{box}}+T^{\mathsf T}DT$, where $T$ evaluates the total pressure at the centroids and $D$ holds the integrated segment penalties. With $K=[T;e_V^{\mathsf T}]$, the Woodbury identity then needs the small dense matrix $KP^{-1}K^{\mathsf T}+\operatorname{diag}(D^{-1},0)$, formed once from one box solve per boundary segment and factored. Every operator
+application retains the variable mobility and the full boundary terms; the lumping affects only the preconditioner.
 
 \paragraph{Cost.}
 One application of the volume operator costs one forward and $s(d+1)$
@@ -308,4 +310,4 @@ correction add $2d$ transforms. The cost is $\mathcal O(N_{\mathbb T}\log N_{\ma
 and does not depend on the number of particles in a support. A sparse matrix
 of the same operator has a stencil of radius $2a$ and requires
 $\mathcal O(NN_s^2)$ work to assemble for $N_s$ support neighbors. Its products
-then cost $\mathcal O(NN_s)$ each. The bounded preconditioner adds a setup cost: forming the Schur complement takes one box solve per constraint row, $\mathcal O(n^{d-1}N_{\mathbb T}\log N_{\mathbb T})$ work in total, and at the largest tested lattice it exceeds the GMRES solve time (\cref{sec:results-fc-solve}). Whether the transform route is faster depends on the support size, the lattice size and the number of operator applications. We measure that trade-off in \cref{sec:results-fc}.
+then cost $\mathcal O(NN_s)$ each. The bounded preconditioner adds a setup cost: forming the dense Woodbury matrix takes one box solve per boundary segment, $\mathcal O(n^{d-1}N_{\mathbb T}\log N_{\mathbb T})$ work in total, and at the largest tested lattice it exceeds the GMRES solve time (\cref{sec:results-fc-solve}). Whether the transform route is faster depends on the support size, the lattice size and the number of operator applications. We measure that trade-off in \cref{sec:results-fc}.

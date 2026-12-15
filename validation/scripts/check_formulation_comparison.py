@@ -1,12 +1,20 @@
-"""Gate the VC-NSNI/conservative CWF-II method and record the SCNI baseline.
+"""Gate the VC-NSNI method with a Nitsche boundary and record the SCNI baseline.
 
-Thresholds are explicit and fixed: patch/strong trace/equations 1e-11,
-cellwise flux-relative balance 1e-10, and monotone manufactured error with
-fitted L2 rate >=1.5 over 8,16,32. The convergence gate detects clear loss of
-order; it is not a claim of an exact asymptotic rate or a proof of stability.
+Thresholds are explicit and fixed: patch/equations 1e-11, cellwise
+flux-relative balance 1e-10, and monotone manufactured error with fitted L2
+rate >=1.5 over 8,16,32. The convergence gate detects clear loss of order; it
+is not a claim of an exact asymptotic rate or a proof of stability.
+
+Boundary data are imposed weakly (symmetric Nitsche on the total pressure, one
+computed penalty per boundary segment), so the boundary trace error is a
+discretization error: it is recorded for every case (``trace_error`` is its
+maximum over the boundary quadrature points, ``weak_trace_error_l2`` its
+relative L2 norm) and gated at the patch tolerance only on the patch tests,
+where the solution is reproduced. The superseded point-constraint method
+imposed the trace strongly; its record is under ``validation/superseded/``.
 
 The same gates are applied to both paths. Only the manuscript's method
-(``vc_nsni_cwf2``) gates ``passes``; the boundary-smoothed SCNI/Nitsche
+(``vc_nsni_nitsche``) gates ``passes``; the boundary-smoothed SCNI/Nitsche
 comparison baseline keeps its own ``baseline_passes`` flag and its failures are
 retained in the artifact and reported, never removed or re-thresholded. The
 perturbed baseline 8/16/32 rate gate fails (fitted 1.388 < 1.5); see
@@ -24,7 +32,7 @@ from rkpm.domains import build_domains
 from rkpm import eg, cwf
 from rkpm.nsni import operators
 
-PATHS = ('scni_nitsche', 'vc_nsni_cwf2')
+PATHS = ('scni_nitsche', 'vc_nsni_nitsche')
 SIZES = (8, 16, 32)
 PATCH_TOL, BALANCE_TOL = 1.e-11, 1.e-10
 MIN_RATE = 1.5
@@ -39,6 +47,9 @@ def cloud(n, dim, perturbed):
 
 
 def execute(path, X, dom, radius, source, exact, kappa=1., eta=4.):
+    if path not in PATHS:
+        # 'vc_nsni_cwf2' named the superseded point-constraint method.
+        raise ValueError(f'unknown path {path!r}; expected one of {PATHS}')
     if path == PATHS[1]:
         state = cwf.assemble(X, dom, radius, source=source, bc=exact, kappa=kappa, eta=eta)
         c, o, p = cwf.solve(state)
@@ -47,8 +58,12 @@ def execute(path, X, dom, radius, source, exact, kappa=1., eta=4.):
         # transport step would consume; the refined balance above is measured
         # on the extended-precision solution that the refinement drives.
         _, diag['double_precision_balance'] = cwf.balance(
-            state, np.asarray(c, dtype=float), np.asarray(o, dtype=float),
-            np.asarray(state['reactions'], dtype=float))
+            state, np.asarray(c, dtype=float), np.asarray(o, dtype=float))
+        diag['trace_error'] = diag['weak_trace_error_max']
+        constants = state['penalty_constants']
+        diag.update(theta=state['theta'], penalty_constant_min=float(constants.min()),
+                    penalty_constant_median=float(np.median(constants)),
+                    penalty_constant_max=float(constants.max()))
     else:
         state = eg.assemble_darcy(X, kappa, radius, dom, source=source, bc=exact, eta=eta)
         c, o, p = eg.solve_darcy(state)
@@ -72,7 +87,7 @@ def record(path, test, dim, perturbed, n, diag, **extra):
                 n=n**dim, h=1/n, patch_error=None, l2_relative_error=None, **diag, **extra)
     item['passes'] = bool(item['max_relative_balance_error'] < BALANCE_TOL
                           and item['projected_equation_residual'] < PATCH_TOL
-                          and (item['trace_error'] is None or item['trace_error'] < PATCH_TOL)
+                          and (test != 'patch' or item['trace_error'] is None or item['trace_error'] < PATCH_TOL)
                           and (item['patch_error'] is None or item['patch_error'] < PATCH_TOL))
     return item
 
@@ -100,7 +115,7 @@ def manufactured_cases():
     source = lambda x: 2*np.pi**2*np.sin(np.pi*x[:,0])*np.sin(np.pi*x[:,1])
     for path in PATHS:
         for pert in (False,True):
-            sequence = []
+            sequence, trace = [], []
             for n in SIZES:
                 X, _, a = cloud(n,2,pert)
                 dom = build_domains(X)
@@ -109,11 +124,15 @@ def manufactured_cases():
                 item = record(path,'manufactured',2,pert,n,diag)
                 item['l2_relative_error'] = e
                 item['passes'] &= np.isfinite(e)
-                cases.append(item); sequence.append(e)
+                cases.append(item); sequence.append(e); trace.append(diag.get('weak_trace_error_l2'))
             rate = float(np.polyfit(np.log(1/np.asarray(SIZES)), np.log(sequence),1)[0])
             convergence.append(dict(path=path, cloud='perturbed' if pert else 'uniform',
                                     sizes=list(SIZES), errors=sequence, rate=rate, finest_error=sequence[-1],
                                     minimum_rate=MIN_RATE,
+                                    # Measurement, not gated: relative L2 boundary trace error of the weak data.
+                                    weak_trace_errors=trace if path == PATHS[1] else None,
+                                    weak_trace_rate=(float(np.polyfit(np.log(1/np.asarray(SIZES)), np.log(trace), 1)[0])
+                                                     if path == PATHS[1] else None),
                                     passes=bool(rate >= MIN_RATE and np.all(np.diff(sequence)<0))))
     return cases, convergence
 
@@ -176,16 +195,18 @@ def main():
     print('manufactured cases complete',flush=True)
     cases+=conservation_cases()
     algebra,stability=algebra_and_stability()
-    results=dict(setup=darcy_setup(svd_relative_threshold=SVD_RELATIVE_THRESHOLD, delta=0.3, patch_sizes_1d=[16,32,64], patch_sizes_2d=[8,16], conservation_size=8, algebra_size=6, tensor_angle_radians=0.37, interface_x=0.5, eta_sweep=[0.01,0.1,1.0,10.0], manufactured_exact="1+x+sin(pi*x)*sin(pi*y)", manufactured_source="2*pi**2*sin(pi*x)*sin(pi*y)", conservation_source=1.0, conservation_boundary="1-x on all sides", residual_diagnostic="projected_equation_residual is the normalized full bordered-system residual on the named path, implying the constrained projected equations"),paths=list(PATHS),cases=cases,convergence=conv,algebra=algebra,stability=stability,
+    results=dict(setup=darcy_setup(svd_relative_threshold=SVD_RELATIVE_THRESHOLD, delta=0.3, patch_sizes_1d=[16,32,64], patch_sizes_2d=[8,16], conservation_size=8, algebra_size=6, tensor_angle_radians=0.37, interface_x=0.5, eta_sweep=[0.01,0.1,1.0,10.0], manufactured_exact="1+x+sin(pi*x)*sin(pi*y)", manufactured_source="2*pi**2*sin(pi*x)*sin(pi*y)", conservation_source=1.0, conservation_boundary="1-x on all sides", residual_diagnostic="projected_equation_residual is the normalized residual of the full system bordered by the mean-pressure row on the named path"),paths=list(PATHS),cases=cases,convergence=conv,algebra=algebra,stability=stability,
                  patch_tolerance=PATCH_TOL,balance_tolerance=BALANCE_TOL,seed=SEED,
                  ratio_metric='abs(cell residual)/(sum abs(interior flux)+sum abs(boundary flux)+abs(cell source))',
                  named_path_anisotropy_supported=True,baseline_anisotropy_supported=False,
-                 boundary_extension='Strong total trace with conserved P0 reactions; mean-zero smooth test/trial quotient',
+                 boundary_extension='Symmetric Nitsche on the total pressure with one computed penalty per boundary segment; the Nitsche flux closes every boundary-cell balance; mean-pressure multiplier',
+                 theta=cwf.DEFAULT_THETA, penalty_range_tolerance=cwf.RANGE_TOLERANCE,
+                 trace_gate_scope='weak trace error gated at the patch tolerance on patch tests only; recorded on all cases',
                  passes=bool(all(c['passes'] for c in cases+conv if c['path']==PATHS[1])
                              and all(c['passes'] for c in algebra+stability)),
                  baseline_passes=bool(all(c['passes'] for c in cases+conv if c['path']==PATHS[0])),
                  baseline_failures=[c for c in cases+conv if c['path']==PATHS[0] and not c['passes']],
-                 gate_scope='passes gates vc_nsni_cwf2 (the manuscript method) and the shared algebra/solvability checks; the SCNI/Nitsche baseline result is recorded in baseline_passes with unchanged thresholds')
+                 gate_scope='passes gates vc_nsni_nitsche (the manuscript method) and the shared algebra/solvability checks; the SCNI/Nitsche baseline result is recorded in baseline_passes with unchanged thresholds')
     # Historical failed comparisons are retained before an updated run is written.
     try:
         old=artifacts.load('formulation_comparison')
@@ -200,7 +221,7 @@ def main():
         pass
     out=artifacts.write_artifact('formulation_comparison','implementation',results)
     columns=['path','test','dim','cloud','n','h','patch_error','l2_relative_error',
-             'max_relative_balance_error','trace_error','passes']
+             'max_relative_balance_error','trace_error','weak_trace_error_l2','passes']
     artifacts.write_csv('formulation_comparison',columns,[[c.get(k) for k in columns] for c in cases])
     print(out)
     for c in conv: print('convergence',c)

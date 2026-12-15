@@ -4,7 +4,7 @@ Status: pending — recipe traced and existing artifact audited; numerical/figur
 
 Verification category: **implementation**. No physical validation is claimed.
 
-This table reads validation/hardware/hamilton-fc-20261214/summary.json, with matched operator and pressure tolerances. Setup and transfer time are excluded from these solve timings. The separate CPU development workstation is not a same-host comparator. Legacy device="cuda" denotes the HIP path on this recorded hardware.
+This table reads validation/hardware/hamilton-fc-20261214/summary.json, with matched operator and pressure tolerances. Setup and transfer time are excluded from these solve timings. Legacy device="cuda" denotes the HIP path on this recorded hardware.
 
 ## Trace
 

@@ -113,7 +113,7 @@ The two parts of \eqref{eq:space} overlap: each can represent a uniform
 pressure. The coefficient pairs $(p,c)$ and
 $(p+\alpha\mbf 1,c-\alpha\mbf 1)$ therefore describe the same total pressure.
 We remove this redundancy with the condition $\sum_IV_Ip_I=0$, imposed by a
-Lagrange multiplier. In exact arithmetic for a consistent discretization, this condition would only decide how a uniform pressure is divided between the two parts. With the corrected test gradients of \cref{sec:nodal}, however, its multiplier need not vanish (\cref{sec:named-boundary}). The volume-weighted condition then also selects which smooth test equations are enforced, so it is part of the discretization: another admissible weighting would give a slightly different total pressure. We use the volume weights because the nodal quadrature uses them. The cell balances hold for any such choice, while the accuracy results apply to this one. Whatever the weighting, the differences between neighboring corrections still carry the pressure jumps.
+Lagrange multiplier. For a consistent discretization this condition would only decide how a uniform pressure is split between the two parts. The corrected test gradients of \cref{sec:nodal} change that: the smooth equation for a uniform test function can no longer be satisfied exactly, and the multiplier absorbs the mismatch (\cref{sec:named-boundary}). The smooth equations are then enforced only for test functions with zero volume-weighted sum, so a different choice of weights would give a slightly different pressure. We use the cell volumes $V_I$ because the nodal quadrature already weights each particle by them, and our accuracy results refer to this choice. The multiplier never enters the cell balances, so local conservation holds for any weighting, and the differences between neighboring corrections carry the pressure jumps in every case.
 
 \subsection{Interface jumps and averages}
 
@@ -133,4 +133,4 @@ the cell balances are summed.
 The cell corrections have no gradient inside a cell. They act through the
 interface jumps and through the total pressure on the physical boundary. The
 next section specifies the stabilized smooth volume operator, its coupling to
-the corrections, and the boundary reactions that close the cell balances.
+the corrections, and the boundary fluxes that close the cell balances.

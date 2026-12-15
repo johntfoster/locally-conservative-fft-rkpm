@@ -1,0 +1,206 @@
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_patch_test.py
+wrote /home/john/locally-conservative-fft-rkpm/validation/patch_test.json
+  direct interior residual (max)  = 5.189892e-01
+  VC     interior residual (max)  = 1.225686e-13
+  assembled node error     (max)  = 3.566036e-13
+  direct / VC                     = 4.234e+12
+  patch test passes               = True
+    2D uniform   n=  64 asm=5.151e-14 vc=9.021e-16 dir=2.258e-15
+    2D perturbed n=  64 asm=2.442e-14 vc=5.246e-15 dir=1.271e-01
+    2D uniform   n= 256 asm=1.688e-13 vc=8.882e-16 dir=2.135e-15
+    2D perturbed n= 256 asm=5.640e-14 vc=1.579e-14 dir=1.502e-01
+    2D uniform   n= 576 asm=1.261e-13 vc=1.441e-15 dir=1.825e-15
+    2D perturbed n= 576 asm=1.341e-13 vc=3.619e-14 dir=1.002e-01
+    1D uniform   n=  16 asm=1.243e-14 vc=1.804e-15 dir=6.772e-15
+    1D perturbed n=  16 asm=3.331e-15 vc=1.121e-14 dir=4.267e-01
+    1D uniform   n=  32 asm=2.798e-14 vc=7.050e-15 dir=6.772e-15
+    1D perturbed n=  32 asm=7.772e-14 vc=1.954e-14 dir=4.267e-01
+    1D uniform   n=  64 asm=1.243e-14 vc=1.688e-14 dir=3.220e-15
+    1D perturbed n=  64 asm=2.314e-13 vc=5.151e-14 dir=4.512e-01
+    1D uniform   n= 128 asm=1.756e-13 vc=2.959e-14 dir=1.033e-14
+    1D perturbed n= 128 asm=3.566e-13 vc=1.226e-13 dir=5.190e-01
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_manufactured_convergence.py
+  solved uniform   n=   64 h=0.1250 L2=2.393362e-02 H1=1.761656e-02
+  solved uniform   n=  256 h=0.0625 L2=6.180428e-03 H1=4.571805e-03
+  solved uniform   n= 1024 h=0.0312 L2=1.551812e-03 H1=1.154687e-03
+  solved uniform   n= 4096 h=0.0156 L2=3.881397e-04 H1=2.893066e-04
+  solved perturbed n=   64 h=0.1250 L2=4.510930e-02 H1=9.401402e-02
+  solved perturbed n=  256 h=0.0625 L2=1.908655e-02 H1=5.669908e-02
+  solved perturbed n= 1024 h=0.0312 L2=6.557021e-03 H1=3.283774e-02
+  solved perturbed n= 4096 h=0.0156 L2=1.565731e-03 H1=1.539928e-02
+wrote /home/john/locally-conservative-fft-rkpm/validation/manufactured_convergence.json
+  L2 rate, uniform   = 1.9833  (expected 2)
+  L2 rate, perturbed = 1.6087  (expected 2)
+  finest L2 error    = 1.565731e-03
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_cellwise_conservation.py
+wrote /home/john/locally-conservative-fft-rkpm/validation/cellwise_conservation.json
+  contrast                    = 1e+03
+  worst |R_I|                 = 3.125229e-11
+  worst relative balance err  = 2.603399e-13
+  passes                      = True
+    uniform   eta=0.01     |R|=6.892e-13 bd=3.935e-13 int=6.892e-13
+    uniform   eta=0.1      |R|=8.726e-13 bd=8.726e-13 int=7.425e-13
+    uniform   eta=1        |R|=1.162e-12 bd=6.732e-13 int=1.162e-12
+    uniform   eta=10       |R|=7.887e-13 bd=7.887e-13 int=7.139e-13
+    perturbed eta=0.01     |R|=8.693e-13 bd=8.693e-13 int=8.205e-13
+    perturbed eta=0.1      |R|=1.358e-11 bd=1.358e-11 int=9.208e-12
+    perturbed eta=1        |R|=3.125e-11 bd=2.029e-11 int=3.125e-11
+    perturbed eta=10       |R|=5.539e-13 bd=5.539e-13 int=4.137e-13
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_stabilization_spectrum.py
+wrote /home/john/locally-conservative-fft-rkpm/validation/stabilization_spectrum.json
+  null modes (excl. constant), direct     = 0
+  null modes (excl. constant), stabilized = 0
+  cond direct (worst perturbed)           = 3.970e+03
+  cond stabilized (worst perturbed)       = 9.390e+02
+    perturbed n= 256 null=0/0 cond=2.349e+03->7.924e+02 (2.96x)
+    uniform   n= 256 null=0/0 cond=8.959e+02->4.813e+02 (1.86x)
+    perturbed n= 576 null=0/0 cond=2.914e+03->8.508e+02 (3.42x)
+    uniform   n= 576 null=0/0 cond=2.385e+03->1.208e+03 (1.97x)
+    perturbed n=1024 null=0/0 cond=3.970e+03->9.390e+02 (4.23x)
+    uniform   n=1024 null=0/0 cond=4.555e+03->2.255e+03 (2.02x)
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_fft_equivalence.py
+dense 1 2.0 {'interpolation': 5.551115123125782e-16, 'direct_gradient': 1.4802973661668662e-15, 'implicit_gradient': 2.516505522483671e-15, 'implicit_gradient_derivative': 6.118562446823043e-15}
+dense 1 2.5 {'interpolation': 5.628284723525957e-16, 'direct_gradient': 4.90793154712971e-15, 'implicit_gradient': 4.497361547500501e-15, 'implicit_gradient_derivative': 8.770959267520873e-15}
+dense 2 2.0 {'interpolation': 8.050116794620624e-16, 'direct_gradient': 3.3511166703859515e-15, 'implicit_gradient': 3.2219811938716746e-15, 'implicit_gradient_derivative': 7.803067712003939e-15}
+dense 2 2.5 {'interpolation': 1.7242219790339732e-15, 'direct_gradient': 7.016660440207892e-15, 'implicit_gradient': 7.562764586692674e-15, 'implicit_gradient_derivative': 1.812366502424169e-14}
+bounded fields {'smooth': {'interpolation': 1.1463575455831295e-15, 'direct_gradient': 9.46502114066216e-16, 'implicit_gradient': 4.3142756504145137e-16, 'implicit_gradient_derivative': 1.1612925818488534e-15}, 'random': {'interpolation': 6.334532981888799e-16, 'direct_gradient': 1.1176221341784426e-15, 'implicit_gradient': 4.705777407067128e-16, 'implicit_gradient_derivative': 1.0021081562719374e-15}} 
+reproduction {'interpolation': 4.440892098500626e-15, 'direct_gradient': 6.821210263296962e-13, 'implicit_gradient': 3.410605131648481e-13, 'implicit_gradient_derivative': 1.1642679160663823e-10} 
+periodic {'smooth': {'interpolation': 5.577333274858366e-16, 'direct_gradient': 2.6350086889887337e-16, 'implicit_gradient_derivative': 2.8494125384207276e-16}, 'random': {'interpolation': 3.880361730532227e-16, 'direct_gradient': 3.844915149094361e-16, 'implicit_gradient_derivative': 5.027490813137677e-16}}
+timing a/h=2.0 n=64: FC 3.726e-04s CSR 3.491e-05s setup FC 1.72e-02s direct 3.58e-02s err 1.2e-15
+timing a/h=2.0 n=128: FC 1.378e-03s CSR 1.544e-04s setup FC 5.33e-02s direct 1.55e-01s err 1.4e-15
+timing a/h=2.0 n=256: FC 8.682e-03s CSR 7.292e-04s setup FC 1.84e-01s direct 8.29e-01s err 1.2e-15
+timing a/h=2.0 n=512: FC 4.019e-02s CSR 3.020e-03s setup FC 1.05e+00s direct 5.81e+00s err 1.8e-15
+timing a/h=3.0 n=64: FC 3.225e-04s CSR 6.485e-05s setup FC 1.21e-02s direct 5.83e-02s err 1.9e-15
+timing a/h=3.0 n=128: FC 1.232e-03s CSR 2.638e-04s setup FC 4.17e-02s direct 2.35e-01s err 2.6e-15
+timing a/h=3.0 n=256: FC 7.550e-03s CSR 1.276e-03s setup FC 1.72e-01s direct 1.05e+00s err 1.7e-15
+timing a/h=3.0 n=512: FC 3.954e-02s CSR 5.487e-03s setup FC 7.34e-01s direct 6.21e+00s err 2.3e-15
+timing a/h=4.0 n=64: FC 3.155e-04s CSR 9.962e-05s setup FC 1.20e-02s direct 9.23e-02s err 3.0e-15
+timing a/h=4.0 n=128: FC 1.307e-03s CSR 4.226e-04s setup FC 4.50e-02s direct 3.72e-01s err 2.5e-15
+timing a/h=4.0 n=256: FC 7.666e-03s CSR 2.343e-03s setup FC 1.70e-01s direct 1.62e+00s err 1.6e-15
+timing a/h=4.0 n=512: FC 3.875e-02s CSR 1.016e-02s setup FC 7.32e-01s direct 8.52e+00s err 3.5e-15
+timing a/h=6.0 n=64: FC 3.223e-04s CSR 2.693e-04s setup FC 1.27e-02s direct 1.99e-01s err 1.3e-15
+timing a/h=6.0 n=128: FC 1.332e-03s CSR 1.233e-03s setup FC 4.28e-02s direct 8.26e-01s err 2.1e-15
+timing a/h=6.0 n=256: FC 7.378e-03s CSR 5.296e-03s setup FC 1.71e-01s direct 3.72e+00s err 2.5e-15
+timing a/h=8.0 n=64: FC 3.858e-04s CSR 4.570e-04s setup FC 1.37e-02s direct 3.42e-01s err 1.8e-15
+timing a/h=8.0 n=128: FC 1.307e-03s CSR 2.231e-03s setup FC 4.57e-02s direct 1.40e+00s err 2.2e-15
+timing a/h=8.0 n=256: FC 7.722e-03s CSR 9.269e-03s setup FC 1.93e-01s direct 6.20e+00s err 1.9e-15
+wrote /home/john/locally-conservative-fft-rkpm/validation/fft_equivalence.json; passes=True
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_buckley_leverett.py
+wrote /home/john/locally-conservative-fft-rkpm/validation/buckley_leverett.json
+  unit Darcy velocity        = 1.000000
+  timestep / steps           = 1.500e-04 / 1334
+  Welge saturation / speed   = 0.624264 / 2.011845
+  discrete front speed       = 2.019586  (656 samples)
+  relative front error       = 3.847700e-03
+  front inside at t=1        = False
+  breakthrough time          = 0.49375000001031477
+  mass balance error         = 5.273546e-15
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_formulation_comparison.py
+patch cases complete
+manufactured cases complete
+/home/john/locally-conservative-fft-rkpm/validation/formulation_comparison.json
+convergence {'path': 'scni_nitsche', 'cloud': 'uniform', 'sizes': [8, 16, 32], 'errors': [0.006127861706701335, 0.00158466773919322, 0.0003980270146973916], 'rate': 1.9722227409247697, 'finest_error': 0.0003980270146973916, 'minimum_rate': 1.5, 'weak_trace_errors': None, 'weak_trace_rate': None, 'passes': True}
+convergence {'path': 'scni_nitsche', 'cloud': 'perturbed', 'sizes': [8, 16, 32], 'errors': [0.011519170499662768, 0.0048943549307733725, 0.001681839352469406], 'rate': 1.3879625094354486, 'finest_error': 0.001681839352469406, 'minimum_rate': 1.5, 'weak_trace_errors': None, 'weak_trace_rate': None, 'passes': False}
+convergence {'path': 'vc_nsni_nitsche', 'cloud': 'uniform', 'sizes': [8, 16, 32], 'errors': [0.004349272281970263, 0.0012256154269639481, 0.00033200113794003446], 'rate': 1.8557569692974685, 'finest_error': 0.00033200113794003446, 'minimum_rate': 1.5, 'weak_trace_errors': [0.004187683658031992, 0.0007645341057367019, 0.00013675059310771067], 'weak_trace_rate': 2.468266734188611, 'passes': True}
+convergence {'path': 'vc_nsni_nitsche', 'cloud': 'perturbed', 'sizes': [8, 16, 32], 'errors': [0.008074957319815501, 0.0019544630253078106, 0.00023451407189039938], 'rate': 2.5528541179370325, 'finest_error': 0.00023451407189039938, 'minimum_rate': 1.5, 'weak_trace_errors': [0.008204687277182652, 0.0017199331898789872, 0.00048087875528732976], 'weak_trace_rate': 2.0463516251308236, 'passes': True}
+FAILED {'path': 'scni_nitsche', 'cloud': 'perturbed', 'sizes': [8, 16, 32], 'errors': [0.011519170499662768, 0.0048943549307733725, 0.001681839352469406], 'rate': 1.3879625094354486, 'finest_error': 0.001681839352469406, 'minimum_rate': 1.5, 'weak_trace_errors': None, 'weak_trace_rate': None, 'passes': False}
+passes True baseline_passes False
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_perturbed_sensitivity.py
+scni_nitsche 7 16 0.0048943549307733725 0.04552967795691121
+scni_nitsche 7 32 0.001681839352469406 0.013752936678814276
+scni_nitsche 7 64 0.0004016324910190367 0.004083762976240912
+scni_nitsche 19 16 0.005692008222347282 0.05821987385737026
+scni_nitsche 19 32 0.00139190769172713 0.013445650619828164
+scni_nitsche 19 64 0.00038079499950119194 0.003614034057552562
+scni_nitsche 41 16 0.004673210520400022 0.03911184940952728
+scni_nitsche 41 32 0.0013443723455184905 0.011229813236546704
+scni_nitsche 41 64 0.0004032476882077314 0.004371053767251443
+scni_nitsche 101 16 0.004801066118326711 0.04520334031313222
+scni_nitsche 101 32 0.0015526386937982808 0.014514365182539013
+scni_nitsche 101 64 0.00039560543857837017 0.004273059418063774
+scni_nitsche 211 16 0.004425252583806073 0.0381190583494071
+scni_nitsche 211 32 0.0013250494368418574 0.011809250112966296
+scni_nitsche 211 64 0.0003901242690855511 0.004339965956194902
+vc_nsni_nitsche 7 16 0.0019544630253078106 0.00944596052470566
+vc_nsni_nitsche 7 32 0.00023451407189039938 0.0023414853069580956
+vc_nsni_nitsche 7 64 8.069657548902136e-05 0.0008257078962170821
+vc_nsni_nitsche 19 16 0.0012704929027668914 0.010116885100961858
+vc_nsni_nitsche 19 32 0.00037788986687350106 0.0023883984525652387
+vc_nsni_nitsche 19 64 0.00010379256494282563 0.0009676960944774486
+vc_nsni_nitsche 41 16 0.002209015328232653 0.010914627557448682
+vc_nsni_nitsche 41 32 0.0006037491198046664 0.004104706396575551
+vc_nsni_nitsche 41 64 8.110894928978679e-05 0.000966537155436565
+vc_nsni_nitsche 101 16 0.0022573007106625603 0.013287264196960732
+vc_nsni_nitsche 101 32 0.00027734363544985787 0.002918595840090548
+vc_nsni_nitsche 101 64 8.949880960701865e-05 0.0007009519112647462
+vc_nsni_nitsche 211 16 0.001477679707095247 0.008337742996674861
+vc_nsni_nitsche 211 32 0.000314457480469169 0.003934727032767623
+vc_nsni_nitsche 211 64 8.662554008816437e-05 0.001135933280614853
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_nitsche_penalty.py
+population first threshold max 2.5936791093020193
+population second threshold max 2.4304947199609375
+sensitivity threshold max 2.277577269513383
+lattice threshold max 1.6727101796415964
+one_dimensional threshold max 1.1143867425958924
+sweep complete
+/home/john/locally-conservative-fft-rkpm/validation/nitsche_penalty.json
+population_first {'clouds': 40, 'theta_threshold_min': 1.8741676341103, 'theta_threshold_median': 2.134280801353647, 'theta_threshold_max': 2.5936791093020193, 'penalty_constant_min': 0.23276765310379177, 'penalty_constant_median_of_medians': 3.277840786314813, 'penalty_constant_p90_median': 23.992426434522777, 'penalty_constant_max': 823.3180211809182, 'penalty_constant_fraction_large_median': 0.12109375, 'all_positive_definite_at_default': True}
+population_second {'clouds': 40, 'theta_threshold_min': 1.785016611318935, 'theta_threshold_median': 2.134280801353647, 'theta_threshold_max': 2.4304947199609375, 'penalty_constant_min': 0.2941017486226769, 'penalty_constant_median_of_medians': 2.9531118459898034, 'penalty_constant_p90_median': 22.29679846575517, 'penalty_constant_max': 862.1810953016566, 'penalty_constant_fraction_large_median': 0.109375, 'all_positive_definite_at_default': True}
+sensitivity {'clouds': 15, 'theta_threshold_min': 1.8741676341103, 'theta_threshold_median': 2.134280801353647, 'theta_threshold_max': 2.277577269513383, 'penalty_constant_min': 0.3029036329357215, 'penalty_constant_median_of_medians': 3.7040782040790123, 'penalty_constant_p90_median': 25.52416754731361, 'penalty_constant_max': 1405.352747592664, 'penalty_constant_fraction_large_median': 0.1328125, 'all_positive_definite_at_default': True}
+lattice {'clouds': 3, 'theta_threshold_min': 1.5931421513422668, 'theta_threshold_median': 1.5931421513422668, 'theta_threshold_max': 1.6727101796415964, 'penalty_constant_min': 0.7328548249420429, 'penalty_constant_median_of_medians': 1.0360965259914598, 'penalty_constant_p90_median': 1.0360965259914632, 'penalty_constant_max': 1.0360965259915662, 'penalty_constant_fraction_large_median': 0.0, 'all_positive_definite_at_default': True}
+one_dimensional {'clouds': 6, 'theta_threshold_min': 1.0108892860517005, 'theta_threshold_median': 1.0787607977571196, 'theta_threshold_max': 1.1143867425958924, 'penalty_constant_min': 0.7683176180577783, 'penalty_constant_median_of_medians': 0.8420794045142515, 'penalty_constant_p90_median': 0.888415880902541, 'penalty_constant_max': 0.9999999999992253, 'penalty_constant_fraction_large_median': 0.0, 'all_positive_definite_at_default': True}
+theta_2 {'theta': 2.0, 'positive_definite_cases': 2, 'cases': 15, 'monotone_seeds': 4, 'max_nodal_error': 0.16371157994358376, 'max_affine_patch_error': 4.037659095956769e-12, 'max_relative_balance_error': 4.755977367981811e-16, 'median_l2_16': 0.0030647283714845355, 'median_weak_trace_l2_16': 0.009842315375167318, 'median_l2_32': 0.0006374768084825033, 'median_weak_trace_l2_32': 0.002054067821133194, 'median_l2_64': 0.00015342320206829796, 'median_weak_trace_l2_64': 0.0006242443378234974}
+theta_3 {'theta': 3.0, 'positive_definite_cases': 15, 'cases': 15, 'monotone_seeds': 5, 'max_nodal_error': 0.012783605151290622, 'max_affine_patch_error': 1.3846701563124952e-12, 'max_relative_balance_error': 7.015290085744048e-16, 'median_l2_16': 0.0019295411323093042, 'median_weak_trace_l2_16': 0.002517806487168711, 'median_l2_32': 0.0003011212447857757, 'median_weak_trace_l2_32': 0.0005934279241606183, 'median_l2_64': 8.565194892388016e-05, 'median_weak_trace_l2_64': 0.0001515879783540891}
+theta_4 {'theta': 4.0, 'positive_definite_cases': 15, 'cases': 15, 'monotone_seeds': 5, 'max_nodal_error': 0.013287264196960802, 'max_affine_patch_error': 2.780442542871242e-12, 'max_relative_balance_error': 1.002100023833304e-15, 'median_l2_16': 0.001954463025307807, 'median_weak_trace_l2_16': 0.002011492641276214, 'median_l2_32': 0.0003144574804691673, 'median_weak_trace_l2_32': 0.00048686409723147655, 'median_l2_64': 8.66255400881631e-05, 'median_weak_trace_l2_64': 0.0001210630614228676}
+theta_6 {'theta': 6.0, 'positive_definite_cases': 15, 'cases': 15, 'monotone_seeds': 5, 'max_nodal_error': 0.013872587833860361, 'max_affine_patch_error': 2.8528290840768022e-12, 'max_relative_balance_error': 1.3816013182462484e-15, 'median_l2_16': 0.0020632694091743385, 'median_weak_trace_l2_16': 0.0017736307196548418, 'median_l2_32': 0.000346359349439365, 'median_weak_trace_l2_32': 0.00040032212781112935, 'median_l2_64': 8.944841689793901e-05, 'median_weak_trace_l2_64': 0.00010167628659920919}
+theta_8 {'theta': 8.0, 'positive_definite_cases': 15, 'cases': 15, 'monotone_seeds': 5, 'max_nodal_error': 0.014274272810418154, 'max_affine_patch_error': 4.164668609973887e-12, 'max_relative_balance_error': 1.998598058467149e-15, 'median_l2_16': 0.0021640397328477772, 'median_weak_trace_l2_16': 0.0016513497811596516, 'median_l2_32': 0.00037636549784347665, 'median_weak_trace_l2_32': 0.00036481142535567504, 'median_l2_64': 8.980997765596342e-05, 'median_weak_trace_l2_64': 9.268490240740623e-05}
+range tolerance {'1e-08': {'range_tolerance': 1e-08, 'cases': 15, 'max_relative_change': 0.647920339511553, 'min_of_case_max_relative_change': 0.05026617331035643, 'largest_constant_relative_change': 0.20427692783817464, 'l2_error_relative_change': 0.0017910615404824748, 'max_nodal_error_relative_change': 0.0021536334491754072, 'segments_changed_by_one_percent': 237, 'segments': 2240, 'theta_threshold_cases': 10, 'theta_threshold_max': 2.314880147267502, 'theta_threshold_min': 1.8741676341103}, '1e-12': {'range_tolerance': 1e-12, 'cases': 15, 'max_relative_change': 0.5191721664798747, 'min_of_case_max_relative_change': 0.01671531452463304, 'largest_constant_relative_change': 0.0, 'l2_error_relative_change': 0.00310465434841789, 'max_nodal_error_relative_change': 0.007928601362126919, 'segments_changed_by_one_percent': 94, 'segments': 2240, 'theta_threshold_cases': 10, 'theta_threshold_max': 2.277577269513383, 'theta_threshold_min': 1.8741676341103}}
+gain max 4.799495143990749 threshold max 2.5936791093020193 passes True
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_fc_darcy.py
+equivalence {'n': 8, 'support_radius_in_spacings': 2.0, 'operator_relative_difference': 1.5433022247537595e-16, 'penalty_constant_relative_difference': 4.456755222674521e-15, 'pressure_difference': 1.4160565081633436e-12, 'fc_iterations': 33, 'fc_balance': 1.266848596164143e-11, 'passes': True}
+equivalence {'n': 12, 'support_radius_in_spacings': 2.0, 'operator_relative_difference': 7.879953568307143e-16, 'penalty_constant_relative_difference': 1.1964327918333125e-13, 'pressure_difference': 3.3318079198374484e-12, 'fc_iterations': 41, 'fc_balance': 5.885517533334449e-11, 'passes': True}
+equivalence {'n': 16, 'support_radius_in_spacings': 2.0, 'operator_relative_difference': 1.8700798447843307e-16, 'penalty_constant_relative_difference': 8.34925206243518e-15, 'pressure_difference': 2.6126152023048244e-12, 'fc_iterations': 45, 'fc_balance': 7.846006038803474e-11, 'passes': True}
+equivalence {'n': 12, 'support_radius_in_spacings': 2.5, 'operator_relative_difference': 8.482456069195425e-16, 'penalty_constant_relative_difference': 2.1258371402633455e-11, 'pressure_difference': 1.0797091085784638e-11, 'fc_iterations': 40, 'fc_balance': 6.981498285037328e-11, 'passes': True}
+equivalence {'n': 16, 'support_radius_in_spacings': 2.5, 'operator_relative_difference': 1.510384861182552e-16, 'penalty_constant_relative_difference': 3.4784741850799965e-11, 'pressure_difference': 3.2327586788061247e-12, 'fc_iterations': 44, 'fc_balance': 1.422197014303173e-10, 'passes': True}
+convergence {'n': 16, 'l2_relative_error': 0.001225615427789129, 'fc_iterations': 29, 'fc_solve_seconds': 0.01433201803592965, 'direct_solve_seconds': 0.0077388170175254345, 'pressure_difference': 3.406583825790732e-12}
+convergence {'n': 32, 'l2_relative_error': 0.0003320011383597599, 'fc_iterations': 37, 'fc_solve_seconds': 0.027494059992022812, 'direct_solve_seconds': 0.060736821964383125, 'pressure_difference': 3.36677170517663e-12}
+convergence {'n': 64, 'l2_relative_error': 8.677094608857583e-05, 'fc_iterations': 41, 'fc_solve_seconds': 0.06588026700774208, 'direct_solve_seconds': 0.5929253600188531, 'pressure_difference': 8.213043526522634e-12}
+convergence {'n': 128, 'l2_relative_error': 2.2199477156596917e-05, 'fc_iterations': 54, 'fc_solve_seconds': 0.3126843469799496, 'direct_solve_seconds': 9.440233396948315, 'pressure_difference': 1.9950956034811562e-11}
+convergence {'n': 256, 'l2_relative_error': 5.615373706684048e-06, 'fc_iterations': 58, 'fc_solve_seconds': 1.6114528020261787, 'direct_solve_seconds': None, 'pressure_difference': None}
+rate 1.9442407803423671 [1.8842462694503146, 1.9359042237879145, 1.9666863608316192, 1.9830717553322177] passes True True
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_periodic_flow.py
+{"n": 12, "solver": "sparse-lu", "steps": 24, "runtime_median": 0.11119699996197596, "pressure_iterations": 24, "saturation_difference_from_sparse": 0.0}
+{"n": 12, "solver": "fft-cg", "steps": 24, "runtime_median": 0.1437070689862594, "pressure_iterations": 552, "saturation_difference_from_sparse": 1.2721823594574744e-11}
+{"n": 12, "solver": "fft-relaxation", "steps": 24, "runtime_median": 0.7552294270135462, "pressure_iterations": 3231, "saturation_difference_from_sparse": 2.7860713736060916e-11}
+{"n": 24, "solver": "sparse-lu", "steps": 29, "runtime_median": 1.0812516690348275, "pressure_iterations": 29, "saturation_difference_from_sparse": 0.0}
+{"n": 24, "solver": "fft-cg", "steps": 29, "runtime_median": 0.23179089202312753, "pressure_iterations": 693, "saturation_difference_from_sparse": 3.4460212461340234e-12}
+{"n": 24, "solver": "fft-relaxation", "steps": 29, "runtime_median": 1.2152445339597762, "pressure_iterations": 3975, "saturation_difference_from_sparse": 1.8174461935416275e-11}
+{"n": 48, "solver": "sparse-lu", "steps": 55, "runtime_median": 29.74742096202681, "pressure_iterations": 55, "saturation_difference_from_sparse": 0.0}
+{"n": 48, "solver": "fft-cg", "steps": 55, "runtime_median": 0.8153193510370329, "pressure_iterations": 1289, "saturation_difference_from_sparse": 4.5669024117955814e-12}
+{"n": 48, "solver": "fft-relaxation", "steps": 55, "runtime_median": 4.403891758003738, "pressure_iterations": 7427, "saturation_difference_from_sparse": 1.4067358389269202e-11}
+/home/john/locally-conservative-fft-rkpm/validation/periodic_flow_cpu.json
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_periodic_transport_refinement.py
+/home/john/locally-conservative-fft-rkpm/validation/periodic_transport_refinement.json
+{'spatial': [{'n': 12, 'reference_n': 96, 'saturation_l1': 0.02482293643572509, 'saturation_l2': 0.041021558870549014, 'runtime_seconds': 1.0583648629835807, 'steps': 200, 'mass_error': 8.673617379884035e-18, 'balance': 4.624806131371977e-11}, {'n': 24, 'reference_n': 96, 'saturation_l1': 0.012786496937140499, 'saturation_l2': 0.02449543677633817, 'runtime_seconds': 1.4493610060308129, 'steps': 200, 'mass_error': 6.938893903907228e-18, 'balance': 2.584887859313767e-11}, {'n': 48, 'reference_n': 96, 'saturation_l1': 0.005064853653148357, 'saturation_l2': 0.011666526143135693, 'runtime_seconds': 2.8144399719894864, 'steps': 200, 'mass_error': 1.0408340855860843e-17, 'balance': 5.273313036235905e-12}], 'temporal': [{'dt_max': 0.0004, 'reference_dt': 5e-05, 'saturation_l1': 0.0014152964682456444, 'saturation_l2': 0.002465292707319382, 'runtime_seconds': 0.38405596499796957, 'steps': 50, 'mass_error': 1.0408340855860843e-17, 'balance': 2.655500270293628e-11}, {'dt_max': 0.0002, 'reference_dt': 5e-05, 'saturation_l1': 0.0005983947740983897, 'saturation_l2': 0.001037536437318917, 'runtime_seconds': 0.7470087329857051, 'steps': 100, 'mass_error': 1.0408340855860843e-17, 'balance': 2.7525523527138773e-11}, {'dt_max': 0.0001, 'reference_dt': 5e-05, 'saturation_l1': 0.00019815180898948646, 'saturation_l2': 0.000342795027961725, 'runtime_seconds': 1.4622674449929036, 'steps': 200, 'mass_error': 6.938893903907228e-18, 'balance': 2.584887859313767e-11}], 'passed': True}
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/check_pressure_scaling.py
+64 cg 0.03402567596640438 37
+64 relaxation 0.1966787509736605 230
+64 sparse-lu 1.8347671530209482
+128 cg 0.1381323980167508 37
+128 relaxation 0.817153851967305 231
+128 sparse-lu 19.37731807801174
+256 cg 0.68578040599823 38
+256 relaxation 3.9454088429920375 231
+256 sparse-lu 192.1858580490225
+512 cg 4.134557137032971 39
+512 relaxation 23.864089750975836 231
+1024 cg 22.24959034199128 39
+1024 relaxation 122.58294747699983 231
+/home/john/miniforge3/envs/meec-gpu-fft-hamilton/bin/python validation/scripts/emit_paper_macros.py
+wrote 475 macros to paper/generated/results_macros.tex
+wrote 8 convergence rows to paper/generated/convergence_table.tex
+wrote 8 conservation rows to paper/generated/conservation_table.tex
+wrote 18 timing rows to paper/generated/fft_timing_table.tex
+wrote 2 formulation rows to paper/generated/formulation_comparison_table.tex
+artifact revisions: ['290e4e9e1d982a6c5c12c71587a732a9e0b18b1d']
+hamilton-cpu: complete

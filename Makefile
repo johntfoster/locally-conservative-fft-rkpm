@@ -31,6 +31,7 @@ validate:
 	$(PYTHON) $(VALIDATION)/check_buckley_leverett.py
 	$(PYTHON) $(VALIDATION)/check_formulation_comparison.py
 	$(PYTHON) $(VALIDATION)/check_perturbed_sensitivity.py
+	$(PYTHON) $(VALIDATION)/check_nitsche_penalty.py
 	$(PYTHON) $(VALIDATION)/check_fc_darcy.py
 	$(PYTHON) $(VALIDATION)/check_periodic_flow.py
 	$(PYTHON) $(VALIDATION)/check_periodic_transport_refinement.py

@@ -68,6 +68,6 @@ space and time assesses accuracy.
 
 \paragraph{Analytical benchmark.}
 The one-dimensional Buckley--Leverett problem checks the upwind update
-against an analytical solution. There a single pressure solve supplies a constant total velocity, taken as the mean of the computed interface fluxes. That solve uses the SCNI--Nitsche baseline of \cref{sec:nodal}, so the benchmark tests the transport update, not the VC--NSNI pressure operator. The two-dimensional problem adds what that benchmark cannot test:
+against an analytical solution. There a single VC--NSNI pressure solve supplies a constant total velocity, taken as the mean of the computed interface fluxes. The method reproduces the linear exact pressure, so the benchmark isolates the transport update. The two-dimensional problem adds what that benchmark cannot test:
 mobility that changes with saturation, and a new pressure solve at every
 step.

@@ -13,9 +13,8 @@ Each result carries one of the verification categories of
 computations of the same discrete quantity or test an algebraic identity.
 \emph{Analytical} checks compare with an exact solution. \emph{Convergence}
 studies measure error under refinement against an exact or a refined
-numerical solution. No result is physical validation. Every number below is
-read by the generator described in \cref{sec:appendix:reproduction} from the
-stored output of a run; setups are listed in \cref{sec:appendix:setups}.
+numerical solution. Every number below is
+read by a generator from the stored output of a run. All timings were measured on one host, a \HamiltonCPUModel{} processor with an integrated \HamiltonFCDevice{} GPU; CPU timings use one thread.
 
 \subsection{Affine patch tests and constrained equations}
 \label{sec:results-patch}
@@ -23,10 +22,10 @@ stored output of a run; setups are listed in \cref{sec:appendix:setups}.
 A uniform pressure gradient in a uniform medium must produce the prescribed
 constant flux. We prescribe $p=1+2x+3y$ (and $p=1+2x$ in one dimension) on
 the whole boundary of uniform and perturbed clouds and solve the enriched
-VC--NSNI/CWF--II system with zero source. The largest total nodal pressure
-error is \num{\NamedComparisonPatchError}, the largest residual of the total-pressure constraints at the points where they are imposed is \num{\NamedComparisonTraceError}, and the largest normalized
-residual of the full constrained system is
-\num{\NamedComparisonProjectedResidual}. All three lie below the required \num{\ComparisonPatchTolerance} (analytical and implementation), so on these clouds the enriched method reproduces affine pressures and satisfies its boundary constraints.
+VC--NSNI system with the Nitsche boundary and zero source. The largest total nodal pressure
+error is \num{\NamedComparisonPatchError}, the largest misfit of the total pressure at the boundary quadrature points is \num{\NamedComparisonTraceError}, and the largest normalized
+residual of the full system is
+\num{\NamedComparisonProjectedResidual}. All three lie below the required \num{\ComparisonPatchTolerance} (analytical and implementation). On these clouds the enriched method therefore reproduces affine pressures, and the weakly imposed boundary value is exact for them, as the consistency of Nitsche's method requires.
 The SCNI--Nitsche baseline also reproduces the affine pressure, with largest
 error \num{\BaselineComparisonPatchError}.
 
@@ -35,14 +34,14 @@ error \num{\BaselineComparisonPatchError}.
 \caption{Pressure checks of the two discretizations. Rates are
 least-squares fits over \ComparisonSizes{} particles per direction; the rate
 check requires decreasing errors and a rate of at least \num{\ComparisonMinRate}.
-Balance is the flux-relative cell residual \eqref{eq:balance-normalization} of the solution in double precision for both methods (for the enriched method, the refined solution rounded to double); the constraint residual is measured on the extended-precision solution.
-A dagger marks a rate that fails this check; the failure is retained. A double dagger marks a rate-check sequence whose error rises on the next refinement ($n=64$, \cref{sec:results-convergence}).}
+Balance is the flux-relative cell residual \eqref{eq:balance-normalization} of the solution in double precision for both methods (for the enriched method, the refined solution rounded to double). Patch trace is the largest total-pressure misfit at the boundary quadrature points in the patch tests, measured on the extended-precision solution.
+A dagger marks a rate that fails this check; the failure is retained.}
 \label{tab:formulation}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Method & Patch error & Rate (uniform) & Rate (perturbed) & Balance & Constraint residual\\
+Method & Patch error & Rate (unif.) & Rate (pert.) & Balance & Patch trace\\
 \midrule
 \FormulationComparisonTableRows
 \bottomrule
@@ -71,15 +70,21 @@ which includes both the smooth reconstruction and the cell correction. It
 measures pressure at the particles, not a continuous norm.
 
 \Cref{tab:formulation} lists the convergence rates and the rate criterion. On uniform lattices
-VC--NSNI/CWF--II converges at fitted rate
-\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the rate check (the check cloud below) at \num{\NamedComparisonRatePerturbed}; both pass. The perturbed rate is inflated by an unusually small error at $n=32$: on the same cloud the error rises at $n=64$ (see below), so this pass should not be read as evidence of a higher-than-second-order rate. The SCNI--Nitsche baseline
+the enriched VC--NSNI method converges at fitted rate
+\num{\NamedComparisonRateUniform}, and on the perturbed cloud of the rate check (the check cloud below) at \num{\NamedComparisonRatePerturbed}; both pass. The perturbed rate is raised by a large drop in error from $n=16$ to $n=32$; the next refinement gives a smaller drop (see below), so this pass should not be read as evidence of a higher-than-second-order rate. The SCNI--Nitsche baseline
 gives \num{\BaselineComparisonRateUniform} and
 \num{\BaselineComparisonRatePerturbed}. The rate check on its perturbed
 sequence \BaselineGateOutcome{}, and we retain that failure. On the uniform
 lattice the fast-convolving solver of \cref{sec:results-fc-solve} extends the
-VC--NSNI/CWF--II sequence to \FCDarcySizes{} particles per side, with
+sequence to \FCDarcySizes{} particles per side, with
 successive rates between \num{\FCDarcyMinSuccessiveRate} and
 \num{\FCDarcyMaxSuccessiveRate} (convergence).
+
+The boundary value is imposed weakly, so the total pressure on the boundary
+carries a discretization error. Its relative $L^2$ norm over the boundary
+quadrature points converges at fitted rate \num{\NamedComparisonWeakTraceRateUniform}
+on the uniform lattice and \num{\NamedComparisonWeakTraceRatePerturbed} on the
+check cloud (convergence).
 
 \paragraph{Sensitivity to the particle cloud.}
 Perturbed clouds are not nested, so a single three-level sequence can mislead
@@ -92,26 +97,73 @@ SCNI--Nitsche errors decrease on all
 cluster tightly. On the check cloud the successive rates over the rate-check sequence are \num{\BaselinePerturbedFirstRate} and \num{\BaselinePerturbedSecondRate}, so the fitted rate is held down by the first interval. Refinement beyond that sequence continues the decrease: the error falls from \num{\BaselineSeedSevenThirtyTwo}
 at $n=32$ to \num{\BaselineSeedSevenSixtyFour} at $n=64$.
 
-VC--NSNI/CWF--II has the smaller median error at every resolution, but its
-errors decrease on only \NamedSensitivityMonotoneCount{} of the
-\SensitivitySeedCount{} clouds. On the check cloud, the error rises
+The enriched VC--NSNI errors also decrease on all \NamedSensitivityMonotoneCount{} of the
+\SensitivitySeedCount{} clouds, and their median is smaller than the baseline's at every resolution:
+\num{\NamedSensitivityMedianSixteen}, \num{\NamedSensitivityMedianThirtyTwo} and
+\num{\NamedSensitivityMedianSixtyFour} at $n=16$, $32$ and $64$, against
+\num{\BaselineSensitivityMedianSixteen}, \num{\BaselineSensitivityMedianThirtyTwo} and
+\num{\BaselineSensitivityMedianSixtyFour}. On the check cloud the error falls
 from \num{\NamedSeedSevenThirtyTwo} at $n=32$ to \num{\NamedSeedSevenSixtyFour}
-at $n=64$, and its largest nodal error rises from \num{\NamedGateCloudMaxNodalThirtyTwo} to \num{\NamedGateCloudMaxNodalSixtyFour}, against \num{\BaselineGateCloudMaxNodalSixtyFour} for the baseline at $n=64$. The excess error is concentrated at a few particles next to the boundary. The largest nodal error over all clouds,
+at $n=64$, and its largest nodal error from \num{\NamedGateCloudMaxNodalThirtyTwo} to \num{\NamedGateCloudMaxNodalSixtyFour}. The largest nodal error over all clouds is
 \num{\NamedSensitivityWorstNodal} (seed \NamedSensitivityWorstSeed,
-$n=\NamedSensitivityWorstN$), lies \num{\NamedSensitivityWorstDistance}
-spacings from the boundary. Over all \SensitivityCaseCount{} cases, the
-largest VC--NSNI/CWF--II nodal error lies less than one spacing from the
-boundary in \NamedWorstWithinOneSpacing{} cases, with median distance
-\num{\NamedWorstDistanceMedian} spacings. For the baseline the median distance
-is \num{\BaselineWorstDistanceMedian} spacings, and \BaselineWorstWithinOneSpacing{}
-of its cases lie within one spacing. The affine patch test passes on every cloud of this study, with largest error \num{\SensitivityMaxPatchError} (\num{\NamedGateCloudPatchSixtyFour} on the check cloud at $n=64$), so the boundary errors do not come from a loss of linear consistency.
+$n=\NamedSensitivityWorstN$). The affine patch test passes on every cloud of this study, with largest error \num{\SensitivityMaxPatchError}. The weak boundary trace error has median
+\num{\SensitivityWeakTraceMedianSixteen}, \num{\SensitivityWeakTraceMedianThirtyTwo} and
+\num{\SensitivityWeakTraceMedianSixtyFour} at the three resolutions, a fitted rate of \num{\SensitivityWeakTraceRate}.
 
-We have not identified the cause. One candidate is a weakly supported
-boundary evaluation point. Some constraint points have as few as
-\SensitivityMinAppreciableTrace{} particles whose window value exceeds
-\num{\SensitivityAppreciableFraction} of its maximum, and the moment matrices
-there reach condition number \num[exponent-mode=scientific]{\SensitivityMaxTraceCond}. But such points occur in \SensitivityCasesAtMinAppreciable{} of the \SensitivityAllCases{} cloud--resolution pairs (the diagnostic depends only on the particle positions), with or without localized errors, so they do not by themselves explain those errors. The boundary behavior of the enriched method on irregular clouds therefore remains an open limitation
-(\cref{sec:conclusions}).
+\paragraph{The boundary treatment this replaces.}
+An earlier version of the method imposed the total pressure by point
+constraints at the midpoint of each boundary side, with Lagrange multipliers
+whose reactions closed the boundary-cell balances, and added no boundary
+penalty. On the same \SensitivitySeedCount{} clouds its errors decreased on only
+\SupersededMonotoneCount{} of them. On the check cloud the error rose from
+\num{\SupersededSeedSevenThirtyTwo} at $n=32$ to \num{\SupersededSeedSevenSixtyFour}
+at $n=64$, and the largest nodal error over all clouds was
+\num{\SupersededWorstNodal}, at particles within about one spacing of the
+boundary. The affine patch test passed on every cloud, so linear consistency
+was intact. Exploratory diagnostic runs, which are not part of the
+reproduction chain, traced the excess to a near-singular mode of the
+constrained system. Without a penalty, the symmetric boundary term made the
+operator indefinite on some perturbed clouds, with negative directions
+confined to one or two boundary particles. On the check cloud at $n=64$ such a
+mode had a singular value close to zero, and it amplified the boundary
+truncation error at a few particles. The local Nitsche penalty removes that
+mode. We retain the earlier artifacts in \texttt{validation/superseded/}.
+
+\paragraph{Local penalty.}
+The penalty constants $C_s$ of \eqref{eq:nitsche-local-penalty} vary strongly on
+perturbed clouds. Over the sensitivity cases they range from
+\num{\SensitivityConstantMin} to \num{\SensitivityConstantMax}, with
+per-cloud medians between \num{\SensitivityConstantMedianMin} and
+\num{\SensitivityConstantMedianMax}. On the uniform lattice they lie between
+\num{\NitscheLatticeConstantMin} at corners and \num{\NitscheLatticeConstantMax}
+along edges. A single global penalty would have to match the largest constant
+on every segment. To test whether $\theta=\num{\NitscheTheta}$ is safe, we find
+for each cloud the smallest $\theta$ for which the symmetric part of the
+system matrix, restricted to the mean-free subspace, is positive definite
+(implementation; bisection to a factor \num{\NitscheThetaResolution}). Over
+\NitschePerturbedCloudCount{} perturbed clouds
+(\NitschePopulationFirstClouds{} and \NitschePopulationSecondClouds{} further
+random clouds at $n=\NitschePopulationN$, and the sensitivity clouds) that
+threshold lies between \num{\NitschePerturbedThetaMin} and
+\num{\NitschePerturbedThetaMax}, and on the \SensitivitySeedCount{} clouds at $n=64$
+between \num{\NitscheFinestThetaMin} and \num{\NitscheFinestThetaMax}, so
+$\theta=\num{\NitscheTheta}$ leaves a margin of \num{\NitscheThetaMargin}
+over the worst tested cloud. With $\theta=2$, only \NitscheSweepTwoDefiniteCases{}
+of the \SensitivityCaseCount{} sensitivity cases are positive definite and the largest nodal
+error is \num{\NitscheSweepTwoMaxNodal}; from $\theta=3$ all are, with largest
+nodal error \num{\NitscheSweepThreeMaxNodal}. The norm of the map from the
+prescribed boundary values to the solution, which flags a near-singular
+boundary mode, is at most \num{\NitscheMaxGain} over the sensitivity cases.
+
+The eigenvalue cutoff of \eqref{eq:nitsche-local-penalty} changes individual
+constants. Over the \NitscheFloorLooseCases{} sensitivity cases, moving it from \num{\NitscheRangeTolerance} to \num{\NitscheFloorLoose} changes
+some $C_s$ by up to \num{\NitscheFloorLooseConstantChange}~(relative) and the
+largest constant on a cloud by up to \num{\NitscheFloorLooseLargestConstantChange}, and
+moving it to \num{\NitscheFloorTight} changes some $C_s$ by up to
+\num{\NitscheFloorTightConstantChange}. The pressure changes far less: the relative
+$L^2$ error changes by at most \num{\NitscheFloorLooseLTwoChange} and
+\num{\NitscheFloorTightLTwoChange} (relative), and the largest nodal error by at most
+\num{\NitscheFloorLooseMaxNodalChange} and \num{\NitscheFloorTightMaxNodalChange}.
 
 \begin{table}[t]
 \centering
@@ -145,31 +197,32 @@ We test local conservation under conditions that stress it: across a jump in
 scalar mobility of \num{\NamedComparisonContrast}, and with a rotated tensor
 mobility of eigenvalue ratio \num{\NamedComparisonAnisotropy} on top of that
 contrast. Both cloud types are used with penalty $\eta\in\{\ComparisonEtaSweep\}$.
-We recompute the residual \eqref{eq:residual} from the interior and boundary-reaction fluxes and normalize it by the local flux scale,
+We recompute the residual \eqref{eq:residual} from the interior and boundary fluxes and normalize it by the local flux scale,
 \begin{equation}
 d_I=\sum_J|F_{IJ}|+\sum_f|F_f^D|+|Q_I|,\qquad
 \epsilon_{\mathrm{bal}}=\max_I\frac{|R_I|}{\max(d_I,\epsilon_{\mathrm{floor}})},
 \label{eq:balance-normalization}
 \end{equation}
 where the floor protects cells with no flow. The largest value over all
-VC--NSNI/CWF--II cases is \num{\NamedComparisonBalanceError}, and over the
+enriched VC--NSNI cases is \num{\NamedComparisonBalanceError}, and over the
 tensor cases \num{\NamedComparisonAnisotropicBalanceError}, against a
 required \num{\ComparisonBalanceTolerance} (implementation). These values are measured on the extended-precision solution of the direct solves, which the refinement drives toward zero residual (\cref{sec:named-boundary}); they confirm that the refinement converged rather than serving as an independent check. For the solution rounded to double precision the largest value is \num{\NamedDoublePrecisionBalance}. These checks do not establish pressure accuracy for anisotropic media or a minimum
 stable penalty. What they do establish is conservation of the solved
 equations, cell by cell, for these mobility fields.
 
-\subsection{Solvability of the constrained system}
+\subsection{Solvability of the system}
 \label{sec:results-stability}
 
-The cell corrections, the mean condition and the constraints all change the
-smooth system, so we check that the constrained system can still be solved
-uniquely on the clouds we test. Because the constrained matrix is nonsymmetric, we measure its rank with singular values rather than eigenvalues; we count singular values below
+The cell corrections, the mean condition and the Nitsche terms all change the
+smooth system, so we check that the system can still be solved
+uniquely on the clouds we test. Because the matrix is nonsymmetric, we measure its rank with singular values rather than eigenvalues; we count singular values below
 \num{\ComparisonSVDThreshold} times the largest as undetermined combinations.
 Across the small uniform and perturbed systems tested, the largest count is
 \NamedComparisonNullity{} and the largest condition number is
 \num{\NamedComparisonConditionNumber} (implementation). These systems are therefore numerically nonsingular. This is not a stability bound for all clouds or
 penalties; the published analysis of the smooth method does not cover the
-corrections, the mean condition or the reactions.
+corrections, the mean condition or the Nitsche terms on the total pressure; the
+definiteness study of \cref{sec:results-convergence} is the corresponding check on larger clouds.
 
 \subsection{Fast-convolving operators}
 \label{sec:results-fc}
@@ -215,7 +268,7 @@ sparse to convolution time lies between \num{\FCTimingMinRatio} and
 \num{\FCTimingMaxRatio}. The ratio rises steadily with support size, and the convolution form is faster in \FCTimingFasterCount{} of the \FCTimingCaseCount{} cases, at $(a/h,n)=$ \FCTimingFasterCases; for this implementation the crossover lies between the two largest tested supports. Building the
 operators by convolution is
 \num{\FCSetupRatioMin}--\num{\FCSetupRatioMax} times cheaper than assembling
-the sparse gradient matrices. These timings measure this NumPy and SciPy code on our CPU, so the crossover they locate belongs to this implementation, not to the algorithm in general.
+the sparse gradient matrices. These timings measure this NumPy and SciPy code on one CPU thread, so the crossover they locate belongs to this implementation, not to the algorithm in general.
 
 \begin{table}[t]
 \centering
@@ -240,18 +293,22 @@ the gradient matrices.}
 \subsection{Bounded Darcy solves in fast-convolving form}
 \label{sec:results-fc-solve}
 
-The operator checks do not test the boundary terms, the constraints or the
-solver. We therefore solve the full bounded VC--NSNI/CWF--II problem
-\eqref{eq:cwf-quotient} on the unit square both ways. One solve uses the
+The operator checks do not test the boundary terms or the
+solver. We therefore solve the full bounded problem
+\eqref{eq:nitsche-system} on the unit square both ways. One solve uses the
 matrix-free fast-convolving operator of \cref{sec:fc-operator} with
 right-preconditioned GMRES. The other uses the direct sparse assembly with
 LU factorization.
 
 \paragraph{Equivalence.}
 With heterogeneous mobility $k=\exp[\sin(2\pi x)\cos(2\pi y)]$ and the
-manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceCount{} combinations of \FCDarcyEquivalenceSizes{} particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The
-largest relative difference between the two operator actions on a random
-vector is \num{\FCDarcyOperatorDifference}. The two solutions differ by at
+manufactured data \eqref{eq:manufactured}, we use \FCDarcyEquivalenceCount{} combinations of \FCDarcyEquivalenceSizes{} particles per side and supports \FCDarcyEquivalenceSupports{} spacings. The two routes compute the penalty constants \eqref{eq:nitsche-local-penalty}
+independently; they agree to \num{\FCDarcyPenaltyDifference} relative (bound
+\num{\FCDarcyPenaltyGate}). The local eigenproblems are solved only to about this
+accuracy, so we compare the operator actions with shared constants: the
+largest relative difference on a random vector is \num{\FCDarcyOperatorDifference}
+(bound \num{\FCDarcyOperatorGate}), and with independently computed constants it
+is \num{\FCDarcyIndependentOperatorDifference}. The two solutions differ by at
 most \num{\FCDarcyPressureDifference} in total pressure (implementation). The direct solution balances every cell to \num{\FCDarcyDirectBalance} relative to the local flux, measured on its extended-precision solution. The GMRES solution reaches a true relative residual of at most \num{\FCDarcyEquivalenceMaxResidual} in these cases and \num{\FCDarcyMaxResidual} in the refinement study (bound \num{\FCDarcyResidualGate}). It balances every cell to \num{\FCDarcyFCBalance} here and to \num{\FCDarcyConvergenceBalance} in the refinement study below, within the bound \num{\FCDarcyBalanceGate}. The balance error grows with $n$ at fixed residual because the residual is normalized by the global load while the balance is normalized by the local flux. Conservation is an identity of
 the solved system, so an iterative solve satisfies it to the accuracy of its
 residual; the direct solve, with extended-precision refinement, reaches
@@ -263,7 +320,7 @@ $n=\FCDarcyFinestN$, beyond the largest direct solve ($n=\FCDarcyDirectMax$).
 The fitted rate is \num{\FCDarcyRate}, and the finest error is
 \num{\FCDarcyFinestError} (convergence). The fast-convolving and direct
 pressures agree to \num{\FCDarcyConvergencePressureDifference} wherever both
-exist. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}, but the preconditioner setup, dominated by the constraint Schur complement, grows faster: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
+exist. The weak boundary trace error converges at fitted rate \num{\FCDarcyWeakTraceRate}. The number of GMRES iterations grows slowly, from \FCDarcyFirstIterations{} to \FCDarcyFinestIterations{}. Without the boundary correction, the box inverse alone needs \FCDarcyBoxOnlyIterations{} iterations at $n=\FCDarcyBoxOnlySizes$, and the earlier point-constraint formulation needed \SupersededFCFirstIterations{} to \SupersededFCFinestIterations{} over the same refinement. The preconditioner setup, dominated by the dense Woodbury matrix, grows faster than the iteration count: at $n=\FCDarcyFinestN$ it takes \num{\FCDarcyFinestPreconditionerSeconds} seconds against \num{\FCDarcyFinestSolveSeconds} seconds for the GMRES solve. At
 $n=\FCDarcyCompareN$, setup plus solve takes \num{\FCDarcyCompareFCTotal}
 seconds in fast-convolving form and \num{\FCDarcyCompareDirectTotal} seconds
 for direct assembly and factorization (implementation timing). At $n=\FCDarcyCompareN$, one application of the full enriched operator takes \num{\FCDarcyCompareFCApply} seconds by convolution and
@@ -272,7 +329,7 @@ The direct ``assembly'' time also includes constructing the clipped Voronoi geom
 
 \begin{table}[t]
 \centering
-\caption{Bounded manufactured problem with unit mobility. FC: fast-convolving operator with right-preconditioned GMRES; FC setup is operator construction plus the preconditioner setup (box symbols and constraint Schur complement) quoted in the text. Direct: sparse assembly and
+\caption{Bounded manufactured problem with unit mobility. FC: fast-convolving operator with right-preconditioned GMRES; FC setup is operator construction plus the preconditioner setup (box symbols and boundary Woodbury matrix) quoted in the text. Direct: sparse assembly and
 LU with extended-precision refinement. Times in seconds on one thread.}
 \label{tab:fc-darcy}
 \begin{tabular}{@{}rcrcccc@{}}
@@ -340,8 +397,8 @@ With \BLGridN{} cells, the analytical and measured front speeds are
 \num{\BLErrorFrontSpeed} (analytical). The inventory discrepancy is \num{\BLMassBalanceError} (implementation). \Cref{fig:bl} shows the profile at
 $t_D=\BLProfileTime$, while the front is still inside the column; the run
 continues to $t_D=\BLFinalTime$. The benchmark therefore checks transport
-only: its pressure flux comes from the SCNI--Nitsche baseline
-(\cref{sec:appendix:setups}), not from the VC--NSNI pressure operator, and we
+only: its velocity comes from one enriched VC--NSNI pressure solve with the
+Nitsche boundary, which reproduces the linear exact pressure, and we
 test only this Courant factor.
 
 \begin{figure}[t]
@@ -358,8 +415,8 @@ the Welge construction: a gradual rise behind a sharp advancing front.}
 
 The final example couples the pressure and transport steps: water is injected into and produced
 from a heterogeneous periodic square, the mobility changes as the water
-advances, and every IMPES step needs a new pressure solve with the stabilized enriched operator. The domain is periodic, so this example has no boundary reactions; the transfer of boundary reaction fluxes to transport is formulated in \cref{sec:transport} but not exercised by a coupled example. The setup is given in
-\cref{sec:appendix:periodic-setup}. \Cref{fig:periodic-displacement} shows
+advances, and every IMPES step needs a new pressure solve with the stabilized enriched operator. The domain is periodic, so this example has no boundary fluxes; the transfer of boundary fluxes to transport is formulated in \cref{sec:transport} but not exercised by a coupled example.
+\Cref{fig:periodic-displacement} shows
 the permeability, the last pressure solution, and the water saturation at
 $t=\num{\PeriodicFinalTime}$ on the
 $\PeriodicFinestN\times\PeriodicFinestN$ lattice. Water spreads from the injection region and is drawn toward the production region.
@@ -497,8 +554,8 @@ Symbols are medians and bars span the recorded repetitions of the iterative solv
 
 The batched array form of the operator runs unchanged on a GPU through CuPy,
 so the same code can be timed on both kinds of device.
-We repeated the pressure solves of \cref{sec:results-scaling} on a separate host (\HamiltonCPUModel{} with an integrated \HamiltonFCDevice{} GPU; \cref{sec:appendix:reproduction}),
-using one CPU thread and the GPU through the HIP runtime (CuPy
+We repeated the pressure solves of \cref{sec:results-scaling}
+using one CPU thread and the integrated GPU through the HIP runtime (CuPy
 \HamiltonFCCuPy) (\cref{tab:hamilton-fc}; implementation). The lattices have
 \HamiltonFCGrids{} particles per side, and times are medians of \HamiltonFCRepeats{} solves after a warm solve; they exclude setup and host--device transfers. The CPU and GPU operator
 actions differ by at most \num{\HamiltonFCOperatorDifference} relative to the
@@ -515,7 +572,7 @@ $t=\num{\HamiltonIMPESFinalTime}$ with FC--CG on both devices (warm-started from
 short warm run (\cref{tab:hamilton-impes}). At $n=\HamiltonIMPESFinestN$ the
 GPU completes the trajectory \num{\HamiltonIMPESSpeedup} times faster than the CPU run, which used the same single-thread environment as the solve study (the trajectory record itself does not log the thread settings). The final saturations differ by at most
 \num{\HamiltonIMPESSaturationDifference}, and the water inventory is conserved
-to \num{\HamiltonIMPESMassError} on both devices. These are implementation timing measurements of one device and one problem; they do not establish a general GPU speedup. The CPU times here differ from those of \cref{tab:scaling}, which were measured on a different processor on a shared workstation; the two sets are not comparable.
+to \num{\HamiltonIMPESMassError} on both devices. These are implementation timing measurements of one device and one problem; they do not establish a general GPU speedup.
 
 \begin{table}[t]
 \centering

@@ -15,5 +15,5 @@ jobs:
   site:
     uses: johntfoster/research-agent-workflows/.github/workflows/research-site.yml@02e266404c24cdc6980bc951bf7fd0cc596b2b6f
     with:
-      build-argv: '["python3", ".agent/shared/tools/research_project.py", "site"]'
+      build-argv: '["python3", ".agent/shared/tools/preprint_site/build_site.py"]'
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}

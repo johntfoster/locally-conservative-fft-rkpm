@@ -41,7 +41,13 @@ def test_bounded_fc_operator_and_solution_match_direct_assembly():
     mobility = lambda x: np.exp(np.sin(2 * np.pi * x[:, 0]) * np.cos(2 * np.pi * x[:, 1]))
     fc = FCDarcy(n, 2.0, mobility=mobility, source=source, bc=exact)
     X, V, a = uniform_2d(n, n, 2.0)
-    state = cwf.assemble(X, build_domains(X), a, source=source, bc=exact, kappa=mobility(X), eta=4.)
+    independent = cwf.assemble(X, build_domains(X), a, source=source, bc=exact, kappa=mobility(X), eta=4.)
+    # The penalty constants are eigenvalues: the strip sums of the FC path and
+    # the direct assembly agree to the conditioning of that eigenproblem.
+    assert np.max(np.abs(fc.penalty_constants / independent['penalty_constants'] - 1)) < 1e-8
+    # With the same constants the operators agree to roundoff.
+    state = cwf.assemble(X, build_domains(X), a, source=source, bc=exact, kappa=mobility(X), eta=4.,
+                         penalty_constants=fc.penalty_constants)
     z = np.random.default_rng(3).standard_normal(2 * n * n)
     reference = state['A'] @ z
     assert np.max(np.abs(fc.apply(z) - reference)) < 1e-12 * np.max(np.abs(reference))
@@ -58,3 +64,27 @@ def test_affine_patch_through_fc_solver():
     fc = FCDarcy(12, 2.0, source=None, bc=affine)
     solved = fc.solve()
     assert np.max(np.abs(solved['pressure'] - affine(fc.X))) < 1e-10
+
+
+@pytest.mark.parametrize('n,factor,shortcut', [(24, 2.0, True), (28, 2.5, True), (12, 2.0, False)])
+def test_fc_penalty_constants_match_the_direct_patch_rule(n, factor, shortcut):
+    """Representative-segment shortcut (uniform mobility, large lattice) and full strip sums."""
+    exact = lambda x: 1 + x[:, 0]
+    fc = FCDarcy(n, factor, bc=exact)
+    assert (fc.penalty_representatives is not None) == shortcut
+    if shortcut:
+        assert fc.penalty_representatives < 4 * n
+    X, V, a = uniform_2d(n, n, factor)
+    direct = cwf.assemble(X, build_domains(X), a, bc=exact)['penalty_constants']
+    assert np.max(np.abs(fc.penalty_constants / direct - 1)) < 1e-8
+
+
+def test_box_inverse_alone_reaches_the_same_solution_in_more_iterations():
+    exact = lambda x: 1 + x[:, 0] + np.sin(np.pi * x[:, 0]) * np.sin(np.pi * x[:, 1])
+    source = lambda x: 2 * np.pi**2 * np.sin(np.pi * x[:, 0]) * np.sin(np.pi * x[:, 1])
+    corrected = FCDarcy(16, 2.0, source=source, bc=exact).solve()
+    plain = FCDarcy(16, 2.0, source=source, bc=exact, boundary_correction=False).solve()
+    assert plain['residual'] < 1e-11 and corrected['residual'] < 1e-11
+    assert np.max(np.abs(plain['pressure'] - corrected['pressure'])) < 1e-9
+    assert corrected['iterations'] < plain['iterations']
+    assert corrected['balance'] < 1e-7

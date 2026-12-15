@@ -31,7 +31,7 @@ One way to satisfy \eqref{eq:integration-constraint} is to replace each nodal
 gradient by its average over the conforming nodal cell, computed from a
 boundary integral over the cell edges. The shared-edge contributions cancel
 in the sum over cells, and the identity holds whenever the same edge
-quadrature is used on both sides. We retain such a stabilized conforming nodal integration (SCNI) operator as a comparison baseline \cite{chen2001stabilized}. It uses the same enriched space as the method below, so it is also locally conservative. Its interior penalty $\eta/h_e$ and Nitsche penalty $\gamma/h_b$, unlike \eqref{eq:penalty-scaling}, are not weighted by the mobility (the two coincide at unit mobility). It imposes the total boundary pressure weakly by Nitsche's method and uses the smoothed gradients in all terms. VC--NSNI, described next, is a different discretization: instead of replacing the nodal gradients with cell averages, it keeps the direct gradients and corrects them.
+quadrature is used on both sides. We retain such a stabilized conforming nodal integration (SCNI) operator as a comparison baseline \cite{chen2001stabilized}. It uses the same enriched space as the method below, so it is also locally conservative. It imposes the total boundary pressure weakly by Nitsche's method, as the method below does, but with one global penalty coefficient $\gamma$, and it uses the smoothed gradients in all terms. Its interior penalty $\eta/h_e$ and Nitsche penalty $\gamma/h_b$, unlike \eqref{eq:penalty-scaling} and \eqref{eq:nitsche-boundary}, are not weighted by the mobility (the scalings coincide at unit mobility). VC--NSNI, described next, is a different discretization: instead of replacing the nodal gradients with cell averages, it keeps the direct gradients and corrects them.
 
 \subsection{VC--NSNI volume operator}
 \label{sec:named-volume}
@@ -112,15 +112,16 @@ centered particles and are generally nonzero on irregular Voronoi cells. The
 matrix is nonsymmetric, because the test side uses $\widetilde{\mbf G}$ and
 the pressure side uses $\mbf G$; the stabilization term is symmetric.
 
-\subsection{Enriched CWF--II boundary treatment}
+\subsection{Nitsche boundary treatment}
 \label{sec:named-boundary}
 
-A prescribed pressure must constrain the total pressure that the fluid sees,
-including the cell correction. We combine the CWF--II boundary terms of
-\citet{hillman2021consistent} with constraints on the total pressure at
-selected boundary points. The constraints and the transfer of their reactions
-into the cell balances are our extension; we verify them separately from the
-published smooth-space method.
+A prescribed pressure must act on the total pressure that the fluid sees,
+including the cell correction. We impose it weakly by Nitsche's method
+\cite{nitsche1971variationsprinzip,fernandezmendez2004imposing}, applied to the
+total pressure, with a penalty computed for each boundary segment from the
+particles around it. Nitsche's method on the enriched space, combined with the
+VC--NSNI volume operator, and the local penalty rule are our extension; we
+verify them separately from the published smooth-space method.
 
 Interior faces carry two consistency couplings and a penalty, which enter the enriched form \eqref{eq:mixed-weak} below. The couplings use the direct gradients at the particles. With $\mbf n^{e}$
 oriented from cell $I$ to cell $J$ and a dimensionless, user-chosen interior-penalty coefficient $\eta>0$ (large enough for stability, see \cref{sec:fc-solvers}), the penalty is
@@ -130,25 +131,71 @@ h_e=\frac{V_I+V_J}{2|e|},
 \label{eq:penalty-scaling}
 \end{equation}
 with arithmetic averages. In one dimension each interface has unit measure.
+
+The physical boundary is divided into segments $s$, one for each boundary cell
+and each of its physical sides. The segment carries the edge quadrature points
+$\mbf x^f$ of that side, its length $L_s$, the mobility
+$\boldsymbol\Lambda_I$ of its owning cell $I$, and the length scale
+$h_s=V_I/L_s$. In one dimension a segment is an end point, with unit measure.
 The boundary contributions of the unknown and the prescribed pressure are
 \begin{equation}
 \begin{aligned}
-a_{\partial}(p,v)&=-\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla p^{\mathrm{RK}},v\rangle_f
--\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla v^{\mathrm{RK}},p\rangle_f,\\
-\ell_{\partial}(v)&=-\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla v^{\mathrm{RK}},p_0\rangle_f,
+a_{\partial}(p,v)={}&-\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla p^{\mathrm{RK}},v\rangle_f
+-\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla v^{\mathrm{RK}},p\rangle_f
++\sum_f\langle\kappa_s\,p,v\rangle_f,\\
+\ell_{\partial}(v)={}&-\sum_f\langle\mbf n^{f}\cdot\boldsymbol{\Lambda}\nabla v^{\mathrm{RK}},p_0\rangle_f
++\sum_f\langle\kappa_s\,p_0,v\rangle_f,
+\qquad
+\kappa_s=\gamma_s\,\frac{\mbf n^{f}\cdot\boldsymbol{\Lambda}_I\mbf n^{f}}{h_s},
 \end{aligned}
-\label{eq:cwf-boundary}
+\label{eq:nitsche-boundary}
 \end{equation}
-where $\langle\cdot,\cdot\rangle_f$ is the edge quadrature, which uses direct gradients, the total pressure, and the mobility $\boldsymbol\Lambda_I$ of the cell that owns the boundary segment. No boundary penalty is added.
+where $\langle\cdot,\cdot\rangle_f$ is the edge quadrature, which uses direct
+gradients, the total pressure, and the mobility of the owning cell. The first
+two terms are the boundary terms of the consistent weak form CWF--II
+\cite{hillman2021consistent}: the flux that integration by parts leaves on the
+boundary, and its symmetric partner. The third term is the penalty. An affine
+exact pressure gives $p-p_0=0$ on the boundary, so the second and third terms
+vanish for it, and the integration constraint
+\eqref{eq:integration-constraint} makes the remaining terms exact.
 
-For each boundary cell, we constrain the total pressure at one point on each of its physical sides: the length-weighted centroid (on a straight side, the midpoint) of that side segment. We call the quadrature points on that segment its constraint group $\ell$. The
-matrix $T=[S_{\partial},P_{\partial}]$ combines the RK values $S_\partial$ at
-these points with the adjacent cell correction selected by $P_{\partial}$, and
-$T(p,c)=g_\partial$ with $(g_\partial)_\ell=p_0(\mbf x^\partial_\ell)$. The
-constraint points add no particles, and the constraint holds at these points
-rather than along the whole side.
+\paragraph{Local penalty.}
+The symmetric boundary term has no sign. It is bounded by the energy of the
+volume operator only when the penalty exceeds the ratio of the boundary flux
+energy to the volume energy, and on irregular clouds that ratio changes from
+one boundary cell to the next. A single global penalty must then be large
+enough for the worst segment, which degrades accuracy on the others. We
+therefore estimate the ratio for each segment, following the local eigenvalue
+estimate of \citet{griebel2003particle}. Let $\mc P_s$ be the particles whose
+supports contain a quadrature point of segment $s$. For smooth fields $v$
+built from the shape functions that are nonzero on $\mc P_s$, define
+\begin{equation}
+C_s=\max_{v}\,
+\frac{\sum_{f\in s}|f|\,\dfrac{h_s}{\mbf n^{f}\cdot\boldsymbol\Lambda_I\mbf n^{f}}\,
+\big(\mbf n^{f}\cdot\boldsymbol\Lambda_I\nabla v(\mbf x^{f})\big)^2}
+{\sum_{J\in\mc P_s}\Big[V_J\,(\mbf Gv)_J\cdot\boldsymbol\Lambda_J(\mbf Gv)_J
++\tr\!\big(\mbf Z_J\,(\mbf Hv)_J^{\mathsf T}\boldsymbol\Lambda_J(\mbf Hv)_J\big)\Big]},
+\qquad
+\gamma_s=\theta\,C_s .
+\label{eq:nitsche-local-penalty}
+\end{equation}
+The denominator is the nodal energy and NSNI stabilization of
+\eqref{eq:nsni-volume} restricted to $\mc P_s$, with the uncorrected gradients
+$(\mbf Gv)_J=\sum_L\mbf G_{JL}v_L$ and $(\mbf Hv)_J=\sum_L\mbf H_{JL}v_L$,
+so that the quotient is symmetric. Constants have zero energy and zero flux and are
+excluded. $C_s$ is the largest eigenvalue of a small generalized eigenproblem,
+solved on the range of the local energy matrix: eigenvalues of that matrix
+below \num{\NitscheRangeTolerance} times its largest are treated as zero. This
+cutoff is part of the rule. Individual constants change with it, but the
+pressure errors change by less than one percent (\cref{sec:results-convergence}). $C_s$ is dimensionless. It depends on the particle positions and the mobility,
+but not on $\eta$, the source or the boundary data, and it is unchanged when
+the mobility is scaled by a constant. On a uniform lattice it takes one value on
+edges and one at corners. The safety factor is $\theta=\num{\NitscheTheta}$ in
+all computations. Because neighboring patches overlap, the estimate does not by
+itself prove that the global form is positive definite; we check that property
+directly (\cref{sec:results-convergence}).
 
-With $p$ and $v$ also denoting the smooth coefficient vectors, the enriched bilinear form and load before the constraints are
+With $p$ and $v$ also denoting the smooth coefficient vectors, the enriched bilinear form and load are
 \begin{equation}
 \begin{aligned}
 a_h(p_h,v_h)={}&v^{\mathsf T}K_{\mathrm{NSNI}}\,p
@@ -165,40 +212,36 @@ interior face appears once. The adjoint coupling (the third term) connects the
 pressure jumps to the smooth test gradients, so the corrections affect the
 smooth equations as well as the cell balances.
 
-The constraints enter through reaction multipliers $\lambda$, and the mean
-condition through a multiplier $\mu$. With
+The mean condition enters through a multiplier $\mu$. With
 $z=(p,c)$, the matrix $A_*$ and load $b_*$ of \eqref{eq:mixed-weak}, and
 $e_V=(V,0)$, the system is
 \begin{equation}
-\begin{bmatrix}A_*&T^{\mathsf T}&e_V\\T&0&0\\e_V^{\mathsf T}&0&0\end{bmatrix}
-\begin{bmatrix}z\\\lambda\\\mu\end{bmatrix}
-=\begin{bmatrix}b_*\\g_{\partial}\\0\end{bmatrix}.
-\label{eq:cwf-quotient}
+\begin{bmatrix}A_*&e_V\\e_V^{\mathsf T}&0\end{bmatrix}
+\begin{bmatrix}z\\\mu\end{bmatrix}
+=\begin{bmatrix}b_*\\0\end{bmatrix}.
+\label{eq:nitsche-system}
 \end{equation}
-Because $e_V=(V,0)$, the mean-condition multiplier acts only on the smooth test functions, and every cell-indicator equation is kept unchanged. The corrected test gradients can have a nonzero constant combination, so $\mu$ need not vanish. The smooth rows of \eqref{eq:cwf-quotient} then read $A_*z+T^{\mathsf T}\lambda=b_*-e_V\mu$: the smooth equations \eqref{eq:mixed-weak} hold for every smooth test function orthogonal to $e_V$, that is, for smooth test coefficient vectors with zero volume-weighted sum, and not for the constant itself. The cell-indicator rows have no $\mu$ term, so the cell balances are unaffected. The size of $\mu$ follows the size of the fluxes: it is \num{\NamedPatchMeanMultiplier} or less in the affine patch tests, at most \num{\NamedManufacturedMeanMultiplier} in the manufactured problems, \num{\NamedScalarConservationMeanMultiplier} with scalar mobility contrast \num{\NamedComparisonContrast}, and \num{\NamedMaxMeanMultiplier} with the rotated tensor mobility of the conservation tests, whose largest eigenvalue is \num{\NamedComparisonContrast} times \num{\NamedComparisonAnisotropy}. The residuals we check are defined in
-\cref{sec:appendix:residuals}.
+Because $e_V=(V,0)$, the mean-condition multiplier acts only on the smooth test functions, and every cell-indicator equation is kept unchanged. The corrected test gradients can have a nonzero constant combination, so $\mu$ need not vanish. The smooth rows of \eqref{eq:nitsche-system} then read $A_*z=b_*-e_V\mu$: the smooth equations \eqref{eq:mixed-weak} hold for every smooth test function orthogonal to $e_V$, that is, for smooth test coefficient vectors with zero volume-weighted sum, and not for the constant itself. The cell-indicator rows have no $\mu$ term, so the cell balances are unaffected. The size of $\mu$ follows the size of the fluxes: it is \num{\NamedPatchMeanMultiplier} or less in the affine patch tests, at most \num{\NamedManufacturedMeanMultiplier} in the manufactured problems, \num{\NamedScalarConservationMeanMultiplier} with scalar mobility contrast \num{\NamedComparisonContrast}, and \num{\NamedMaxMeanMultiplier} with the rotated tensor mobility of the conservation tests, whose largest eigenvalue is \num{\NamedComparisonContrast} times \num{\NamedComparisonAnisotropy}.
 
 \paragraph{Boundary flux.}
-The reaction $\lambda_\ell$ of constraint group $\ell$, with side length
-$L_\ell$, is spread over that group's quadrature points in proportion to
-their weights. The outward numerical flux through a boundary quadrature
-segment is then
+Testing \eqref{eq:mixed-weak} with the indicator of a boundary cell picks out
+the first and third terms of $a_\partial$ on that cell's physical sides; the
+second term vanishes because an indicator has no smooth part. The outward
+numerical flux through a boundary quadrature segment is therefore
 \begin{equation}
-F_f^D=-|f|\,\mbf n^{f}\cdot\boldsymbol{\Lambda}_I\nabla p_h^{\mathrm{RK}}(\mbf x^{f})
-+\frac{|f|}{L_\ell}\,\lambda_\ell,\qquad f\in\ell.
-\label{eq:cwf-reaction-flux}
+F_f^D=|f|\Big[-\mbf n^{f}\cdot\boldsymbol{\Lambda}_I\nabla p_h^{\mathrm{RK}}(\mbf x^{f})
++\kappa_s\big(p_h(\mbf x^{f})-p_0(\mbf x^{f})\big)\Big],\qquad f\in s .
+\label{eq:nitsche-flux}
 \end{equation}
-Summing over the group returns $\lambda_\ell$, the same reaction that enters
-the adjacent cell's equation through $P_{\partial}^{\mathsf T}\lambda$, so
-$F_f^D$ closes that cell's balance. Eliminating the multipliers algebraically
-would not remove this term: the reaction would still have to be recovered
-and added to the boundary-cell balance. Combining VC--NSNI with a Nitsche or strong enforcement of the total pressure would need its own consistency and conservation analysis; the SCNI baseline uses Nitsche enforcement with smoothed gradients, which is a different combination.
+It is the Darcy flux of the smooth pressure plus a penalty flux proportional
+to the misfit of the total pressure, and it closes the boundary cell's balance
+without further bookkeeping.
 
 \paragraph{Solution.}
-For the direct solver, each constrained system is equilibrated by row and
+For the direct solver, each system is equilibrated by row and
 column scaling, factored in double precision, and refined by residual
 correction. At high mobility contrast, large opposite flux
-contributions cancel in the cell balances. The residual is therefore accumulated in NumPy's extended precision, which retains the small remainder (the x87 80-bit format, with a 64-bit significand, on our platform; on platforms where it equals double precision this step brings no gain). The cell-balance rows of the correction residual are evaluated from the recomputed face and reaction fluxes. The refinement therefore drives exactly the balance residual \eqref{eq:residual} toward zero, and for the direct solves the reported balance measures how far this refinement converged; it is not an independent check of an unrefined solve. The reported balance and trace errors are also evaluated on the extended-precision solution vector. After that solution is rounded to double precision, as a transport step would use it, the largest flux-relative balance residual is \num{\NamedDoublePrecisionBalance}. An earlier double-precision implementation without this refinement (revision \texttt{\OldBalanceRevision}, retained in \texttt{validation/failed/}) failed \OldFailedCases{} of its conservation cases (\OldFailedScalarCases{} with scalar and \OldFailedTensorCases{} with tensor mobility, on the balance or the trace tolerance), with flux-relative balance residuals up to \num{\OldBalanceWorst}. The physical parameters and tolerances are unchanged by this choice. The matrix-free solver of
+contributions cancel in the cell balances. The residual is therefore accumulated in NumPy's extended precision, which retains the small remainder (the x87 80-bit format, with a 64-bit significand, on our platform; on platforms where it equals double precision this step brings no gain). The cell-balance rows of the correction residual are evaluated from the recomputed face and boundary fluxes. The refinement therefore drives exactly the balance residual \eqref{eq:residual} toward zero, and for the direct solves the reported balance measures how far this refinement converged; it is not an independent check of an unrefined solve. The reported balance and trace errors are also evaluated on the extended-precision solution vector. After that solution is rounded to double precision, as a transport step would use it, the largest flux-relative balance residual is \num{\NamedDoublePrecisionBalance}. An earlier double-precision implementation without this refinement (revision \texttt{\OldBalanceRevision}, retained in \texttt{validation/failed/}) failed \OldFailedCases{} of its conservation cases (\OldFailedScalarCases{} with scalar and \OldFailedTensorCases{} with tensor mobility, on the balance or the trace tolerance), with flux-relative balance residuals up to \num{\OldBalanceWorst}. The physical parameters and tolerances are unchanged by this choice. The matrix-free solver of
 \cref{sec:fc-solvers} uses double precision throughout.
 
 \subsection{Cellwise conservation}
@@ -207,7 +250,7 @@ contributions cancel in the cell balances. The residual is therefore accumulated
 Take the test function equal to one in cell $I$ and zero elsewhere. Its
 smooth coefficients and in-cell gradient vanish, so neither the volume matrix
 nor the mean condition contributes to its equation. The interface terms and
-the boundary reactions remain, and the equation reads
+the boundary fluxes remain, and the equation reads
 \begin{equation}
 \begin{aligned}
 \sum_{J\in\mc N(I)}\FIJ+\sum_{f\subset\partial\OmI\cap\partial\Omega}F^D_f
@@ -221,7 +264,7 @@ Here $\mc N(I)$ is the set of cells that share an interior face with cell $I$. T
 faces plus the outward flow across its physical-boundary sides equals the
 source injected into it (\cref{sec:appendix:conservation}). The interior flux
 combines the average Darcy flux with the pressure-jump term, and the boundary
-flux includes the reaction that enforces the total pressure. The source $Q_I$
+flux includes the penalty flux that enforces the total pressure. The source $Q_I$
 is the nodal-quadrature value, whose accuracy as an integral depends on the
 variation of $q$.
 

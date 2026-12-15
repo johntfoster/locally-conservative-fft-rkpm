@@ -2,3 +2,6 @@
 build/
 __pycache__/
 references/jafarzadeh2024/*.pdf
+
+# Personal editor workspaces
+*.code-workspace

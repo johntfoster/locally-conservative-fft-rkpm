@@ -15,9 +15,12 @@ proof of approximation accuracy or stability.
 
 1. Preserve a rigorously identified boundary-smoothed symmetric interior-penalty
    baseline, using scalar gravity-free Darcy problems and Nitsche data.
-2. Implement genuine VC-NSNI and CWF-II as a separately named path, based on
+2. Implement genuine VC-NSNI as a separately named path, based on
    primary formulations, not by relabeling the baseline gradient-difference
-   regularizer. The enriched extension, gauge and total-trace reaction flux
+   regularizer. Its boundary imposes the total pressure by Nitsche's method
+   with the CWF-II consistency terms and a locally computed penalty (this
+   replaced the earlier CWF-II point constraints and reaction flux on
+   2026-12-15). The enriched extension, gauge and Nitsche boundary flux
    need their own derivation and verification. See docs/FORMULATION_COMPARISON.md.
 3. Run nonhomogeneous patch, manufactured convergence, boundary-inclusive
    balance and spectrum gates for each path. Preserve failures and identify

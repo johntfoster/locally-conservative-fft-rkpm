@@ -5,7 +5,10 @@ gates of ``check_formulation_comparison.py`` use one seed. Perturbed clouds
 are not nested, so a finite sequence can be nonmonotone. This study repeats the
 same manufactured problem for both paths on five seeds at n = 16, 32, 64 and
 records every error, the location of the largest nodal error and its distance
-from the boundary. Nothing here is used to adjust a gate.
+from the boundary. For the named path it also records the distribution of the
+computed boundary penalty constants, the weak boundary trace error and the
+gain from prescribed trace values to the solution. Nothing here is used to
+adjust a gate.
 """
 from __future__ import annotations
 import os
@@ -17,34 +20,29 @@ from rkpm.cloud import perturbed_2d
 from rkpm.domains import build_domains
 from validation.scripts.check_formulation_comparison import PATHS, execute
 from rkpm import cwf
-from rkpm.domains import boundary_facets
-from rkpm.kernel import _padded_supports, basis
-from rkpm.window import cubic_spline
 
-#: A particle counts as appreciably weighted at a point when its window value
-#: is at least this fraction of the window maximum phi(0).
-APPRECIABLE = 0.05
+#: Segments whose penalty constant exceeds this value are counted; with the
+#: default theta their penalty exceeds the smallest global Nitsche parameter
+#: that made the operator definite on every tested cloud.
+LARGE_CONSTANT = 20.0
 
 
-def boundary_support(X, dom, a, worst):
-    """Support diagnostics at boundary constraint and quadrature points."""
-    V = dom['volume']
-    trace = cwf.boundary_trace(dom)['nodes']
-    facets = np.asarray(dom['face_center'])[boundary_facets(dom)]
-    def stats(points):
-        idx, vol, cnt, _ = _padded_supports(points, X, V, a)
-        r = points[:, None, :] - X[idx]
-        w = cubic_spline(np.linalg.norm(r, axis=2) / a)
-        keep = np.arange(idx.shape[1])[None, :] < cnt[:, None]
-        w = np.where(keep, w, 0.)
-        M = np.einsum('mnk,mnl,mn->mkl', basis(r), basis(r), w * vol)
-        return (w >= APPRECIABLE * cubic_spline(np.zeros(1))[0]).sum(axis=1), np.linalg.cond(M)
-    tc, tcond = stats(trace)
-    fcount, fcond = stats(facets)
-    nearest = int(np.argmin(np.linalg.norm(trace - worst, axis=1)))
-    return dict(min_appreciable_trace=int(tc.min()), min_appreciable_facet=int(fcount.min()),
-                appreciable_at_trace_nearest_worst=int(tc[nearest]),
-                max_cond_trace=float(tcond.max()), max_cond_facet=float(fcond.max()))
+def boundary_penalty(state):
+    """Distribution of the computed segment constants and the trace-data gain."""
+    constants = state['penalty_constants']
+    return dict(theta=state['theta'], boundary_segments=int(len(constants)),
+                penalty_constant_min=float(constants.min()),
+                penalty_constant_median=float(np.median(constants)),
+                penalty_constant_p90=float(np.quantile(constants, .9)),
+                penalty_constant_max=float(constants.max()),
+                penalty_constant_fraction_large=float(np.mean(constants > LARGE_CONSTANT)),
+                trace_data_gain=cwf.trace_data_gain(state))
+
+
+NO_PENALTY = dict(theta=None, boundary_segments=None, penalty_constant_min=None,
+                  penalty_constant_median=None, penalty_constant_p90=None, penalty_constant_max=None,
+                  penalty_constant_fraction_large=None, trace_data_gain=None,
+                  weak_trace_error_l2=None, weak_trace_error_max=None)
 
 SEEDS = (7, 19, 41, 101, 211)
 SIZES = (16, 32, 64)
@@ -59,7 +57,8 @@ def main():
             for n in SIZES:
                 X, _, a = perturbed_2d(n, n, seed=seed)
                 dom = build_domains(X)
-                _, _, _, p, diag = execute(path, X, dom, a, SOURCE, EXACT)
+                state, _, _, p, diag = execute(path, X, dom, a, SOURCE, EXACT)
+                named = path == PATHS[1]
                 affine = lambda x: 1 + 2 * x[:, 0] + 3 * x[:, 1]
                 _, _, _, p_affine, _ = execute(path, X, dom, a, None, affine)
                 patch_error = float(np.max(np.abs(p_affine - affine(X))))
@@ -73,7 +72,8 @@ def main():
                     median_nodal_error=float(np.median(err)),
                     max_relative_balance_error=diag['max_relative_balance_error'],
                     affine_patch_error=patch_error,
-                    **boundary_support(X, dom, a, X[i])))
+                    **(dict(boundary_penalty(state), weak_trace_error_l2=diag['weak_trace_error_l2'],
+                            weak_trace_error_max=diag['weak_trace_error_max']) if named else NO_PENALTY)))
                 print(path, seed, n, rows[-1]['l2_relative_error'], rows[-1]['max_nodal_error'], flush=True)
     summary = {}
     for path in PATHS:
@@ -84,14 +84,19 @@ def main():
         for seed in SEEDS:
             e = [r['l2_relative_error'] for r in rows if r['path'] == path and r['seed'] == seed]
             summary[f'{path}_seed{seed}_monotone'] = bool(np.all(np.diff(e) < 0))
+    named = [r for r in rows if r['path'] == PATHS[1]]
+    summary['max_trace_data_gain'] = max(r['trace_data_gain'] for r in named)
+    for n in SIZES:
+        summary[f'weak_trace_error_l2_median_{n}'] = float(np.median([r['weak_trace_error_l2'] for r in named if r['n'] == n]))
+        summary[f'weak_trace_error_max_median_{n}'] = float(np.median([r['weak_trace_error_max'] for r in named if r['n'] == n]))
     results = dict(seeds=list(SEEDS), sizes=list(SIZES), cases=rows, summary=summary,
-                   appreciable_window_fraction=APPRECIABLE,
+                   theta=cwf.DEFAULT_THETA, large_constant=LARGE_CONSTANT,
                    note='measurement only; perturbed clouds are not nested; no gate is derived from this study')
     artifacts.write_artifact('perturbed_sensitivity', 'convergence', results)
-    artifacts.write_csv('perturbed_sensitivity', ['path', 'seed', 'n', 'l2_relative_error', 'max_nodal_error',
-                        'max_error_boundary_distance_in_spacings'],
-                        [[r[k] for k in ('path', 'seed', 'n', 'l2_relative_error', 'max_nodal_error',
-                          'max_error_boundary_distance_in_spacings')] for r in rows])
+    columns = ['path', 'seed', 'n', 'l2_relative_error', 'max_nodal_error',
+               'max_error_boundary_distance_in_spacings', 'trace_data_gain', 'weak_trace_error_l2',
+               'penalty_constant_median', 'penalty_constant_max']
+    artifacts.write_csv('perturbed_sensitivity', columns, [[r[k] for k in columns] for r in rows])
 
 
 if __name__ == '__main__':

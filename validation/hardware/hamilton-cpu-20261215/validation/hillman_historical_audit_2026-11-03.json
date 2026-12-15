@@ -1,0 +1,31 @@
+{
+  "historical_revision": "1b1493a880621f83b1dac4b8dc2e7d516112ebf1",
+  "current_head": "df55a8b493be6a9ded29c951ba15bc12e603ef9c",
+  "current_hash_mismatches": {
+    "rkpm/nsni.py": "b5c1597d6d50ef7cb094d46cd50295fec83d2efe074a8be49a1e9bdf340b7466",
+    "rkpm/domains.py": "e58c6ba227cd551ba254012916ef4b65d84a150099b8af7c47bb31ce45e8b3dc",
+    "rkpm/eg.py": "ddd92b3a0807cea9629e3bb85f68a48636417d257fe1e7d8350224c59a1d465e",
+    "rkpm/vci.py": "ca7780145a18c049bcf009abe372bbe43c0ccbbbd4ae7c573e0030cf0d5d4a2b"
+  },
+  "audit_source_sha256": {
+    "scripts/check_hamilton_evidence.py": "d541555fa823af601fa63082991b73a717acdff9cf6232effd67801c5d8fd4b2",
+    "scripts/check_scaling_evidence.py": "5d8da2fd9b66cf241fcc690ed43ac1d5abf44195864a6fea8318cf972c470a8d",
+    "scripts/check_full_impes_evidence.py": "f7ad075ad85c2116e50075092c4f5de741d79f48db7602e4f26e371d2085da64",
+    "validation/scripts/hillman_historical_audit.py": "bced6de8c006ddc8a8d02aa0621462de48ac95b14ea966b913813458a7e74b86"
+  },
+  "command": "python3 validation/scripts/hillman_historical_audit.py",
+  "field_check": "full field verification enabled for scaling and full trajectory",
+  "results": {
+    "small": {
+      "status": "pass",
+      "max_saturation_difference": 9.992007221626409e-16
+    },
+    "scaling": {
+      "status": "pass"
+    },
+    "full_impes": {
+      "status": "pass"
+    }
+  },
+  "limitation": "Historic source verification; no current-source hardware execution or performance evidence."
+}

@@ -1,4 +1,4 @@
-"""Independent algebra/physics gates for the named VC-NSNI/CWF-II extension."""
+"""Independent algebra/physics gates for the named VC-NSNI path with a Nitsche boundary."""
 import numpy as np
 import pytest
 
@@ -72,13 +72,15 @@ def test_nonhomogeneous_patch_total_trace_and_every_cell(dim, perturbed):
     c, o, p = solve(st)
     d = diagnostics(st, c, o)
     assert np.max(np.abs(p - exact(X))) < 1.e-11
-    assert d['trace_error'] < 1.e-11
+    # An affine field is reproduced, so the weakly imposed trace is exact too.
+    assert d['weak_trace_error_max'] < 1.e-11
+    assert d['weak_trace_error_l2'] < 1.e-11
     assert d['projected_equation_residual'] < 1.e-11
     assert d['max_relative_balance_error'] < 1.e-10
     assert d['gauge_error'] < 1.e-11
 
 
-def test_heterogeneous_anisotropic_balance_includes_boundary_reactions():
+def test_heterogeneous_anisotropic_balance_includes_nitsche_boundary_flux():
     X, _, a = perturbed_2d(8, 8, seed=7)
     dom = build_domains(X)
     tensor = np.broadcast_to(np.array([[3., .4], [.4, 1.]]), (len(X),2,2)).copy()
@@ -88,21 +90,21 @@ def test_heterogeneous_anisotropic_balance_includes_boundary_reactions():
     c, o, _ = solve(st)
     R, relative = balance(st, c, o)
     assert relative < 1.e-10
-    physical_only = -st['boundary']['weights'] * (st['boundary']['flux'] @ c)
-    corrected = boundary_fluxes(st, c)
+    physical_only = -st['boundary']['weights'] * np.asarray(st['boundary']['flux'] @ np.asarray(c, dtype=float))
+    corrected = np.asarray(boundary_fluxes(st, c, o), dtype=float)
     assert np.linalg.norm(corrected-physical_only) > 1.e-6
     # Independently sum interface cancellation plus boundary flux and source.
     assert abs(corrected.sum() - (st['V']*st['source']).sum()) < 1.e-8
 
 
-def test_constrained_nonsymmetric_system_has_no_unexplained_null_mode():
+def test_bordered_nonsymmetric_system_has_no_unexplained_null_mode():
     X, _, a = perturbed_2d(5, 5, seed=7)
     st = assemble(X, build_domains(X), a, bc=lambda x: 1+x[:,0])
     sv = np.linalg.svd(st['augmented'].toarray(), compute_uv=False)
     assert sv[-1] / sv[0] > 1.e-10
 
 
-def test_refined_solver_resolves_high_contrast_anisotropic_trace_and_flux():
+def test_refined_solver_resolves_high_contrast_anisotropic_flux_and_exact_trace():
     X, _, a = uniform_2d(8, 8)
     dom = build_domains(X)
     angle = .37
@@ -113,8 +115,16 @@ def test_refined_solver_resolves_high_contrast_anisotropic_trace_and_flux():
     c, o, _ = solve(st)
     report = diagnostics(st, c, o)
     assert report['max_relative_balance_error'] < 1.e-10
-    assert report['trace_error'] < 1.e-11
     assert report['projected_equation_residual'] < 1.e-11
+    # The data are imposed weakly; the trace is exact only when the solution
+    # is reproduced. The same material with the affine field 1 - x and no
+    # source is such a case.
+    st = assemble(X, dom, a, bc=lambda x: 1-x[:, 0], kappa=tensor[0], eta=10.)
+    c, o, p = solve(st)
+    report = diagnostics(st, c, o)
+    assert np.max(np.abs(p - (1 - X[:, 0]))) < 1.e-11
+    assert report['weak_trace_error_max'] < 1.e-11
+    assert report['max_relative_balance_error'] < 1.e-10
 
 
 def test_tensor_nsni_energy_matches_source_implicit_displacement_expansion():

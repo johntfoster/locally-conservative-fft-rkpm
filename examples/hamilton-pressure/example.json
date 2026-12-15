@@ -6,7 +6,7 @@
   ],
   "status": "pending",
   "cost": "Optional hardware experiment; AMD Radeon 8060S with ROCm/HIP and one CPU thread.",
-  "summary": "This table reads validation/hardware/hamilton-fc-20261214/summary.json, with matched operator and pressure tolerances. Setup and transfer time are excluded from these solve timings. The separate CPU development workstation is not a same-host comparator. Legacy device=\"cuda\" denotes the HIP path on this recorded hardware.",
+  "summary": "This table reads validation/hardware/hamilton-fc-20261214/summary.json, with matched operator and pressure tolerances. Setup and transfer time are excluded from these solve timings. Legacy device=\"cuda\" denotes the HIP path on this recorded hardware.",
   "verification_category": "implementation",
   "files": [
     {

@@ -1,0 +1,85 @@
+{
+  "category": "implementation and convergence sensitivity; not physical validation",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 validation/scripts/hillman_boundary_quadrature.py",
+  "head": "df55a8b493be6a9ded29c951ba15bc12e603ef9c",
+  "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "source_sha256": {
+    "rkpm/cloud.py": "7408ceec8939093d71431a4b85252f39d2b242695b0c4f2a5092a0e48de02f6c",
+    "rkpm/domains.py": "e58c6ba227cd551ba254012916ef4b65d84a150099b8af7c47bb31ce45e8b3dc",
+    "rkpm/eg.py": "ddd92b3a0807cea9629e3bb85f68a48636417d257fe1e7d8350224c59a1d465e",
+    "rkpm/nsni.py": "b5c1597d6d50ef7cb094d46cd50295fec83d2efe074a8be49a1e9bdf340b7466",
+    "rkpm/cwf.py": "ad5ef77f92a4803e90906f559cacc1e303fda2ee8836dfc0fd0316e45d6781ba",
+    "rkpm/kernel.py": "54e940c73598c31dd967fdd33b915bfaa7edf4ae474333250e428f1a3f0b782e",
+    "rkpm/vci.py": "ca7780145a18c049bcf009abe372bbe43c0ccbbbd4ae7c573e0030cf0d5d4a2b",
+    "validation/scripts/check_formulation_comparison.py": "a65449ea3a0339139af87c680e12351419e2c3ea1c1697b3abcbe9edf2bc23b7",
+    "validation/scripts/hillman_boundary_quadrature.py": "2e4782787843d0f64292c26eb31d8a49d1d84f6934a095d7090d390094ce6226"
+  },
+  "rows": [
+    {
+      "refine": 2,
+      "path": "scni_nitsche",
+      "l2_relative": 0.005709689793116189,
+      "max_relative_balance": 3.2877241585678294e-13,
+      "sum_boundary_penalty_weights": 1399.8560572745184
+    },
+    {
+      "refine": 2,
+      "path": "vc_nsni_cwf2",
+      "l2_relative": 0.001406310059174859,
+      "max_relative_balance": 6.67296521318291e-18
+    },
+    {
+      "refine": 4,
+      "path": "scni_nitsche",
+      "l2_relative": 0.0056926380490978845,
+      "max_relative_balance": 3.9673885782478415e-13,
+      "sum_boundary_penalty_weights": 1399.8560572745184
+    },
+    {
+      "refine": 4,
+      "path": "vc_nsni_cwf2",
+      "l2_relative": 0.0014083736142092677,
+      "max_relative_balance": 4.724664999242213e-18
+    },
+    {
+      "refine": 8,
+      "path": "scni_nitsche",
+      "l2_relative": 0.005692008222344302,
+      "max_relative_balance": 5.852085737941406e-13,
+      "sum_boundary_penalty_weights": 1399.8560572745184
+    },
+    {
+      "refine": 8,
+      "path": "vc_nsni_cwf2",
+      "l2_relative": 0.0014073525725648401,
+      "max_relative_balance": 7.387636151478297e-18
+    },
+    {
+      "refine": 16,
+      "path": "scni_nitsche",
+      "l2_relative": 0.0056920116637389825,
+      "max_relative_balance": 7.524962149398736e-13,
+      "sum_boundary_penalty_weights": 1399.8560572745187
+    },
+    {
+      "refine": 16,
+      "path": "vc_nsni_cwf2",
+      "l2_relative": 0.0014073526701032892,
+      "max_relative_balance": 5.487726101690555e-18
+    },
+    {
+      "refine": 32,
+      "path": "scni_nitsche",
+      "l2_relative": 0.005692012605192679,
+      "max_relative_balance": 1.97091327072355e-12,
+      "sum_boundary_penalty_weights": 1399.8560572745184
+    },
+    {
+      "refine": 32,
+      "path": "vc_nsni_cwf2",
+      "l2_relative": 0.0014073533138973964,
+      "max_relative_balance": 6.837887654905334e-18
+    }
+  ]
+}

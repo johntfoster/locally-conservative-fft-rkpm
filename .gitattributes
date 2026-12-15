@@ -2,3 +2,5 @@
 *.csv -text whitespace=cr-at-eol
 # Matplotlib emits trailing spaces in generated PGF comment headers.
 *.pgf whitespace=-blank-at-eol
+# Hardware run archives are byte-preserved logs covered by SHA256SUMS.
+validation/hardware/** whitespace=-blank-at-eol,-blank-at-eof

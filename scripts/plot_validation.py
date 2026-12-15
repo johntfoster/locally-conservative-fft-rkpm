@@ -104,21 +104,21 @@ def sensitivity():
     r = artifacts.load("perturbed_sensitivity")["results"]
     conv = artifacts.load("fc_darcy_convergence")["results"]["cases"]
     fig, axes = texfig.figure(width=1.0, aspect=0.36, ncols=2, sharey=True)
-    titles = {"vc_nsni_cwf2": "VC--NSNI/CWF--II", "scni_nitsche": "SCNI--Nitsche baseline"}
-    for ax, path in zip(axes, ("vc_nsni_cwf2", "scni_nitsche")):
+    titles = {"vc_nsni_nitsche": "VC--NSNI, Nitsche boundary", "scni_nitsche": "SCNI--Nitsche baseline"}
+    for ax, path in zip(axes, ("vc_nsni_nitsche", "scni_nitsche")):
         for i, seed in enumerate(r["seeds"]):
             rows = sorted((c for c in r["cases"] if c["path"] == path and c["seed"] == seed),
                           key=lambda c: c["n"])
             ax.plot([c["n"] for c in rows], [c["l2_relative_error"] for c in rows], "o-", ms=3,
                     color=f"C{i}", label=f"seed {seed}")
-        if path == "vc_nsni_cwf2":
+        if path == "vc_nsni_nitsche":
             ax.plot([c["n"] for c in conv], [c["l2_relative_error"] for c in conv], "k--", lw=1,
                     label="uniform (FC)")
         n = np.array([16, 64])
         ax.plot(n, 2.0e-3 * (n / 16.0) ** -2, ":", color="gray", lw=1, label=r"slope $-2$")
         ax.set(xscale="log", yscale="log", xlabel=r"particles per side $n$", title=titles[path])
-        ax.set_xticks([16, 32, 64, 128, 256] if path == "vc_nsni_cwf2" else [16, 32, 64])
-        ax.set_xticklabels([str(v) for v in ([16, 32, 64, 128, 256] if path == "vc_nsni_cwf2" else [16, 32, 64])])
+        ax.set_xticks([16, 32, 64, 128, 256] if path == "vc_nsni_nitsche" else [16, 32, 64])
+        ax.set_xticklabels([str(v) for v in ([16, 32, 64, 128, 256] if path == "vc_nsni_nitsche" else [16, 32, 64])])
         ax.minorticks_off()
         ax.grid(True, which="both", alpha=0.2)
     axes[0].set_ylabel(r"relative nodal error $e_{0,h}$")

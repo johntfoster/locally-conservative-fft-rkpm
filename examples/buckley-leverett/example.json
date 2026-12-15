@@ -4,9 +4,9 @@
   "labels": [
     "fig:bl"
   ],
-  "status": "pending",
+  "status": "complete",
   "cost": "CPU; 200-cell one-dimensional transport benchmark.",
-  "summary": "The driver uses one SCNI–Nitsche pressure solve and the mean face flux as constant velocity. Its upwind update is in the driver. The plot script constructs the Welge rarefaction from the recorded parameters. It does not test the VC–NSNI pressure operator or physical experiments.",
+  "summary": "The driver uses one VC–NSNI pressure solve with the Nitsche boundary with linear data and the mean face flux as constant velocity. Its upwind update is in the driver. The plot script constructs the Welge rarefaction from the recorded parameters. The benchmark checks transport against an analytical solution; no physical experiment is involved.",
   "verification_category": "analytical",
   "files": [
     {

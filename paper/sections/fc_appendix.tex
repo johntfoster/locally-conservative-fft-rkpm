@@ -24,9 +24,11 @@ interpolation correction $\bvec$, the implicit-gradient corrections
 $\boldsymbol\beta^{(i)}$, and their gradients. Nodes outside the domain carry
 the identity moment matrix, and their corrections are set to zero. The VC
 column sums and support volumes are one transposed gradient and one
-indicator convolution of the volume field. The boundary target $\mbf t_J$,
-the CWF--II boundary matrices and the constraint matrix are assembled by
-direct support sums over the boundary points.
+indicator convolution of the volume field. The boundary target $\mbf t_J$ and
+the Nitsche boundary matrices are assembled by
+direct support sums over the boundary points, and the penalty constants
+\eqref{eq:nitsche-local-penalty} by one small eigenproblem per boundary
+segment.
 
 \paragraph{Operator application.}
 For coefficient fields $(p,c)$ and mobility $k$, one application of the
@@ -46,7 +48,7 @@ batch, multiply by conjugate kernel transforms, sum, and invert once
 \eqref{eq:fc-adjoint}.
 \item Add the consistency correction
 $\boldsymbol\delta_J\cdot(\Delta\conv V k\,\mbf Gp)_J$ by one indicator
-convolution per component, and add the sparse boundary and constraint terms.
+convolution per component, and add the sparse Nitsche boundary terms.
 \end{enumerate}
 The pressure reconstruction for output uses the value fields of step 1.
 
@@ -61,6 +63,6 @@ device; \cref{sec:results-gpu} reports one such device.
 \paragraph{Bounded solver.}
 The bounded GMRES preconditioner embeds a residual in the box, applies the
 constant-mobility periodic inverse at the geometric mean mobility, and
-restricts the result to the particles. The constraint block is handled by the dense Schur complement $CP^{-1}C^{\mathsf T}$ of \cref{sec:fc-solvers}, formed column by column (one box solve per constraint row, batched 64 rows at a time) and factored once. GMRES uses
+restricts the result to the particles. The boundary penalty and the mean row are handled by the Woodbury correction of \cref{sec:fc-solvers}, whose dense matrix $KP^{-1}K^{\mathsf T}+\operatorname{diag}(D^{-1},0)$ is formed column by column (one box solve per boundary segment, batched 64 at a time) and factored once. GMRES uses
 classical Gram--Schmidt with reorthogonalization and right preconditioning, so
-its stopping test uses the true residual of \eqref{eq:cwf-quotient}.
+its stopping test uses the true residual of \eqref{eq:nitsche-system}.

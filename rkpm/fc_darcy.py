@@ -1,4 +1,4 @@
-"""Bounded enriched VC-NSNI/CWF-II Darcy operator in fast-convolving form.
+"""Bounded enriched VC-NSNI Darcy operator with a Nitsche boundary, in fast-convolving form.
 
 This is the matrix-free counterpart of :mod:`rkpm.cwf` for a uniform lattice of
 cell-centred particles on the unit square, embedded in a periodic box as in
@@ -12,12 +12,15 @@ equations (manuscript Section ``sec:fc``) is evaluated as follows.
 * Interior interface terms. The averaged flux, the adjoint jump coupling and
   the jump penalty act between lattice neighbours. They are shifts masked by
   the characteristic function: ``O(N)`` work, with no FFT needed.
-* Physical-boundary terms. The CWF-II consistency terms, the VC boundary target
-  and the total-pressure constraints are sampled at edge quadrature points and
-  side midpoints. These points do not lie on the particle lattice, so the
+* Physical-boundary terms. The Nitsche consistency, symmetry and penalty terms
+  on the total pressure and the VC boundary target are sampled at edge
+  quadrature points. These points do not lie on the particle lattice, so the
   convolution theorem does not apply to them (JH remark after (63)). They are
   evaluated by direct RK support sums at ``O(N_Gamma M_Gamma)`` cost and stored
-  as sparse matrices, as JH Section 5.4.2 permits.
+  as sparse matrices, as JH Section 5.4.2 permits. The per-segment penalty
+  constants of :func:`rkpm.cwf.segment_penalty_constants` need the direct and
+  implicit gradients only at the particles whose support reaches the boundary;
+  those rows are also direct sums over the boundary strip.
 
 Unknown vectors are packed over the physical particles only, in the order of
 :func:`rkpm.cloud.uniform_2d`, so every quantity can be compared entry by entry
@@ -30,8 +33,9 @@ import time
 import numpy as np
 from scipy.sparse import csr_matrix, diags, hstack, vstack
 
+from .cwf import DEFAULT_THETA, RANGE_TOLERANCE, segment_penalty_constants
 from .fcrkpm import embedded_unit_box
-from .nsni import sparse_shapes
+from .nsni import implicit_gradient, sparse_shapes
 
 
 def unit_square_boundary(n, refine):
@@ -91,7 +95,7 @@ def unit_square_boundary(n, refine):
 
 
 class FCDarcy:
-    """Enriched VC-NSNI/CWF-II pressure equations on the embedded unit square.
+    """Enriched VC-NSNI pressure equations with a Nitsche boundary on the embedded unit square.
 
     Parameters
     ----------
@@ -107,14 +111,27 @@ class FCDarcy:
         Interior jump-penalty coefficient of Eq. ``penalty-scaling``.
     refine : int
         Edge-quadrature subdivisions per boundary cell side.
+    theta : float
+        Safety factor of the boundary penalty, ``gamma_s = theta * C_s``
+        (manuscript Eq. ``nitsche-local-penalty``).
+    boundary_correction : bool
+        Add the Woodbury boundary correction to the box-inverse preconditioner.
+    penalty_constants : ndarray, optional
+        Segment constants ``C_s`` to reuse, numbered as ``boundary['group']``;
+        computed from boundary-strip sums when omitted.
+    range_tolerance : float
+        Relative eigenvalue floor of the local eigenproblem defining ``C_s``.
     """
 
     def __init__(self, n, radius_factor=2.0, mobility=1., source=None, bc=None,
-                 eta=4., refine=8, workers=1):
+                 eta=4., refine=8, workers=1, theta=DEFAULT_THETA, boundary_correction=True,
+                 penalty_constants=None, range_tolerance=RANGE_TOLERANCE):
         if bc is None:
             raise ValueError("prescribed boundary pressure is required")
         t0 = time.perf_counter()
         self.n, self.h, self.eta = n, 1. / n, float(eta)
+        self.theta, self.boundary_correction = float(theta), bool(boundary_correction)
+        self.range_tolerance = float(range_tolerance)
         self.lattice, self.inside = embedded_unit_box(n, radius_factor, dim=2)
         self.lattice.workers = workers
         lat = self.lattice
@@ -146,13 +163,60 @@ class FCDarcy:
         self.boundary_co = -(Fb.T @ Wb @ Pb).tocsr()
         self.boundary_oc = -(Pb.T @ Wb @ Fb).tocsr()
         target = np.asarray(Sb.T @ (bd['weights'][:, None] * bd['normals']))
+        # Per-segment Nitsche penalty, the patch rule of rkpm.cwf. Direct and
+        # implicit gradients are needed only at the particles whose support
+        # contains a boundary quadrature point: direct sums over that strip.
+        t1 = time.perf_counter()
+        strip = np.unique(Fb.indices)
+        _, Gs = sparse_shapes(self.X[strip], self.X, self.V, self.radius)
+        _, Hs = implicit_gradient(self.X[strip], self.X, self.V, self.radius)
+        def embed(m):
+            m = m.tocoo()
+            return csr_matrix((m.data, (strip[m.row], m.col)), shape=(self.N, self.N))
+        h_b = self.V[bd['owner']] / bd['group_measure'][bd['group']]
+        # With uniform mobility the lattice symmetry leaves one constant per
+        # distance (in cells) of the segment from the nearest corner, and the
+        # constant no longer changes beyond the reach of the corner. Only one
+        # representative segment per distance is then computed.
+        first = np.unique(bd['group'], return_index=True)[1]
+        tangent = np.where(np.abs(bd['normals'][first, 0]) > 0, bd['centers'][first, 1], bd['centers'][first, 0])
+        cells = np.minimum(np.floor(tangent / self.h).astype(int), n - 1)
+        distance = np.minimum(cells, n - 1 - cells)
+        reach = int(np.ceil(4 * radius_factor)) + 2
+        uniform = bool(np.ptp(self.k) == 0.) and n > 2 * reach
+        if uniform:
+            key = np.minimum(distance, reach)
+            _, representative, inverse = np.unique(key, return_index=True, return_inverse=True)
+        else:
+            representative, inverse = None, None
+        if penalty_constants is None:
+            constants = segment_penalty_constants(
+                [embed(g) for g in Gs], [[embed(m) for m in row] for row in Hs], self.V,
+                np.full((self.N, 2), self.moment), self.k[:, None, None] * np.eye(2)[None, :, :],
+                Fb, bd['weights'], bd['group'], h_b, kb, segments=representative,
+                range_tolerance=range_tolerance)
+            self.penalty_constants = constants[representative][inverse] if uniform else constants
+            self.penalty_representatives = None if representative is None else len(representative)
+        else:
+            self.penalty_constants = np.asarray(penalty_constants, dtype=float)
+            self.penalty_representatives = None
+        self.penalty_gamma = self.theta * self.penalty_constants
+        penalty = self.penalty_gamma[bd['group']] * kb / h_b
+        self.penalty_seconds = time.perf_counter() - t1
+        Wp = diags(bd['weights'] * penalty)
+        self.boundary_cc = (self.boundary_cc + Sb.T @ Wp @ Sb).tocsr()
+        self.boundary_co = (self.boundary_co + Sb.T @ Wp @ Pb).tocsr()
+        self.boundary_oc = (self.boundary_oc + Pb.T @ Wp @ Sb).tocsr()
+        self.boundary_oo = np.asarray((Pb.T @ Wp @ Pb).diagonal())
+        self.gauge = np.concatenate([self.V, np.zeros(self.N)])
+        # Segment-centroid total trace: used only by the preconditioner's
+        # boundary correction, never as a constraint.
         St, _ = sparse_shapes(bd['nodes'], self.X, self.V, self.radius)
         nt = len(bd['nodes'])
         Pt = csr_matrix((np.ones(nt), (np.arange(nt), bd['trace_owner'])), shape=(nt, self.N))
         self.T = hstack([St, Pt], format='csr')
-        self.gauge = np.concatenate([self.V, np.zeros(self.N)])
-        self.C = vstack([self.T, csr_matrix(self.gauge[None, :])], format='csr')
-        bd.update(S=Sb, flux=Fb, P=Pb)
+        self.segment_penalty = np.bincount(bd['group'], weights=bd['weights'] * penalty)
+        bd.update(S=Sb, flux=Fb, P=Pb, penalty=penalty, h=h_b)
         self.boundary = bd
         # VC correction, Eq. nsni-test-correction, by FFT convolution.
         vol = lat.volume
@@ -167,10 +231,11 @@ class FCDarcy:
         self.f = np.broadcast_to(f, (self.N,)).copy()
         gf = np.asarray(bc(bd['centers']), dtype=float)
         rhs_c = self.from_box(lat.adjoint(value=self.to_box(self.V * self.f)))
-        rhs_c -= Fb.T @ (bd['weights'] * gf)
-        self.b = np.concatenate([rhs_c, self.V * self.f])
-        self.g = np.asarray(bc(bd['nodes']), dtype=float)
-        self.rhs = np.concatenate([self.b, self.g, [0.]])
+        lifted = bd['weights'] * penalty * gf
+        rhs_c += Sb.T @ lifted - Fb.T @ (bd['weights'] * gf)
+        self.b = np.concatenate([rhs_c, self.V * self.f + Pb.T @ lifted])
+        bd['data'] = gf
+        self.rhs = np.concatenate([self.b, [0.]])
         self.setup_seconds = time.perf_counter() - t0
         self.matvecs = 0
 
@@ -217,13 +282,14 @@ class FCDarcy:
         ro_box = sum(self._jump_adjoint(h * (-avg[q] + self.tau[q] * jump[q]), q)
                      for q in range(2)) * lat.chi
         rc = self.from_box(rc_box) + self.boundary_cc @ z[:self.N] + self.boundary_co @ z[self.N:]
-        ro = self.from_box(ro_box) + self.boundary_oc @ z[:self.N]
+        ro = (self.from_box(ro_box) + self.boundary_oc @ z[:self.N]
+              + self.boundary_oo * z[self.N:])
         return np.concatenate([rc, ro])
 
     def apply_augmented(self, y):
+        """Enriched matrix bordered by the mean-pressure row and column."""
         z = y[:2 * self.N]
-        lam = y[2 * self.N:]
-        return np.concatenate([self.apply(z) + self.C.T @ lam, self.C @ z])
+        return np.concatenate([self.apply(z) + self.gauge * y[-1], [self.gauge @ z]])
 
     # ------------------------------------------------------------ fluxes
     def interface_fluxes(self, z):
@@ -235,16 +301,22 @@ class FCDarcy:
             -.5 * (self.kbox * grad[q] + np.roll(self.kbox * grad[q], -1, axis=q))
             + self.tau[q] * self._face_jump(c, q)) for q in range(2)])
 
-    def boundary_fluxes(self, z, reactions):
+    def trace_mismatch(self, z):
+        """Total pressure minus the data at the boundary quadrature points."""
+        bd = self.boundary
+        return bd['S'] @ z[:self.N] + z[self.N:][bd['owner']] - bd['data']
+
+    def boundary_fluxes(self, z):
+        """Integrated outward Nitsche flux, Eq. ``nitsche-flux``, at the boundary quadrature points."""
         bd = self.boundary
         return (-bd['weights'] * (bd['flux'] @ z[:self.N])
-                + reactions[bd['group']] * bd['weights'] / bd['group_measure'][bd['group']])
+                + bd['weights'] * bd['penalty'] * self.trace_mismatch(z))
 
-    def balance(self, z, reactions):
+    def balance(self, z):
         """Cell residual recomputed from fluxes, Eq. residual, and its scale."""
         F = self.interface_fluxes(z)
         R = self.from_box(sum(F[q] - np.roll(F[q], 1, axis=q) for q in range(2))) - self.V * self.f
-        B = self.boundary_fluxes(z, reactions)
+        B = self.boundary_fluxes(z)
         np.add.at(R, self.boundary['owner'], B)
         scale = self.from_box(sum(abs(F[q]) + abs(np.roll(F[q], 1, axis=q)) for q in range(2)))
         np.add.at(scale, self.boundary['owner'], abs(B))
@@ -308,18 +380,30 @@ class FCDarcy:
         return out[0] if m == 1 else out
 
     def prepare_preconditioner(self, batch=64):
-        """Schur complement ``C P C^T`` of the constraints, ``P`` the box inverse."""
+        """Box inverse with the mean row and, optionally, a boundary correction.
+
+        The box inverse ``P`` does not contain the Nitsche penalty. With
+        ``boundary_correction`` the penalty is lumped at the segment centroids,
+        ``A ~ A_box + T^T D T`` with ``D`` the integrated segment penalty, and
+        inverted by the Woodbury identity together with the mean row: the dense
+        matrix is ``K P K^T + diag(D^{-1}, 0)`` with ``K = [T; mean row]``, one
+        row per boundary segment plus one. Without it ``K`` is the mean row.
+        """
         import scipy.linalg as sla
         t0 = time.perf_counter()
         icc, ico, ioo = self._box_symbols()
         half = self.box[-1] // 2 + 1
         self._inverse = (icc[..., :half], ico[..., :half], ioo[..., :half])
-        CT = self.C.T.tocsc()
-        nc = CT.shape[1]
+        mean = csr_matrix(self.gauge[None, :])
+        self.K = vstack([self.T, mean], format='csr') if self.boundary_correction else mean
+        KT = self.K.T.tocsc()
+        nc = KT.shape[1]
         S = np.empty((nc, nc))
         for start in range(0, nc, batch):
-            cols = CT[:, start:start + batch].toarray().T
-            S[:, start:start + batch] = (self.C @ np.atleast_2d(self.box_inverse(cols)).T)
+            cols = KT[:, start:start + batch].toarray().T
+            S[:, start:start + batch] = (self.K @ np.atleast_2d(self.box_inverse(cols)).T)
+        if self.boundary_correction:
+            S[np.arange(nc - 1), np.arange(nc - 1)] += 1. / self.segment_penalty
         self._schur = sla.lu_factor(S)
         self.preconditioner_seconds = time.perf_counter() - t0
 
@@ -327,11 +411,13 @@ class FCDarcy:
         import scipy.linalg as sla
         n2 = 2 * self.N
         x0 = self.box_inverse(y[:n2])
-        lam = sla.lu_solve(self._schur, self.C @ x0 - y[n2:])
-        return np.concatenate([x0 - self.box_inverse(np.asarray(self.C.T @ lam).ravel()), lam])
+        rhs = self.K @ x0
+        rhs[-1] -= y[-1]
+        lam = sla.lu_solve(self._schur, rhs)
+        return np.concatenate([x0 - self.box_inverse(np.asarray(self.K.T @ lam).ravel()), lam[-1:]])
 
     def solve(self, rtol=1.e-12, restart=400, maxiter=4000):
-        """Matrix-free GMRES on the constrained system, Eq. ``cwf-quotient``."""
+        """Matrix-free GMRES on the bordered enriched system, Eq. ``nitsche-system``."""
         from .krylov import gmres as right_gmres
         if not hasattr(self, '_schur'):
             self.prepare_preconditioner()
@@ -343,11 +429,15 @@ class FCDarcy:
         count = [iterations]
         residual = float(np.linalg.norm(self.apply_augmented(y) - self.rhs)
                          / np.linalg.norm(self.rhs))
-        n2 = 2 * self.N
-        nt = self.T.shape[0]
-        z, reactions = y[:n2], y[n2:n2 + nt]
-        _, balance = self.balance(z, reactions)
-        return dict(solution=y, z=z, reactions=reactions, iterations=count[0],
+        z = y[:2 * self.N]
+        _, balance = self.balance(z)
+        bd = self.boundary
+        mismatch = self.trace_mismatch(z)
+        reference = float(np.sqrt(np.sum(bd['weights'] * bd['data']**2)))
+        trace_l2 = float(np.sqrt(np.sum(bd['weights'] * mismatch**2)))
+        return dict(solution=y, z=z, iterations=count[0],
                     operator_applications=self.matvecs, residual=residual,
-                    balance=balance, trace_error=float(np.max(abs(self.T @ z - self.g))),
+                    balance=balance, mean_multiplier=float(y[-1]),
+                    weak_trace_error_l2=trace_l2 / reference if reference > 0 else trace_l2,
+                    weak_trace_error_max=float(np.max(abs(mismatch))),
                     seconds=seconds, pressure=self.pressure(z))

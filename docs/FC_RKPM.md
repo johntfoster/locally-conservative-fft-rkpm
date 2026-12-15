@@ -21,14 +21,14 @@ Reproducing Kernel Particle Method*, arXiv:2403.19854 (local copy:
 | VC correction `δ_J` | column sums and support volume by convolution; target `t_J` direct | — | `FCDarcy.__init__` (`column`, `support_volume`, `target`) | `vc_correction_relative_difference` |
 | `eq:fc-face-flux` | enrichment couplings by lattice shifts | — | `FCDarcy.apply`, `FCDarcy.interface_fluxes`; periodic `PeriodicDarcy.apply`, `SpectralPressure.apply` | balance recomputation |
 | load | transposed interpolation of `Vq` | (60), (92) | `FCLattice.adjoint(value=...)` | `load_relative_difference` |
-| boundary terms (not convolutional) | CWF-II terms, `t_J`, constraints at off-lattice points | App. A needs on-lattice points; Sec. 5.4.2 allows direct | `rkpm.fc_darcy.unit_square_boundary`, `sparse_shapes` | constraint difference, equivalence |
-| `eq:fc-relaxation`, solvers | periodic CG / relaxation; bounded right-preconditioned GMRES with box inverse + Schur complement | Sec. 5.4.3 (Krylov) | `SpectralPressure.solve`, `FCDarcy.solve`, `rkpm.krylov.gmres` | IMPES solver agreement; FC vs LU solutions |
+| boundary terms (not convolutional) | Nitsche terms (`eq:nitsche-boundary`), `t_J` at off-lattice points; local penalty constants by one small eigenproblem per segment | App. A needs on-lattice points; Sec. 5.4.2 allows direct | `rkpm.fc_darcy.unit_square_boundary`, `sparse_shapes`, `rkpm.cwf.segment_penalty_constants` | penalty-constant difference (1e-8), operator difference with shared constants (1e-12), equivalence |
+| `eq:fc-relaxation`, solvers | periodic CG / relaxation; bounded right-preconditioned GMRES with box inverse + Woodbury boundary correction (segment penalties lumped at centroids, plus mean row) | Sec. 5.4.3 (Krylov) | `SpectralPressure.solve`, `FCDarcy.solve`, `rkpm.krylov.gmres` | IMPES solver agreement; FC vs LU solutions |
 
 ## Not convolutional (stated in Section `sec:fc-limits`)
 
-* Boundary quadrature and constraint points lie off the cell-centred lattice; their
+* Boundary quadrature points lie off the cell-centred lattice; their
   RK values need `M(x^f)` at non-lattice points. Direct support sums, `O(N_Γ M_Γ)`.
-* Multipliers of the constraints and the mean condition: sparse rows/columns.
+* The mean-condition multiplier: one dense bordering row and column.
 * Perturbed clouds: shape functions are not functions of `x_I − x_J`; all
   perturbed-cloud results use the direct implementation.
 * Upwind transport: pointwise selection on face fluxes, `O(N)`.

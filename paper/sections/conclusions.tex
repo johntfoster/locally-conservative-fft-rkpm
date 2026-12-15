@@ -7,23 +7,32 @@ every control volume. Adding a constant correction in each nodal cell, to both
 the RK pressure approximation and the weighting functions, supplies those
 balance equations. The cell-indicator equations are the fluid balances of the
 cells. Next to a prescribed-pressure boundary they close only when the
-reaction of the total-pressure constraint is counted as boundary flow. With that reaction they hold to the accuracy of the linear solve: to \num{\NamedDoublePrecisionBalance} (flux-relative, solution in double precision) in the refined direct solves of the enriched system we tested, including
+Nitsche flux, the Darcy flux of the smooth pressure plus the penalty flux on the
+total-pressure misfit, is counted as boundary flow. With that flux they hold to the accuracy of the linear solve: to \num{\NamedDoublePrecisionBalance} (flux-relative, solution in double precision) in the refined direct solves of the enriched system we tested, including
 strong mobility contrast and rotated anisotropic mobility, and in the iterative solves to a level set by the solver tolerance and the problem scale (flux-relative \num{\FCDarcyConvergenceBalance} at the finest bounded lattice). The same shared
 face fluxes drive an upwind saturation update that conserves water by
 construction.
 
-The VC--NSNI volume operator and the CWF--II boundary terms extend to the
-enriched space with three additions: the interior consistency couplings, the
-constraints on total boundary pressure, and the transfer of their reactions
-into the cell balances. The extension passes affine patch tests on uniform and
-perturbed clouds and converges at second order for the two-dimensional manufactured problem on uniform lattices up to
-$n=\FCDarcyFinestN$. On perturbed clouds it is usually more accurate than a
-smoothed SCNI--Nitsche baseline, but its error is not monotone on every cloud:
-sporadic errors concentrate at particles within about one spacing of the
-boundary. The baseline converges steadily on the same clouds, although on
-one pre-asymptotic sequence it misses the required rate. We have not
-identified the cause of the boundary errors. Weakly supported boundary evaluation points occur on clouds with and without such errors, so they are not a sufficient explanation. Candidate remedies, such as combining VC--NSNI with the Nitsche total-pressure treatment that the steadier SCNI baseline uses, or boundary-adapted supports, have not been tested here. A boundary treatment that converges reliably for the
-enriched method on irregular clouds is the main open question of this work.
+The VC--NSNI volume operator extends to the enriched space with two
+additions: the interior consistency couplings, and Nitsche's method on the
+total boundary pressure, whose flux enters the cell balances directly. The
+boundary penalty matters. Without one, an earlier point-constraint version of
+the method was indefinite on some perturbed clouds, and a near-singular
+boundary mode made its error rise under refinement on one of them. A single
+global penalty large enough for the worst boundary cell degrades accuracy
+elsewhere, so we compute the penalty for each boundary segment from a local
+eigenvalue estimate, scaled by a safety factor $\theta=\num{\NitscheTheta}$. With
+it the method passes affine patch tests on uniform and perturbed clouds,
+converges at second order for the two-dimensional manufactured problem on
+uniform lattices up to $n=\FCDarcyFinestN$, and converges monotonically on all
+\SensitivitySeedCount{} perturbed clouds tested, with median errors below those
+of a smoothed SCNI--Nitsche baseline at every resolution. The system is positive definite on all
+\NitschePerturbedCloudCount{} perturbed clouds tested, with smallest sufficient
+$\theta$ at most \num{\NitscheThetaThresholdMax}. The local estimate does not by itself
+guarantee definiteness, because neighboring patches overlap, so that margin is
+measured rather than proved. A proof, or a cheap certificate for a given cloud,
+remains open, as does the boundary trace, which is now accurate to the
+discretization error rather than exact at chosen points.
 
 On uniform lattices, every volume term of the enriched, stabilized pressure operator with spatially varying scalar mobility has the fast-convolving form of
 \citet{jafarzadeh2024fastconvolving}. A pointwise correction multiplies a
@@ -32,7 +41,7 @@ set of transforms yields the interpolant, the direct gradient, the implicit
 gradient and the NSNI derivative together. Embedding the unit square in a
 periodic box with a characteristic function keeps the boundary-truncated
 supports exact. The convolution form reproduces the direct operators entry by
-entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts are evaluated directly: integrals and constraints at boundary points that are not lattice nodes (by choice, since they involve only $\mathcal O(n^{d-1})$ points), the multipliers, and every irregular particle cloud (its offsets are not on a lattice; non-uniform FFTs are an unexplored alternative).
+entry to roundoff, and a matrix-free GMRES solve reproduces the sparse-LU solution of the bounded enriched system. Three parts are evaluated directly: integrals at boundary points that are not lattice nodes (by choice, since they involve only $\mathcal O(n^{d-1})$ points), the local penalty constants, and every irregular particle cloud (its offsets are not on a lattice; non-uniform FFTs are an unexplored alternative).
 
 The measured costs are specific to this implementation and one CPU thread.
 For one operator application, a compiled sparse product was faster than the transforms at small supports; because the transform cost changes little with support size, the transforms became faster at the largest tested support, $a/h=\num{\FCTimingMaxSupport}$ (\FCTimingFasterCount{} of \FCTimingCaseCount{} cases). In the bounded and periodic solves at the larger tested sizes, the complete

@@ -58,19 +58,28 @@ stabilization coefficient. The diagonal-moment approximation neglects first
 and mixed moments on irregular cells, as distinct from exact expanded-cell
 quadrature; no exactness for arbitrary cell geometries is asserted.
 
-## Conservative CWF-II extension
+## Conservative Nitsche boundary (replaces the CWF-II point constraints)
 
-The smooth boundary form contains the two negative consistency terms and the
-negative adjoint lifting of 2021 Eqs. 37, 39, and 49. There is no Nitsche penalty.
-Section 4.4 still requires strong boundary constraints: setting a penalty to
-zero without a boundary transformation is not this method.
+The smooth boundary form contains the two negative consistency terms of the
+CWF-II weak form (Hillman and Lin 2021, Eqs. 37, 39 and 49) acting on the total
+pressure `p_h = p^RK + c`, plus a Nitsche penalty on the total trace
+(manuscript `eq:nitsche-boundary`). The penalty of boundary segment `s`
+(one owner cell and one physical side) is `theta * C_s * n.L n / h_s` with
+`h_s = V_I / L_s`, `theta = 4`, and `C_s` the largest eigenvalue of a local
+generalized eigenproblem: boundary flux energy over the nodal-plus-NSNI energy of
+the particles whose supports reach the segment (`eq:nitsche-local-penalty`,
+`rkpm.cwf.segment_penalty_constants`). Eigenvalues of the local energy below
+`RANGE_TOLERANCE = 1e-10` of its largest are treated as zero; the cutoff is part
+of the rule and its sensitivity is recorded by `check_nitsche_penalty.py`.
 
-Off-node total-trace degrees of freedom are collocated at physical boundary
-points, distinct from the Voronoi-edge boundary quadrature. The trace map is
-`T=[S_boundary,P_boundary]`, including the owner P0 contribution. Enforcing
-`T(p,c)=g` by reactions retains all P0 equations. The transpose of the P0
-trace block transfers those reactions into the boundary-cell balance; omitting
-this transfer would destroy boundary conservation.
+Testing with a cell indicator picks out the consistency and penalty terms, so
+the boundary flux `F_f = |f| [ -n.L grad p^RK + kappa_s (p_h - p_0) ]`
+(`eq:nitsche-flux`) closes each boundary-cell balance without multipliers.
+
+The earlier version imposed the total trace by point constraints with
+Lagrange-multiplier reactions and no penalty. It was indefinite on some
+perturbed clouds and had a near-singular boundary mode on seed 7 at n=64. Its
+artifacts are retained in `validation/superseded/cwf2_point_constraints_2026-12-15/`.
 
 The smooth constant overlaps the enrichment constants. A mean-zero smooth
 trial and test quotient (`V.T*p=0`) selects a unique representative without
@@ -84,9 +93,25 @@ appropriate checks. The named path does not claim a symmetric matrix.
 Both paths require nonhomogeneous affine patch tests on uniform/perturbed 1D/2D
 clouds, manufactured convergence, and boundary-inclusive cell balance. The named
 path additionally checks implicit-gradient reproduction, affine annihilation of
-its derivative, VC integration constraints, trace constraints, quotient
-residuals, and singular values of the nonsymmetric constrained operator. Failed
+its derivative, VC integration constraints, the weak trace error (exact on patch tests),
+quotient residuals, singular values of the nonsymmetric operator, and positive
+definiteness of its symmetric part with the local penalty. Failed
 results must remain recorded and must cause a nonzero validation exit.
+
+Gate changes with the Nitsche boundary (approved by the author, 2026-12-15):
+
+- Boundary trace. A weakly imposed boundary value carries a discretization
+  error, so the strong trace gate (1e-11) applies to the affine patch tests
+  only; elsewhere the weak trace error and its convergence rate are recorded.
+  The bounded FC strong-trace gate (1e-10) is replaced by agreement of the FC
+  and direct weak trace errors to 1e-8.
+- FC operator equivalence. The local penalty constants are eigenvalues of small,
+  sometimes ill-conditioned problems; FC and direct constants agree to about
+  1e-10. Operators are therefore compared with shared constants at the unchanged
+  1e-12, and the constants themselves are gated separately at 1e-8.
+- Definiteness. `check_nitsche_penalty.py` requires the symmetric part of the
+  system to be positive definite at `theta = 4` on every tested cloud and records
+  the smallest sufficient `theta` per cloud.
 
 ## Exact assembled block system
 
@@ -94,79 +119,33 @@ Write `J c` for oriented interior jumps and `F p` for the average direct
 normal mobility-gradient. `W_e` contains interface measures, `P` contains
 `eta * mean(n.T K n) / h_e`, and `N p` is the direct boundary normal
 mobility-gradient. At fine boundary quadrature points the total trace is
-`B y = S_b p + P_b c`, with `y=(p,c)`. The assembled blocks are
+`B y = S_b p + P_b c`, with `y=(p,c)`, and `Kb` holds the segment penalties
+`theta C_s n.L n / h_s` at those points. The assembled blocks are
 
 ```
-A_pp = K_VCNSNI - S_b.T W_b N - N.T W_b S_b
-A_pc = -F.T W_e J - N.T W_b P_b
-A_cp = -J.T W_e F - P_b.T W_b N
-A_cc = J.T W_e P J
-b_p  = S.T diag(V) f - N.T W_b g_boundary
-b_c  = diag(V) f
+A_pp = K_VCNSNI - S_b.T W_b N - N.T W_b S_b + S_b.T W_b Kb S_b
+A_pc = -F.T W_e J - N.T W_b P_b + S_b.T W_b Kb P_b
+A_cp = -J.T W_e F - P_b.T W_b N + P_b.T W_b Kb S_b
+A_cc = J.T W_e P J + P_b.T W_b Kb P_b
+b_p  = S.T diag(V) f - N.T W_b g + S_b.T W_b Kb g
+b_c  = diag(V) f + P_b.T W_b Kb g
 ```
 
-The CWF-II and interior adjoint terms use analytic direct boundary/interior
+The consistency and interior adjoint terms use analytic direct boundary/interior
 trial-basis derivatives. Only the volume test gradients receive the support-local
-VC correction. This convention is explicit: it is not a claim that the
-assumed volume-test gradient is the derivative of one globally defined scalar
-function. Constant material affine consistency is checked on the full system.
-
-Let `T=[S_t,P_t]` be the total trace map at independent physical-boundary
-nodes, `gauge=(V,0)`, and `C=stack(T,gauge.T)`. We solve
+VC correction. Constant material affine consistency is checked on the full system.
+With `gauge=(V,0)` we solve
 
 ```
-[A C.T] [y     ] = [b           ]
-[C 0  ] [lambda]   [g_trace, 0  ]
+[A       gauge] [y ] = [b]
+[gauge.T 0    ] [mu]   [0]
 ```
 
-The last multiplier is the smooth quotient reaction; it never enters a P0
-row. The remaining multipliers are total-trace reactions. Cell balance is
+The multiplier `mu` never enters a P0 row. Cell balance is
 
 ```
-J.T W_e (-F p + P J c) - P_b.T W_b N p + P_t.T lambda_trace = V f.
+J.T W_e (-F p + P J c) + P_b.T W_b (-N p + Kb (B y - g)) = V f,
 ```
 
-This identity, evaluated from flux primitives rather than read from the
-assembled P0 rows, includes boundary cells and drives the conservation gate.
-The displayed block is nonsymmetric because `K_VCNSNI` is Petrov--Galerkin.
-No coercivity theorem for this enriched extension is asserted by the finite
-test suite.
-
-## Linear algebra and arithmetic
-
-Large mobility contrast and anisotropy create disparate scales between material
-and trace constraints. The named solver equilibrates rows and columns by their
-maximum absolute entry, factors in float64 with sparse SuperLU, and performs
-at most five residual-refinement corrections. Residuals and the accumulated
-solution use `numpy.longdouble` (extended precision on the recorded Linux
-platform); P0 residuals are evaluated through the flux factors. This is a
-mixed-precision implementation, not an all-double-precision claim. The first
-unrefined comparison failed unchanged balance/trace tolerances; the generated
-failed artifact is retained under `validation/failed/`.
-
-## Artifact scope
-
-`check_formulation_comparison.py` writes one JSON/CSV pair. Its named-path
-anisotropic tests use a rotated SPD tensor, eigenvalue ratio 100 and regional
-material contrast 1000. Scalar baseline comparisons retain that baseline's
-penalty convention; named-path penalties additionally scale with mean normal
-mobility. Thus this compares complete formulations, not an isolated stabilization
-parameter. The baseline continues to support scalar mobility only.
-
-Manufactured comparison uses `u=1+x+sin(pi*x)*sin(pi*y)`, with nonhomogeneous
-Dirichlet values, on 8, 16 and 32 particles per coordinate. The preregistered
-implementation gate is monotone error and fitted rate at least 1.5; observed
-rates are reported, not rounded to a claimed theoretical order. Individual
-refinement rates can vary and this finite study is not an asymptotic proof.
-
-### Implicit-gradient index convention
-
-Appendix C.2 of Hillman--Chen defines `B_x=[d_x U_x,d_y U_x].T` and
-`B_y=[d_x U_y,d_y U_y].T`. Accordingly the moment index selects the implicit
-component: `H[t][q]=d_q U_t`, and the stabilization is
-`sum_tqr M_t H[t][q].T K[q,r] H[t][r]`. Interchanging the two H indices
-would describe a different expansion. Equation 32 expands the strain of the
-implicit displacement `uhat_t`; it is not an ordinary Taylor expansion of an
-implicit-gradient vector, whose differentiation need not commute. A separate
-test differentiates the implicit scalar fields numerically and integrates
-this affine expansion on unequal-moment cells with a rotated SPD tensor.
+evaluated from flux primitives (`rkpm.cwf.interface_fluxes`,
+`rkpm.cwf.boundary_fluxes`), not read from the assembled P0 rows.

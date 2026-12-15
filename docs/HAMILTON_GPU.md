@@ -143,3 +143,14 @@ Setup and final reconstruction/transfer are excluded. The saved pressure is
 used in the last IMPES update; the saved saturation is after that update.
 Agreement across implementations is not a new convergence or physical
 validation result.
+
+## CPU validation suite on Hamilton
+
+Every reported timing comes from Hamilton. The CPU studies (operator timing,
+bounded Darcy, periodic IMPES, pressure scaling) are produced by running the
+whole `make validate` suite there with one thread, through
+`experiments/hamilton_cpu/run.sh`; `experiments/hamilton_cpu/remote.sh` copies
+the working tree to Hamilton, starts the run detached, and pulls back
+`validation/*.json|csv` plus the archive `validation/hardware/hamilton-cpu-<date>/`
+(host record `environment.json`, `run.log`, `SHA256SUMS`). Figures, macros,
+the manuscript and the site are then regenerated locally from those artifacts.

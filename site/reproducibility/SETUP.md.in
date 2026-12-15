@@ -1,0 +1,85 @@
+# Environment and reproduction
+
+Use Python 3.10+ with the dependencies in environment.yml (NumPy, SciPy, matplotlib and pytest). On this host use the existing `locally-conservative-fft-rkpm` Conda environment through `python3 tools/run_project_python.py`; no extra environment is needed. On a fresh machine:
+
+```sh
+conda env create -f environment.yml
+conda activate locally-conservative-fft-rkpm
+git submodule update --init --recursive
+python3 .agent/shared/tools/sync_agent_workflows.py
+```
+
+LaTeX requires latexmk, pdfLaTeX, BibTeX, PGF and the manuscript packages. HTML rendering additionally needs tex4ht (`htlatex`), `pdftocairo`, `pdfinfo` and `extractbb`. All browser libraries are vendored by the pinned core; no CDN is needed by the assembled site.
+
+From the repository root, the full scientific reproduction is `make reproduce` in the activated environment. It overwrites validation artifacts, generated TeX and figures. This site-setup session did not rerun that chain, because its authorization protects those contents. The per-example commands are recipes for a future authorized reproduction. Preserve failures; do not loosen gates. CPU timings vary with hardware and shared-host load.
+
+The default reproduction requires no GPU. The two Hamilton examples document archived AMD Radeon 8060S measurements under ROCm/HIP. Fresh execution requires that hardware and a compatible CuPy environment. The legacy `--device cuda` selector does not mean NVIDIA on a HIP runtime. No remote or GPU experiment was run during this site setup.
+
+The site has an opt-in compatibility adapter for v0.8.1. From the repository root:
+
+```sh
+make paper
+export PYTHONPATH="$PWD/site/compat${PYTHONPATH:+:$PYTHONPATH}"
+python3 .agent/shared/tools/preprint_site/render_manuscript.py
+python3 .agent/shared/tools/preprint_site/refresh_anchors.py --check
+python3 site/tools/emit_setup.py
+python3 .agent/shared/tools/preprint_site/build_site.py
+```
+
+The adapter changes only the in-memory renderer input. See SITE_GOAL.md for the exact limitations and removal conditions. Never edit site/manuscript/ by hand. Scientific formulas and figure assets remain owned by the manuscript; the HTML is a review companion.
+
+For review, read `.agent-runtime/preview/url` and open it using VS Code **Simple Browser: Show**, forwarding the port over Remote SSH if needed. Read preview questions with `python3 .agent/shared/tools/preprint_site/ask_inbox.py`. The `.claude/settings.json` hook adds unread questions to Claude's next prompt. No deployment workflow is installed and no push is authorized.
+
+# Reproducibility of the manuscript's results
+
+This section records how every number in {{ref:sec:results}} of the manuscript is produced, so that the results can be regenerated rather than transcribed. The parameter values below are filled in from `paper/generated/results_macros.tex`, the same generated file the manuscript reads.
+
+## Implementation and environment
+
+The formulation is implemented in the Python package `rkpm` in this repository. The direct discretizations are in `rkpm/kernel.py`, `rkpm/nsni.py`, `rkpm/cwf.py` (the enriched VC–NSNI method with the Nitsche boundary) and `rkpm/eg.py` (the SCNI–Nitsche baseline). The fast-convolving operators are in `rkpm/fcrkpm.py`, the bounded fast-convolving Darcy solver in `rkpm/fc_darcy.py`, and the periodic operator and its batched array form in `rkpm/periodic_flow.py` and `rkpm/spectral_pressure.py`. The package uses NumPy and SciPy; plotting uses matplotlib, and tests use pytest. The requirements specify compatible version ranges, and the resolved environment of the recorded run is stored under `provenance/`.
+
+## Running the verification suite
+
+Create and activate the environment defined by the manifest, then run the tests and the validation drivers:
+
+```sh
+conda env create -f environment.yml
+conda activate locally-conservative-fft-rkpm
+make test
+make validate
+```
+
+A LaTeX installation with latexmk, pdfLaTeX and BibTeX is needed for the manuscript. `make reproduce` runs the complete chain: validation, figures, manuscript build, provenance record and repository audit. The validation drivers set one thread for the numerical libraries and use one-thread FFTs, so the timings are one-thread measurements. The host was shared with unrelated jobs during the recorded runs, so absolute times are inflated and somewhat variable; comparisons within one table were made in the same run and indicate relative cost only.
+
+## From artifacts to manuscript
+
+Each validation driver writes a JSON and a CSV artifact under `validation/`. Every artifact records the SHA-256 digest of every numerical source file at run time, together with the parent Git revision and library versions. The provenance check accepts the evidence only if all artifacts share one set of digests and those digests match the current sources. A single emitter, `validation/scripts/emit_paper_macros.py`, reads the artifacts and writes the macros and table rows used in the manuscript. It refuses a missing artifact or field, or a failed required gate, instead of substituting a value. Figures are drawn from the same artifacts and typeset as PGF in the manuscript's fonts. Failed runs are kept under `validation/failed/`. The formulation-comparison, periodic-flow and transport-refinement drivers copy a failed result there automatically; the other drivers overwrite their artifact on the next run, so the failed records of those drivers cited in the manuscript were archived there by hand, with their recorded values unchanged.
+
+Particle perturbations are seeded, and numerical comparisons use stated tolerances, because library implementations and the order of floating-point evaluation may differ between environments. Wall-clock timings are informational and are not expected to reproduce exactly. Two hosts were used. All results except those of {{ref:sec:results-gpu}} were computed on a shared development workstation ({{TimingCPU}}), whose load from unrelated jobs inflates its times. The same-host CPU/GPU study of {{ref:sec:results-gpu}} ran on a separate machine ({{HamiltonCPUModel}} with an integrated {{HamiltonFCDevice}} GPU), from a copy of the identical numerical source verified by SHA-256; its records are in `validation/hardware/hamilton-fc-20261214/`. The two hosts have different processors, and their load was not measured, so CPU times from the two are not comparable with each other. Older same-host CPU/GPU measurements made with an earlier implementation (revision `1b1493a`) also remain in `validation/hardware/`; they are audited against that revision's source and are not reported in the manuscript.
+
+## Recorded numerical setups
+
+Unless stated otherwise, the Darcy experiments use the unit interval or the unit square, the linear basis, and the radial cubic window with radius a = {{SetupRadius}} h. Uniform particles are cell centers. Perturbed clouds shift each coordinate independently and uniformly in [−{{SetupDelta}} h, {{SetupDelta}} h] and clip to the domain; the pressure-check comparison uses seed {{ComparisonSeed}}, and one-dimensional particles are sorted. Control volumes are exact clipped Voronoi polygons (square cells on regular lattices) or exact midpoint segments in one dimension. An edge of length L receives ⌈{{SetupEdgeQuadrature}} L / √(|Ω|/N)⌉ subdivisions, with two-point Gauss quadrature on each and a relative tolerance that keeps roundoff in L from adding a subdivision. Unless swept, the interior penalty is η = {{SetupEta}}. Bounded problems prescribe pressure on the entire boundary.
+
+- **Pressure checks.** Unit-mobility patch tests prescribe p = 1 + 2x in one dimension and p = 1 + 2x + 3y in two, with zero source, on {{ComparisonPatchSizesOne}} and {{ComparisonPatchSizesTwo}} particles per direction. The manufactured sequence uses {{ComparisonSizes}} particles per direction and {{ref:eq:manufactured}}, on both cloud types. Conservation checks use {{ComparisonConservationGrid}} particles per direction, q = 1 and p₀ = 1 − x. Scalar mobility is {{NamedComparisonContrast}} for x < {{MaterialInterface}} and one elsewhere, and η ∈ {{{ComparisonEtaSweep}}}. The tensor cases replace k_I by k_I **R** diag({{NamedComparisonAnisotropy}}, 1) **R**ᵀ, where **R** rotates by {{TensorAngle}} radians. Algebraic and singular-value checks use {{ComparisonAlgebraGrid}} particles per direction.
+- **Cloud sensitivity.** Seeds {{SensitivitySeeds}} at {{SensitivitySizes}} particles per side, the manufactured problem {{ref:eq:manufactured}}, and both methods.
+- **Fast-convolving operators.** Entrywise checks use {{FCDenseN}} particles per side in one and two dimensions with supports {{FCDenseSupports}} spacings. Field checks use {{FCFieldN}} particles per side, support {{FCBoundedSupport}} h (bounded) or {{FCPeriodicSupport}} h (periodic), and random seed {{FFTSeed}}. Timing uses supports {{TimingRadiusFactors}} spacings and {{TimingSizes}} particles per side, with the two largest supports limited to n ≤ 256 by the memory of direct assembly. Times are medians of {{TimingRepeats}} warmed applications on one thread on the recorded CPU ({{TimingCPU}}); the thread settings are stored with the timings.
+- **Bounded fast-convolving Darcy solves.** Equivalence uses mobility exp[sin(2πx) cos(2πy)], {{FCDarcyEquivalenceSizes}} particles per side and supports {{FCDarcyEquivalenceSupports}} spacings. Convergence uses unit mobility and {{FCDarcySizes}} particles per side, with direct solves up to n = {{FCDarcyDirectMax}}. Restarted GMRES must reach true relative residual {{FCDarcyResidualGate}}.
+- **Transport benchmark.** The one-dimensional Buckley–Leverett problem obtains its constant total velocity from the VC–NSNI pressure solve with linear Dirichlet data, taking the mean of the computed interface fluxes. It tests transport.
+- **Pressure scaling.** Lattices of {{ScalingGrids}} particles per side hold the initial saturation of the displacement, with the permeability and wells of the two-dimensional displacement setup below. Each solve starts from zero. Sparse LU is run up to n = {{ScalingSparseMax}}.
+
+## Constrained-system residuals
+
+For the bounded VC–NSNI system with the Nitsche boundary, the reported residual is the largest absolute residual of the bordered system {{ref:eq:nitsche-system}}, including the mean-condition multiplier, before any scaling. It is divided by the larger of one and the largest right-hand-side entry. The boundary pressure error is the weak trace error: the difference between computed and prescribed total pressure at the boundary quadrature points, exact only on the affine patch tests. Every cell balance is checked separately with the Nitsche boundary flux {{ref:eq:nitsche-flux}}.
+
+## Two-dimensional displacement setup
+
+The displacement occupies the unit periodic square, with particles at (i/n, j/n) and square control volumes of area h², h = 1/n. The support radius is a = {{PeriodicSupport}} h, and the interior penalty is η = {{PeriodicPenalty}}. The permeability is
+
+κ(x, y) = exp[ log({{PeriodicPermeabilityAmplitude}}) sin(2πx) cos(2πy) ],
+
+evaluated in `rkpm/periodic_transport.py`. The phase mobilities are m_w = S² and m_o = (1 − S)²/{{PeriodicViscosityRatio}}. The porosity is {{PeriodicPorosity}} and the initial water saturation is {{PeriodicInitialSaturation}}; all quantities are nondimensional.
+
+Two Gaussian source profiles of width {{PeriodicWellWidth}} are centered at ({{PeriodicInjectionCenter}}) and ({{PeriodicProductionCenter}}), with periodic distances. Each is normalized to unit integrated rate over the discrete cell volumes, and their difference is the total source q, which has zero discrete mean. The water source is q_w = max(q, 0) + min(q, 0) f_w(S): injection supplies pure water and production removes water at the local fractional flow.
+
+The transport step is limited by Courant factor {{PeriodicCFL}} and maximum step {{PeriodicDtMax}}, and the last step is shortened to reach the final time. For viscosity ratio m, the quadratic fractional flow has the derivative bound (m + 1)²/(2m) on [0, 1]. The outgoing flow scale includes production. All solvers update the mobility at every step and use the same source and upwind convention. The iterative solvers stop at true relative residual {{PeriodicPressureTolerance}}. Sparse LU is checked by its recomputed residual and by cell fluxes summed independently.

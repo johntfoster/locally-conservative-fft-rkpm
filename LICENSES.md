@@ -13,11 +13,7 @@ not imply endorsement of derived results.
 
 Third-party material retains its own licensing:
 
-- MOOSE and its linked dependencies retain the licenses and notices distributed
-  with the pinned framework and Conda packages. No framework archive is embedded
-  in this repository.
-- The workflow Git submodule retains its upstream licensing.
-- The vendored highlight.js library and GitHub Dark theme retain their BSD
-  3-Clause license; see [the vendored notice](docs/assets/vendor/LICENSE).
+- The workflow Git submodule retains its upstream licensing, including the
+  JavaScript libraries it vendors for the companion site.
 - Cited articles and downloaded reference PDFs remain subject to their original
   copyright and licensing; they are not relicensed by this repository.

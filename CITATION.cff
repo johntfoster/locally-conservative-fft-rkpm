@@ -7,7 +7,6 @@ authors:
     given-names: John T.
   - family-names: Hillman
     given-names: Michael C.
-    affiliation: "Karagozian & Case, Inc."
 repository-code: "https://github.com/johntfoster/locally-conservative-fft-rkpm"
 url: "https://github.com/johntfoster/locally-conservative-fft-rkpm"
 license: Apache-2.0

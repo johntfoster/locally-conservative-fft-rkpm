@@ -12,7 +12,7 @@ On 2026-12-14 the author clarified that the figure/artifact timestamp mismatch c
 
 ## Equation coverage and review limits
 
-The PDF has 52 numbered displays; the HTML has 52 equation blocks with identical numbers and labels. All have entries in site/data/equation-anchors.json. 49 equations have 135 implementation anchors; 3 have explicit no-implementation explanations. 18 equations contain at least one medium-confidence mapping; zero have low-confidence mappings. There are 108 high-confidence and 27 medium-confidence implementation anchors. These are traceability confidence levels, not scientific acceptance grades.
+The PDF has 51 numbered displays; the HTML has 51 equation blocks with identical numbers and labels. All have entries in site/data/equation-anchors.json. 48 equations have 134 implementation anchors; 3 have explicit no-implementation explanations. 18 equations contain at least one medium-confidence mapping; zero have low-confidence mappings. There are 107 high-confidence and 27 medium-confidence implementation anchors. These are traceability confidence levels, not scientific acceptance grades.
 
 The three no-implementation entries are eq:darcy (continuous strong PDE), eq:space (abstract sum of spaces), and eq:pzero (continuous cell-indicator definition). Their discrete weak forms, sampled selectors, reconstructions and fluxes are mapped separately. Mapping them to declarations would imply an evaluator that does not exist.
 
@@ -43,10 +43,10 @@ No current symbolic-check script was found. derivation-checks.json therefore has
 
 ## Reproduction recipes
 
-All 6 figures and 9 tables have RUN notes through these 10 recipes. Every recipe is **pending**: the chain and existing evidence were inspected, but full numerical, plotting and GPU re-execution were not authorized during this protected-content setup. The existing numerical records and generated macros passed the repository audit; the 134-test suite passed. A pending recipe is not a missing published artifact.
+All 6 figures and 9 tables have RUN notes through these 10 recipes. Every recipe except buckley-leverett is **pending**: the chain and existing evidence were inspected, but full numerical, plotting and GPU re-execution were not authorized during this protected-content setup. The existing numerical records and generated macros passed the repository audit; the 134-test suite passed. A pending recipe is not a missing published artifact.
 
 - `bounded-fc` — fig:fc-cost, tab:fc-darcy; pending.
-- `buckley-leverett` — fig:bl; pending.
+- `buckley-leverett` — fig:bl; complete (rerun 2026-12-14 with the VC–NSNI pressure solve).
 - `fft-operators` — tab:fft-timing; pending.
 - `formulation` — tab:formulation; pending.
 - `hamilton-impes` — tab:hamilton-impes; pending.
@@ -74,11 +74,15 @@ These are upstream limitations to report, not patches to the pinned core. Remove
 
 ## Local verification and preview
 
-Use `make paper`, then the render, refresh_anchors.py --check and build_site.py commands in examples/SETUP.md. build_site.py must report zero missing example files. Renderer metadata must report zero TeX errors, zero unresolved references and 52 equation blocks. The generated site uses the core's local vendored MathJax/highlight/marked assets.
+Use `make paper`, then the render, refresh_anchors.py --check and build_site.py commands in examples/SETUP.md. build_site.py must report zero missing example files. Renderer metadata must report zero TeX errors, zero unresolved references and 51 equation blocks. The generated site uses the core's local vendored MathJax/highlight/marked assets.
 
 site/tools/check_preview.py exercises the real Chromium UI: equation widths and MathJax, every source tab's highlighted evaluation line, Python/RUN notes, timed equation/citation/section and keyboard-focus popups, six SVG figure viewers with zoom/close, and the reproduction inspector. It needs Selenium only for review checks, not for the site or the scientific implementation. With headless snap Chromium, build under ~/snap/chromium/common, allow file access and attach to an existing debug port; automatic ChromeDriver launch through /snap/bin/chromium is not supported by this installation. Screenshots and JSON results go under .agent-runtime/site-setup-2026-12-14/.
 
 The user service lcfrkpm-preview runs the shared watch.py with the compatibility environment. Its current address is written to .agent-runtime/preview/url. Open it in VS Code Simple Browser and forward its port for Remote SSH. It runs independently of the writer session. The Ask hook was merged into .claude/settings.json; read questions with ask_inbox.py. No request is automatically sent to a remote service by the site setup.
+
+## Reproducibility page
+
+On 2026-12-14 the author moved the manuscript's Reproducibility appendix (formerly Appendix C, with its setups, residual definitions and two-dimensional displacement setup, including the former eq:periodic-permeability) to the site. Its text lives in site/reproducibility/SETUP.md.in; site/tools/emit_setup.py fills parameter values from paper/generated/results_macros.tex and section/equation numbers from site/manuscript/meta.json, refuses any missing macro or label, and writes examples/SETUP.md, served as reproduce/setup.html. Run it after rendering and before build_site.py. The manuscript points to https://johntfoster.github.io/locally-conservative-fft-rkpm/reproduce/setup.html, which is live only once Pages deployment is authorized.
 
 ## Requests to the paper
 

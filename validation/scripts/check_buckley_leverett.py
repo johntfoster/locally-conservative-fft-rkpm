@@ -1,7 +1,7 @@
 """Buckley-Leverett check, ``docs/FORMULATION.md`` Section 7.
 
-One-dimensional waterflood of a column.  The enriched pressure problem is solved
-once, its interface fluxes are transferred to transport, and the saturation is
+One-dimensional waterflood of a column.  The VC-NSNI pressure problem with the
+Nitsche boundary (:mod:`rkpm.cwf`) is solved once, its interface fluxes are transferred to transport, and the saturation is
 advanced with the first-order upwind fractional-flow scheme.  Two independently
 computed quantities are compared:
 
@@ -46,7 +46,7 @@ from validation.scripts.setup_metadata import darcy_setup
 from rkpm import artifacts  # noqa: E402
 from rkpm.cloud import uniform_1d  # noqa: E402
 from rkpm.domains import build_domains  # noqa: E402
-from rkpm.eg import assemble_darcy, interface_fluxes, solve_darcy  # noqa: E402
+from rkpm import cwf  # noqa: E402
 
 GRID_N = 200
 FINAL_TIME = 1.0
@@ -95,12 +95,12 @@ def main():
 
     # Unit total velocity from the pressure solve: unit mobility with linear
     # Dirichlet data gives a unit Darcy flux, which transport then reuses.
-    state = assemble_darcy(
-        X, 1.0, a, dom, source=None, bc=lambda x: 1.0 - np.atleast_2d(x)[:, 0],
-        limits=((0.0, 1.0),),
+    state = cwf.assemble(
+        X, dom, a, source=None, bc=lambda x: 1.0 - np.atleast_2d(x)[:, 0],
+        kappa=1.0,
     )
-    c, o, _ = solve_darcy(state)
-    velocity = float(np.mean(interface_fluxes(state, c, o)))
+    c, o, _ = cwf.solve(state)
+    velocity = float(np.mean(cwf.interface_fluxes(state, c, o)))
 
     n = X.shape[0]
     s_in = 1.0 - SOR
@@ -188,7 +188,7 @@ def main():
 
     results = {
         "grid_n": GRID_N,
-        "setup": darcy_setup(length=LENGTH, initial_saturation=SWR, inlet_saturation=s_in, viscosity_ratio=1.0, front_level=FRONT_LEVEL, slope_samples=2001, slope_difference_step=1.0e-7, pressure_source=0.0, pressure_mobility=1.0, pressure_boundary="p=1-x", outflow="upwind fractional flow of last cell", crossing_fit="ordinary least squares with intercept using every available interior crossing", inventory_scale=scale, inventory_scale_definition="max_t abs(sum_I phi*V_I*S_I), floored at 1e-30"),
+        "setup": darcy_setup(length=LENGTH, initial_saturation=SWR, inlet_saturation=s_in, viscosity_ratio=1.0, front_level=FRONT_LEVEL, slope_samples=2001, slope_difference_step=1.0e-7, pressure_source=0.0, pressure_mobility=1.0, pressure_operator="vc_nsni_nitsche", pressure_eta=4.0, pressure_boundary="p=1-x", outflow="upwind fractional flow of last cell", crossing_fit="ordinary least squares with intercept using every available interior crossing", inventory_scale=scale, inventory_scale_definition="max_t abs(sum_I phi*V_I*S_I), floored at 1e-30"),
         "final_time": FINAL_TIME,
         "phi": PHI,
         "swr": SWR,
@@ -200,6 +200,7 @@ def main():
         "steps": len(times) - 1,
         "time_units": "pore volumes injected, t_D = u t / (phi L)",
         "unit_velocity": velocity,
+        "pressure_diagnostics": cwf.diagnostics(state, c, o),
         "welge_saturation": s_star,
         "welge_speed": welge,
         "discrete_front_speed": speed_fit,

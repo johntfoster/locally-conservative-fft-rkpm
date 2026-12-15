@@ -29,8 +29,9 @@ must be handled. First, both the smooth reconstruction and the cell
 corrections can represent a uniform pressure, so their coefficients are not
 unique; a zero-mean condition on the smooth coefficients removes that
 redundancy without fixing the physical pressure. Second, the cell balance
-next to a prescribed-pressure boundary needs the boundary flow, which a
-pressure constraint supplies only through its reaction.
+next to a prescribed-pressure boundary needs the boundary flow, so the
+boundary condition must act on the total pressure and yield a flux that the
+cell can count.
 
 Nodal integration raises its own difficulties. Evaluating the weak form once
 per particle is efficient, but it is not exact for RK shape functions: direct
@@ -41,11 +42,17 @@ discrete integration-by-parts identities \cite{chen2013arbitrary}. We use the
 variationally consistent naturally stabilized nodal integration (VC--NSNI) of
 \citet{hillman2016accelerated}, which corrects the test gradients within each
 support and stabilizes with derivatives of the implicit gradient. At the
-boundary we use the consistent weak form (CWF--II) of
-\citet{hillman2021consistent}. These published ingredients concern the smooth
-RK space. The extension to the enriched space, namely the interior couplings,
-the constraints on total boundary pressure, and the transfer of boundary
-reactions into the cell balances, is our construction. No published analysis covers it, so we verify it numerically.
+boundary we impose the total pressure weakly by Nitsche's method
+\cite{nitsche1971variationsprinzip,fernandezmendez2004imposing}, whose
+consistency and symmetry terms are those of the consistent weak form (CWF--II)
+of \citet{hillman2021consistent}. On irregular clouds the penalty those terms
+need varies from one boundary cell to the next, so we compute it for each
+boundary segment from a local eigenvalue estimate \cite{griebel2003particle}.
+These published ingredients concern the smooth RK space. The extension to the
+enriched space, namely the interior couplings, Nitsche's method on the total
+pressure with the resulting boundary flux in the cell balances, and the local
+penalty rule, is our construction. The existing analyses do not cover
+this extension, so we verify it with the numerical tests of \cref{sec:results}.
 
 Cost is the remaining difficulty. As saturation evolves, the mobility changes
 and the pressure equations must be solved again at every step. Each solve
@@ -60,29 +67,29 @@ term of the enriched VC--NSNI equations: the directly
 differentiated gradient, the support-wise consistency correction, the NSNI
 stabilization, and the couplings to the cell corrections. The extension
 covers both a periodic square and a bounded square embedded in a periodic box.
-Boundary integrals at points that are not lattice nodes, the pressure
-constraints, and irregular particle clouds remain outside the convolution
+Boundary integrals at points that are not lattice nodes, the local
+penalty constants, and irregular particle clouds remain outside the convolution
 form; we evaluate them by direct sums and list them in \cref{sec:fc-limits}.
 
 The paper makes four contributions:
 \begin{enumerate}
 \item an enriched RK pressure approximation whose cell-indicator equations
-are local fluid balances, including the reaction flux on prescribed-pressure
-boundaries, so that its interface fluxes can drive a conservative upwind saturation update directly (the transfer of boundary reactions to transport is formulated but not exercised by a coupled example here);
-\item the extension of VC--NSNI and CWF--II to that enriched space, with the
-constraint and reaction-transfer terms it requires;
+are local fluid balances, including the Nitsche flux on prescribed-pressure
+boundaries, so that its interface fluxes can drive a conservative upwind saturation update directly (the transfer of boundary fluxes to transport is formulated but not exercised by a coupled example here);
+\item the extension of VC--NSNI to that enriched space, with Nitsche's method
+on the total pressure and a penalty computed for each boundary segment;
 \item the fast-convolving form of every volume term of the enriched, stabilized pressure operator with spatially varying scalar mobility on uniform lattices, with matrix-free Krylov solvers, and an explicit list of the terms that do not admit that form;
 \item verification in which each property has its own test. Patch tests and
-manufactured solutions check accuracy. Cell balances recomputed from the face and reaction fluxes check conservation. Entrywise comparisons with direct support sums
+manufactured solutions check accuracy. Cell balances recomputed from the face and boundary fluxes check conservation. Entrywise comparisons with direct support sums
 check the convolution form. A Buckley--Leverett solution and a refined
 two-dimensional displacement check transport. Timing is reported only
 between methods that produce the same discrete solution.
 \end{enumerate}
-Each reported result is labeled as an implementation, analytical or convergence check; none is a physical validation against experiments.
+Each reported result is labeled as an implementation, analytical or convergence check.
 
 \Cref{sec:formulation} defines the enriched approximation and the Darcy
-problem. \Cref{sec:nodal} develops the VC--NSNI volume operator, the enriched
-CWF--II boundary treatment and the resulting cell balance.
+problem. \Cref{sec:nodal} develops the VC--NSNI volume operator, the Nitsche
+boundary treatment and the resulting cell balance.
 \Cref{sec:transport} describes the conservative transfer of fluxes to the
 IMPES saturation update. \Cref{sec:fc} derives the fast-convolving form of
 the pressure operator and its solvers. \Cref{sec:results} reports the

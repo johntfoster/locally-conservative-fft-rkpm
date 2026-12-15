@@ -22,6 +22,7 @@ ARTIFACTS = {
     'periodic_flow_cpu': 'implementation',
     'periodic_transport_refinement': 'convergence',
     'pressure_scaling': 'implementation',
+    'nitsche_penalty': 'implementation',
 }
 REQUIRED = (
     'README.md', 'CITATION.cff', 'LICENSE', 'docs/SUPPLEMENT.md',
@@ -87,7 +88,7 @@ def load_evidence(root):
         if ('passes' in results and results['passes'] is not True) or ('passed' in results and results['passed'] is not True):
             raise ValueError(f'{name}: recorded scientific check failed')
         if name in ('patch_test', 'cellwise_conservation', 'fft_equivalence', 'buckley_leverett', 'formulation_comparison',
-                    'fc_darcy_equivalence', 'fc_darcy_convergence') and results.get('passes') is not True:
+                    'fc_darcy_equivalence', 'fc_darcy_convergence', 'nitsche_penalty') and results.get('passes') is not True:
             raise ValueError(f'{name}: missing required pass criterion')
         if name in ('periodic_flow_cpu', 'periodic_transport_refinement', 'pressure_scaling') and results.get('passed', results.get('passes')) is not True:
             raise ValueError(f'{name}: missing required pass criterion')
