@@ -52,9 +52,10 @@ manuscript root; `research-project.yml` is the project manifest.
 
 ### Editor handoff
 
-- Open this repository as the VS Code workspace root; edit `paper/main.tex`,
+- Work from the repository root through OpenCode; edit `paper/main.tex`,
   never a generated file under `paper/build/`.
-- Follow `docs/VSCODE.md` for editor build recipes and skill discovery.
+- Build with `make paper` (latexmk); see the shared `latex-build` skill for
+  continuous builds (`latexmk -pvc`) and the HTML preview in `preprint-preview`.
 - A manuscript delivered from an isolated worktree must be reconciled into the
   user's canonical checkout before declaring the editor handoff complete.
   Preserve local edits, especially author names and affiliations.
