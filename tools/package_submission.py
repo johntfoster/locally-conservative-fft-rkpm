@@ -64,7 +64,7 @@ def main():
     subprocess.run(['git', 'bundle', 'create', str(output/'repository.bundle'), 'HEAD', 'main'], cwd=ROOT, check=True)
     metadata = dict(revision=git('rev-parse', 'HEAD').decode().strip(), tag=args.tag,
                     workflow_revision=git('rev-parse', 'HEAD', cwd=ROOT/'.agent/shared').decode().strip(),
-                    container='ghcr.io/johntfoster/finite-strain-biot-poromechanics:sha-'+git('rev-parse', 'HEAD').decode().strip(),
+                    environment='.devcontainer at this revision, built and checked by .github/workflows/environment.yml; no container image is published.',
                     evidence='Curated results and historical execution records; heavy studies are not rerun by ordinary CI.')
     (output/'release.json').write_text(json.dumps(metadata, indent=2)+'\n')
     checksums = ''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n'

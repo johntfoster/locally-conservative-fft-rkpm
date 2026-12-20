@@ -14,8 +14,8 @@
   "workflow": {
     "repository": "https://github.com/johntfoster/research-agent-workflows",
     "path": ".agent/shared",
-    "revision": "6bc3593c32c774d47f81f31c65171b284367459a",
-    "release": "v0.12.1"
+    "revision": "08f24ae3134c48121af61368ba0ad8a0dc7174ed",
+    "release": "v0.13.0"
   },
   "maintenance": {
     "objective": "Initial manuscript, implementation, and validation development",
