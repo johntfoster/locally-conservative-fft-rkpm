@@ -28,7 +28,7 @@ python3 .agent/shared/tools/preprint_site/build_site.py
 
 The adapter changes only the in-memory renderer input. See SITE_GOAL.md for the exact limitations and removal conditions. Never edit site/manuscript/ by hand. Scientific formulas and figure assets remain owned by the manuscript; the HTML is a review companion.
 
-For review, read `.agent-runtime/preview/url` and open it using VS Code **Simple Browser: Show**, forwarding the port over Remote SSH if needed. Read preview questions with `python3 .agent/shared/tools/preprint_site/ask_inbox.py`. The `.claude/settings.json` hook adds unread questions to Claude's next prompt. No deployment workflow is installed and no push is authorized.
+For review, start or reuse the preview with `python3 .agent/shared/tools/preprint_site/start_preview.py` and open the printed address in any browser (forward the port over SSH or use the tailnet on a remote machine). Questions asked with Ask go into this checkout's OpenCode session as queued messages; `python3 .agent/shared/tools/preprint_site/ask_inbox.py` shows the queue. No deployment workflow is installed and no push is authorized.
 
 # Reproducibility of the manuscript's results
 

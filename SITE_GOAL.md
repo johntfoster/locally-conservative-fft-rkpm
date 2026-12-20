@@ -78,7 +78,7 @@ Use `make paper`, then the render, refresh_anchors.py --check and build_site.py 
 
 site/tools/check_preview.py exercises the real Chromium UI: equation widths and MathJax, every source tab's highlighted evaluation line, Python/RUN notes, timed equation/citation/section and keyboard-focus popups, six SVG figure viewers with zoom/close, and the reproduction inspector. It needs Selenium only for review checks, not for the site or the scientific implementation. With headless snap Chromium, build under ~/snap/chromium/common, allow file access and attach to an existing debug port; automatic ChromeDriver launch through /snap/bin/chromium is not supported by this installation. Screenshots and JSON results go under .agent-runtime/site-setup-2026-12-14/.
 
-The user service lcfrkpm-preview runs the shared watch.py with the compatibility environment. Its current address is written to .agent-runtime/preview/url. Open it in VS Code Simple Browser and forward its port for Remote SSH. It runs independently of the writer session. The Ask hook was merged into .claude/settings.json; read questions with ask_inbox.py. No request is automatically sent to a remote service by the site setup.
+The user service lcfrkpm-preview runs the shared watch.py with the compatibility environment. Its current address is written to .agent-runtime/preview/url. Open it in any browser, forwarding its port over SSH or using the tailnet. It runs independently of the writer session. Ask questions are queued in the checkout's OpenCode session by the preview server; ask_inbox.py shows the queue. No request is automatically sent to a remote service by the site setup.
 
 ## Reproducibility page
 

@@ -74,7 +74,8 @@ manuscript root; `research-project.yml` is the project manifest.
 Read this repository's `AGENTS.md` and `.agent/shared/AGENTS.shared.md`.
 Local scientific scope, source authority, author decisions and acceptance rules
 remain controlling. Shared skills are canonical in `.agent/shared/skills/`;
-project-specific skills remain in `agent_local/skills/`.
+project-specific skills remain in `agent_local/skills/`. OpenCode loads both in
+place through `opencode.json`; no copies are made.
 Route substantive work with `python3 .agent/shared/tools/agentctl route "<task>"`.
 Use the four conditional collaboration checkpoints in `AGENTS.shared.md` when
 resuming, applying author corrections, diagnosing numerics or repeating reviews.

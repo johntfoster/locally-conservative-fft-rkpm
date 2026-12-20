@@ -1,58 +1,45 @@
 {
-  "name": "Nonlinear Biot: MOOSE and manuscript",
-  "remoteUser": "vscode",
-  "hostRequirements": {
-    "cpus": 8,
-    "memory": "32gb",
-    "storage": "64gb"
+  "name": "locally-conservative-fft-rkpm",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
   },
+  "remoteUser": "vscode",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "waitFor": "postCreateCommand",
-  "forwardPorts": [
-    8000
-  ],
+  "forwardPorts": [8765, 4096],
   "portsAttributes": {
-    "8000": {
-      "label": "Companion website",
+    "8765": {
+      "label": "Manuscript preview (keep private)",
       "onAutoForward": "notify"
+    },
+    "4096": {
+      "label": "OpenCode web (keep private)",
+      "onAutoForward": "silent"
+    }
+  },
+  "secrets": {
+    "ANTHROPIC_API_KEY": {
+      "description": "Optional: your own Anthropic key for OpenCode. Any one provider key is enough."
+    },
+    "OPENAI_API_KEY": {
+      "description": "Optional: your own OpenAI key for OpenCode."
+    },
+    "OPENROUTER_API_KEY": {
+      "description": "Optional: your own OpenRouter key for OpenCode."
+    },
+    "OPENCODE_SERVER_PASSWORD": {
+      "description": "Optional: password for `opencode serve` (the web UI on port 4096)."
     }
   },
   "customizations": {
     "vscode": {
-      "extensions": [
-        "ms-vscode.cpptools",
-        "ms-python.python",
-        "James-Yu.latex-workshop"
-      ],
+      "extensions": [],
       "settings": {
         "files.watcherExclude": {
           "**/.agent-runtime/**": true
-        },
-        "latex-workshop.latex.outDir": "%WORKSPACE_FOLDER%/paper/build",
-        "latex-workshop.latex.tools": [
-          {
-            "name": "paper",
-            "command": "make",
-            "args": [
-              "-C",
-              "%WORKSPACE_FOLDER%",
-              "paper"
-            ]
-          }
-        ],
-        "latex-workshop.latex.recipes": [
-          {
-            "name": "Canonical manuscript",
-            "tools": [
-              "paper"
-            ]
-          }
-        ]
+        }
       }
     }
-  },
-  "image": "ghcr.io/johntfoster/finite-strain-biot-poromechanics@sha256:8a68ecc914ed365844c9180d35e0a32c238bc4d4144943101015ff97259a38a2",
-  "features": {
-    "ghcr.io/devcontainers/features/sshd@sha256:f5251b8e4325f68f7280973c6cd65daff414449c66f240621502d4e8e74eb7ee": {}
   }
 }

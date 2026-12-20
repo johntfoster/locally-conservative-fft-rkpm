@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": [
+    ".agent/shared/skills",
+    "agent_local/skills"
+  ],
+  "instructions": [
+    ".agent/shared/AGENTS.shared.md"
+  ]
+}
