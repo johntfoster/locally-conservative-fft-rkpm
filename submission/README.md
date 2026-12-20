@@ -1,8 +1,9 @@
 # Submission status and canonical reproduction route
 
-No journal submission has been assembled or sent for this manuscript. Other
-files in this directory are inherited template material, not a current cover
-letter, highlights set, or upload instruction packet. Do not submit them as-is.
+No journal submission has been assembled or sent for this manuscript. The
+cover letter and highlights inherited from another paper's template were
+removed (they remain at the tag `archive/pre-cleanup`); write this paper's own
+when a journal is chosen.
 
 The current paper uses PDFLaTeX through `make paper` and a PNG transport figure.
 The authoritative build and verification route is the repository [README](../README.md)
