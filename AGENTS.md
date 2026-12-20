@@ -59,7 +59,10 @@ manuscript root; `research-project.yml` is the project manifest.
 - A manuscript delivered from an isolated worktree must be reconciled into the
   user's canonical checkout before declaring the editor handoff complete.
   Preserve local edits, especially author names and affiliations.
-- Keep immutable review snapshots unchanged. Title/author edits made after
+- Keep immutable review snapshots unchanged. Reviews, task records and
+  uncited runs are not tracked on `main` (shared `LAYOUT.md`); those made
+  before the cleanup are in history at the tag `archive/pre-cleanup`, later
+  ones belong under `.agent-runtime/`. Title/author edits made after
   acceptance belong to the working manuscript, not the original frozen PDF.
 
 - Python 3.10+ with NumPy and SciPy; see `environment.yml`.

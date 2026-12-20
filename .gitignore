@@ -5,3 +5,11 @@ references/jafarzadeh2024/*.pdf
 
 # Personal editor workspaces
 *.code-workspace
+
+# Agent working state and uncited runs stay off main (shared LAYOUT.md);
+# history before the cleanup is tagged archive/pre-cleanup.
+reviews/
+tasks/
+validation/candidates/
+validation/history/
+validation/exploratory/

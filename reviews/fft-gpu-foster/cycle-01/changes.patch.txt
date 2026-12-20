@@ -1,7 +1,0 @@
---- a/paper/sections/fft_rkpm.tex
-+++ b/paper/sections/fft_rkpm.tex
-@@ -153,2 +153,2 @@
--The batched FFT implementation also keeps pressure and transport arrays on
--the device. Fixed operator symbols are prepared on the CPU during setup;
-+For GPU execution, the batched FFT implementation keeps pressure and transport
-+arrays on the device. Fixed operator symbols are prepared on the CPU during setup;

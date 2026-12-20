@@ -1,1 +1,0 @@
-PASS: per-file LaTeX command counts, digit literal multisets, exact displayed and inline mathematics, exact labels/references/citations unchanged; 59 scientific file hashes unchanged.

@@ -1,9 +1,0 @@
-patch cases complete
-manufactured cases complete
-/home/jfoster/projects/research/locally-conservative-fft-rkpm/validation/candidates/20261104T113439Z/source/validation/formulation_comparison.json
-convergence {'path': 'scni_nitsche', 'cloud': 'uniform', 'sizes': [8, 16, 32], 'errors': [0.006127861706705554, 0.0015846677391997417, 0.0003980270147032992], 'rate': 1.9722227409145605, 'finest_error': 0.0003980270147032992, 'minimum_rate': 1.5, 'passes': True}
-convergence {'path': 'scni_nitsche', 'cloud': 'perturbed', 'sizes': [8, 16, 32], 'errors': [0.01151917049966644, 0.0048943549307678075, 0.0016818393524700573], 'rate': 1.3879625094353982, 'finest_error': 0.0016818393524700573, 'minimum_rate': 1.5, 'passes': False}
-convergence {'path': 'vc_nsni_cwf2', 'cloud': 'uniform', 'sizes': [8, 16, 32], 'errors': [0.004344007220564779, 0.001218619285120682, 0.0003312941436266263], 'rate': 1.8564209476592894, 'finest_error': 0.0003312941436266263, 'minimum_rate': 1.5, 'passes': True}
-convergence {'path': 'vc_nsni_cwf2', 'cloud': 'perturbed', 'sizes': [8, 16, 32], 'errors': [0.007223174169628415, 0.0024320370304789975, 0.00023078061936964694], 'rate': 2.4840194896294494, 'finest_error': 0.00023078061936964694, 'minimum_rate': 1.5, 'passes': True}
-FAILED {'path': 'scni_nitsche', 'cloud': 'perturbed', 'sizes': [8, 16, 32], 'errors': [0.01151917049966644, 0.0048943549307678075, 0.0016818393524700573], 'rate': 1.3879625094353982, 'finest_error': 0.0016818393524700573, 'minimum_rate': 1.5, 'passes': False}
-passes False

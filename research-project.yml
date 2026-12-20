@@ -70,5 +70,17 @@
     "finite_deformation": "outside implemented scope; not claimed",
     "physical_validation": "Not performed. The new evolving-mobility periodic two-phase example is numerical verification, not experimental validation."
   },
-  "next_milestone": "Freeze the complete reproducible candidate, complete independent simulated AI acceptance and three Foster prose cycles, obtain fresh acceptance after edits, then deliver the verified PDF."
+  "next_milestone": "Freeze the complete reproducible candidate, complete independent simulated AI acceptance and three Foster prose cycles, obtain fresh acceptance after edits, then deliver the verified PDF.",
+  "layout": {
+    "code": [
+      "rkpm"
+    ],
+    "allow": {
+      "VISION.md": "the scientific claim; AGENTS.md names it as scientific authority",
+      "figure-style.json": "figure style read by the shared texfig helper (.agent/shared/tools/figures); a hashed publication input"
+    },
+    "validation_allow": {
+      "validation/hillman_*_2026-11-03.json": "dated studies of the superseded CWF-II code (README, 2026-11-03 review); their drivers in validation/scripts are hashed numerical inputs of every artifact"
+    }
+  }
 }

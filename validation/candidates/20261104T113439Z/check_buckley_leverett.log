@@ -1,9 +1,0 @@
-wrote /home/jfoster/projects/research/locally-conservative-fft-rkpm/validation/candidates/20261104T113439Z/source/validation/buckley_leverett.json
-  unit Darcy velocity        = 1.000000
-  timestep / steps           = 1.500e-04 / 1334
-  Welge saturation / speed   = 0.624264 / 2.011845
-  discrete front speed       = 2.019586  (656 samples)
-  relative front error       = 3.847700e-03
-  front inside at t=1        = False
-  breakthrough time          = 0.49375000001031477
-  mass balance error         = 5.556057e-15

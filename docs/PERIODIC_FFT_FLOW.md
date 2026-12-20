@@ -117,8 +117,8 @@ numerical solution rather than an exact or experimental solution. No experimenta
 The last command requires a functioning supported GPU and matching CuPy in the selected
 Python environment. Failed validation writes a separate timestamped JSON artifact.
 Every successful comparison records source-file hashes, including uncommitted
-implementation files, and thread settings. Exploratory results are retained
-under `validation/exploratory/`.
+implementation files, and thread settings. Exploratory results are kept in git
+history at the tag `archive/pre-cleanup` (`validation/exploratory/`).
 
 The complete CPU validation, macro/figure generation, canonical manuscript build,
 and repository/provenance audit stages have passed against numerical source
@@ -129,4 +129,5 @@ artifact-derived manuscript figures and tables are included.
 The CPU candidate completed three independent simulated peer reviews, three
 Foster cycles, and fresh independent acceptance. Its immutable snapshot remains
 unchanged. Hamilton CPU/HIP measurements now extend the evidence; see
-`HAMILTON_GPU.md` and `tasks/fft-2d-completion-audit.md` for the new review gates.
+`HAMILTON_GPU.md`, and `tasks/fft-2d-completion-audit.md` at the tag
+`archive/pre-cleanup` for the review gates.

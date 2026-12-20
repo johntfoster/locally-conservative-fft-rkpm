@@ -86,9 +86,9 @@ against.
 
 ## Manuscript acceptance
 
-`tasks/fft-2d-goal.md` records the active revision workflow.
-`tasks/acceptance-checkpoint.md` preserves the earlier completion history. Review
-means simulated independent AI peer review on a hashed immutable snapshot,
+The revision workflow, task records and review snapshots that led here are kept
+in git history at the tag `archive/pre-cleanup`; `main` holds only the shared
+standard content layout (`.agent/shared/LAYOUT.md`). Review means simulated independent AI peer review on a hashed immutable snapshot,
 followed by prose review and fresh review after edits; it is not acceptance by
 a journal. Do not infer a final release or accepted manuscript from the presence
 of a build artifact.
