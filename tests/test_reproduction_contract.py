@@ -43,7 +43,10 @@ def evidence(tmp_path):
     scaling = Path('validation/hardware/hamilton-scaling-20260926')
     def copy_scaling(source, destination):
         if str(source).endswith('.npz'):
-            return os.link(source, destination)
+            try:
+                return os.link(source, destination)
+            except OSError:  # tmp_path on another filesystem (e.g. the dev container)
+                pass
         return shutil.copy2(source, destination)
     shutil.copytree(SCRIPTS.parent / scaling, root / scaling, copy_function=copy_scaling)
     experiment = Path('experiments/hamilton_scaling')

@@ -29,7 +29,12 @@ def test_actual_full_impes_fields(tmp_path):
 @pytest.fixture
 def evidence(tmp_path):
     def copy(source, destination):
-        return os.link(source, destination) if str(source).endswith('.npz') else shutil.copy2(source, destination)
+        if str(source).endswith('.npz'):
+            try:
+                return os.link(source, destination)
+            except OSError:  # tmp_path on another filesystem (e.g. the dev container)
+                pass
+        return shutil.copy2(source, destination)
     shutil.copytree(ROOT/ARCHIVE, tmp_path/ARCHIVE, copy_function=copy)
     target = tmp_path/EXPERIMENT/'run.py'
     target.parent.mkdir(parents=True)

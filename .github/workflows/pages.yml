@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   site:
-    uses: johntfoster/research-agent-workflows/.github/workflows/research-site.yml@08f24ae3134c48121af61368ba0ad8a0dc7174ed
+    uses: johntfoster/research-agent-workflows/.github/workflows/research-site.yml@3f1ca0f12412dbcb7077fb906ba08e94bbe6e270
     with:
       build-argv: '["python3", ".agent/shared/tools/preprint_site/build_site.py"]'
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
