@@ -6,6 +6,7 @@ convergence/spectrum measurements into scientific acceptance.
 """
 from __future__ import annotations
 import csv
+from decimal import Decimal, ROUND_HALF_UP
 import importlib.util
 import json
 from pathlib import Path
@@ -33,6 +34,25 @@ def audit_artifacts(root=ROOT):
     return records
 
 
+# This fitted rate can vary by a few ulps across BLAS implementations.
+# Its only consumer uses \\num with the paper's three-significant-figure
+# siunitx setting. Leave all other generated content byte-exact.
+WEAK_TRACE_RATE = re.compile(
+    r'(?m)^(\\providecommand\{\\SensitivityWeakTraceRate\}\{)'
+    r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(\})$'
+)
+
+
+def generated_equivalent(expected, recorded):
+    def printed(match):
+        value = Decimal(match[2])
+        rounded = value.quantize(Decimal(1).scaleb(value.adjusted() - 2),
+                                 rounding=ROUND_HALF_UP)
+        return f'{match[1]}{rounded.normalize()}{match[3]}'
+
+    return WEAK_TRACE_RATE.sub(printed, expected) == WEAK_TRACE_RATE.sub(printed, recorded)
+
+
 def audit_generated(root=ROOT):
     path = root / 'validation/scripts/emit_paper_macros.py'
     spec = importlib.util.spec_from_file_location('paper_emitter', path)
@@ -53,7 +73,8 @@ def audit_generated(root=ROOT):
                 emitter.emit_periodic_results(str(destination), payloads)
                 emitter.emit_fc_results(str(destination), payloads)
                 emitter.emit_hamilton_fc(str(destination))
-            if destination.read_bytes() != (root / 'paper/generated' / filename).read_bytes():
+            if not generated_equivalent(destination.read_text(),
+                                        (root / 'paper/generated' / filename).read_text()):
                 raise ValueError(f'stale generated manuscript data: {filename}')
 
 
