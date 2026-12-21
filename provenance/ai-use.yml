@@ -52,20 +52,35 @@
       "name": "OpenClaw",
       "provider": "OpenClaw",
       "model_versions": [
-        "workflow orchestration only"
+        "DeepSeek V4 Flash"
       ],
-      "model_versions_status": "orchestrator_not_independent_model"
+      "model_versions_status": "orchestrator_not_independent_model",
+      "model_identifiers": [
+        "deepseek/deepseek-v4-flash"
+      ]
     },
     {
       "name": "Claude Code",
       "provider": "Anthropic",
       "model_versions": [
-        "Claude Opus 5.5"
+        "Claude Opus 5.5",
+        "Claude Sonnet 5.5"
       ],
       "model_versions_status": "recorded_current_workflow",
       "model_identifiers": [
-        "claude-opus-5-5"
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
       ]
     }
-  ]
+  ],
+  "generator": ".agent/shared/tools/ai_disclosure.py",
+  "outputs": {
+    "markdown": "provenance/AI_USE.md",
+    "latex": "provenance/ai_use_statement.tex"
+  },
+  "wording": {
+    "laboratory": "serves as a reproducible computational laboratory, providing the pinned software environment and scripts needed to rerun the calculations and regenerate the figures and manuscript.",
+    "authors": "plural",
+    "responsibility": "The authors retain responsibility for final scientific and editorial review; automated validation and simulated AI review do not substitute for author approval. AI output is not treated as a scholarly source or credited with authorship."
+  }
 }

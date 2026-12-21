@@ -10,10 +10,7 @@ if [ "$(git config --bool --get research.manuscriptFreeze || printf true)" = "tr
     exit 0
 fi
 
-pending_date=$(date +%Y-%m-%d)
-python3 tools/update_ai_disclosure.py --pending-date "$pending_date"
-git add -- provenance/AI_USE.md provenance/ai_use_statement.tex
-python3 tools/update_ai_disclosure.py --check --pending-date "$pending_date"
+python3 .agent/shared/tools/ai_disclosure.py --hook
 if [ -f validation/provenance.yml ]; then
     python3 scripts/update_validation_provenance.py --check-staged
     git add -- validation/provenance.yml
