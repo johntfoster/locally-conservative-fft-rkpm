@@ -27,7 +27,9 @@ class CommitSkillTest(unittest.TestCase):
         for name in ("tools/agentctl", "tools/validate_process_log.py",
                      "tools/update_ai_disclosure.py", "provenance/ai-use.yml",
                      "AGENTS.md", "research-project.yml",
-                     ".agent/shared/tools/research_project.py"):
+                     ".agent/shared/tools/research_project.py",
+                     ".agent/shared/tools/ai_disclosure.py",
+                     ".agent/shared/tools/ai_models.json"):
             destination = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination)
