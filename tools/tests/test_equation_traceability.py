@@ -3,7 +3,8 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-import yaml
+import pytest
+yaml = pytest.importorskip("yaml")  # optional; not in environment.yml
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('trace', ROOT/'scripts/check_equation_traceability.py')

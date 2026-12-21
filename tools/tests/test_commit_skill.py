@@ -11,7 +11,7 @@ import unittest
 from test_validate_process_log import VALID
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPER = ROOT / "agent_environment/skills/commit/scripts/commit.sh"
+HELPER = ROOT / ".agent/shared/skills/commit/scripts/commit.sh"
 
 
 class CommitSkillTest(unittest.TestCase):

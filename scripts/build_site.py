@@ -22,20 +22,30 @@ class Links(HTMLParser):
     def __init__(self, text):
         super().__init__()
         self.links = []
+        self.anchors = set()
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
         for key, value in attrs:
             if key in ('href', 'src') and value:
                 self.links.append(value)
+            elif key in ('id', 'name') and value:
+                self.anchors.add(value)
 
 
 def check_links(site):
     count = 0
     for page in site.glob('*.html'):
-        for link in Links(page.read_text()).links:
+        parsed_page = Links(page.read_text())
+        for link in parsed_page.links:
             parsed = urlsplit(link)
             if parsed.scheme or parsed.netloc:
+                continue
+            if not parsed.path:
+                # Same-page fragment: the anchor must exist on this page.
+                if parsed.fragment and unquote(parsed.fragment) not in parsed_page.anchors:
+                    raise ValueError(f'{page.name}: missing anchor {link}')
+                count += 1
                 continue
             target = (page.parent / unquote(parsed.path)).resolve()
             if not target.is_relative_to(site.resolve()) or not target.is_file():

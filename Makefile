@@ -20,7 +20,7 @@ setup:
 	$(PYTHON) -m pip install -r requirements.txt
 
 test:
-	$(PYTHON) -m pytest -q tests
+	$(PYTHON) -m pytest -q tests tools/tests
 
 validate:
 	$(PYTHON) $(VALIDATION)/check_patch_test.py
