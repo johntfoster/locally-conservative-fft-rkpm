@@ -1,7 +1,7 @@
 # Manuscript provenance
 
 `ai-use.yml` records the author-directed AI workflow. Generate the public and
-LaTeX disclosures with `python3 tools/update_ai_disclosure.py`.
+LaTeX disclosures with `python3 .agent/shared/tools/ai_disclosure.py`.
 
 The versioned hooks regenerate and stage those disclosures before each commit
 and require the six-section process-log body defined in `AGENTS.md`. Install

@@ -113,7 +113,7 @@ def freeze(root: Path, tag: str, apply: bool) -> int:
     registry["disclosure"]["status"] = "submission-frozen"
     registry["disclosure"]["submission_tag"] = tag
     (root / REGISTRY).write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
-    run(root, [sys.executable, "tools/update_ai_disclosure.py"])
+    run(root, [sys.executable, ".agent/shared/tools/ai_disclosure.py"])
     print("submission snapshot tagged; commit the provenance-only follow-up changes")
     return 0
 
