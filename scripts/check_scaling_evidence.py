@@ -68,5 +68,7 @@ def check(root=ROOT, verify_fields=False):
 
 
 if __name__ == '__main__':
-    check(verify_fields=True)
+    from historical_sources import check_historical
+    recorded = json.loads((ROOT / ARCHIVE / 'pressure-01/protocol.json').read_text())
+    check_historical(check, recorded['source_sha256'], verify_fields=True)
     print('PASS million-node pressure evidence, raw field hashes and independently recomputed field differences')

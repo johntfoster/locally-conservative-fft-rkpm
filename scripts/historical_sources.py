@@ -36,3 +36,30 @@ def historical_tree(destination, source_names, root=ROOT, revision=HISTORICAL_RE
     (destination / 'experiments').symlink_to(root / 'experiments', target_is_directory=True)
     write_historical(source_names, destination, root, revision)
     return destination
+
+
+def current_drift(source_names, root=ROOT, revision=HISTORICAL_REVISION):
+    """Recorded source files whose current bytes differ from ``revision``."""
+    root = Path(root)
+    return sorted(name for name in source_names
+                  if not (root / name).is_file()
+                  or (root / name).read_bytes() != historical_bytes(name, root, revision))
+
+
+def check_historical(check, source_names, root=ROOT, *, revision=HISTORICAL_REVISION, **kwargs):
+    """Run an archive audit against the historical source and report current drift.
+
+    The audit passes or fails on the archive and the exact source that produced
+    it. Whether the current tree still carries that source is reported
+    separately; drift is expected and never makes archived evidence pass or fail.
+    """
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        result = check(historical_tree(directory, source_names, root, revision), **kwargs)
+    drift = current_drift(source_names, root, revision)
+    if drift:
+        print(f'NOTE archive verified against {revision[:12]}; current source differs in: '
+              + ', '.join(drift))
+    else:
+        print(f'NOTE current source is identical to {revision[:12]} for the recorded files')
+    return result

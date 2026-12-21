@@ -57,5 +57,12 @@ def check(root=ROOT):
 
 
 if __name__ == '__main__':
-    _, _, _, difference = check()
+    from historical_sources import check_historical
+    result = ROOT / ARCHIVE / 'results/comparison-01'
+    revision = json.loads((result / 'hardware-environment.json').read_text())['source_revision']
+    source_names = set()
+    for device in ('cpu', 'cuda'):
+        payload = json.loads((result / f'periodic_flow_{device}.json').read_text())
+        source_names.update(payload['source_sha256'])
+    _, _, _, difference = check_historical(check, source_names, revision=revision)
     print('PASS archived CPU/HIP implementation evidence; maximum cross-device saturation difference:', difference)
