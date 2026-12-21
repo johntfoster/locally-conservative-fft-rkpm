@@ -87,3 +87,14 @@ After cloning and initializing the pinned submodule, run
 `python3 .agent/shared/tools/sync_agent_workflows.py`; use `--check` to audit.
 Installation does not authorize manuscript edits, simulations or publication.
 <!-- shared-research-workflow:end -->
+
+## Compute: use Slurm
+
+All heavy research compute goes through Slurm; read `~/projects/research/COMPUTE.md` in full
+before running anything. Heavy means more than 2 cores, more than ~2 GB, or longer than ~5 min
+(MOOSE runs, sweeps, convergence studies, MPI, large Python, `make -j` builds). Submit it with
+`sbatch` or `srun` and always give `-J`, `-c`/`-n`, `--mem` (past `sacct` MaxRSS + 25%), `-t` and
+`-o` (with `%j`). Never use `nohup`, `&`, `setsid`, `systemd-run`, `tmux` or chain/poll-launch
+scripts: use job arrays with `%N` for sweeps and `--dependency` for chains. Never size work to
+`nproc`; Krige keeps 2 cores and 28 GB reserved for the harnesses. Krige builds are arm64.
+Do not submit jobs until a "compute resumed" notice follows the Krige UID maintenance.
